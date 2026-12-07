@@ -38,7 +38,7 @@ function browserOr(t: TestContext): string | null {
 }
 
 interface Period { name: string; sellerRows: number; bySellerRequests: number; paid: number; stopped: number; byAgent: number; bySeller: number; why: number; requests: number }
-interface Walk { theme?: string; textsMeasured?: number; leastContrast?: number; periods?: Period[]; limitsThen?: string; sellerLimitsThen?: string; sums?: Record<string, number>; width?: number; demo: boolean; screens: string[]; findings: string[]; errors: string[]; threw?: string; agents?: number; sellers?: number; changes?: number; refusedValue?: string }
+interface Walk { sumReadings?: number; theme?: string; textsMeasured?: number; leastContrast?: number; periods?: Period[]; limitsThen?: string; sellerLimitsThen?: string; sums?: Record<string, number>; width?: number; demo: boolean; screens: string[]; findings: string[]; errors: string[]; threw?: string; agents?: number; sellers?: number; changes?: number; refusedValue?: string }
 
 /** The same money must read the same on every page that shows it. Compared in cents; counts as they are. */
 /** The report at 24 hours, 7 days and 30 days: each adds up by itself, and a longer one never holds less than a shorter one. */
@@ -270,7 +270,7 @@ it("the real console of a practice firewall, walked the same way, shows the owne
     assert.ok((out.agents ?? 0) >= 1 && (out.sellers ?? 0) >= 3, "not every agent and seller page was opened");
     assert.ok((out.changes ?? 0) >= 5, "the owner's actions did not reach the list of changes");
     assert.ok(out.refusedValue && !/_usd|\bnull\b/.test(out.refusedValue), `a refused value was told in the firewall's inside words: ${out.refusedValue}`);
-    t.diagnostic(`real console sums: ${JSON.stringify(out.sums)}`);
+    t.diagnostic(`real console sums, steady after ${out.sumReadings} readings: ${JSON.stringify(out.sums)}`);
     t.diagnostic(`real console periods: ${JSON.stringify(out.periods)}`);
     sameSums(out);
     limitsOfThen(out);

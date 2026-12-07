@@ -109,20 +109,28 @@
     var cardOf = function (re) { return [].slice.call(document.querySelectorAll("main .card")).filter(function (c) { var h = c.querySelector("h2"); return h && re.test(h.innerText.trim()); })[0]; };
     var column = function (card, i, read) { return [].slice.call(card.querySelectorAll("tbody tr")).reduce(function (t, r) { return t + (r.cells[i] ? read(r.cells[i].innerText) : 0); }, 0); };
     var tile = function (re) { var x = [].slice.call(document.querySelectorAll("main .tile")).filter(function (q) { return re.test(q.innerText.trim()); })[0]; return x ? x.innerText : ""; };
-    var sums = {};
-    await nav("Overview"); await need("the tiles", function () { return tile(/^Spent/i); });
-    sums.hourOverview = usdIn(tile(/^Spent/i)); sums.hourStoppedOverview = Number((/([0-9]+) payments? refused/.exec(tile(/^Stopped/i)) || [0, 0])[1]);
-    await nav("Agents"); var ya = await need("the agents table", function () { return cardOf(/^Your agents/i); });
-    sums.hourAgents = column(ya, 3, usdIn); sums.hourStoppedAgents = column(ya, 4, function (t) { return Number((/\/\s*([0-9]+)/.exec(t) || [0, 0])[1]); });
-    await nav("Sellers"); var th = await need("the sellers table", function () { var c = cardOf(/^This hour/i); return c && c.querySelector("tbody tr") ? c : null; });
-    sums.hourSellers = column(th, 2, usdIn); sums.hourStoppedSellers = column(th, 3, function (t) { return Number((/\u00b7\s*([0-9]+)/.exec(t) || [0, 0])[1]); });
-    var sw = await need("the sellers' week", function () { return document.getElementById("slWeek"); }); sums.weekSellers = column(sw, 1, usdIn);
-    await nav("Agents"); var aw = await need("the agents' week", function () { return document.getElementById("agWeek"); }); sums.weekAgents = column(aw, 1, usdIn);
-    await nav("Report"); await need("the report", function () { return document.getElementById("repWhy"); });
-    sums.weekReport = usdIn(tile(/^Paid\s/i)); sums.weekStoppedReport = Number((/^Stopped\s+([0-9]+)/i.exec(tile(/^Stopped/i).replace(/\n/g, " ")) || [0, 0])[1]);
-    sums.weekReportAgents = column(cardOf(/^By agent/i), 2, usdIn); sums.weekReportSellers = column(cardOf(/^By seller/i), 2, usdIn);
-    sums.weekStoppedWhy = column(document.getElementById("repWhy"), 1, function (t) { return Number((/^\s*([0-9]+)/.exec(t) || [0, 0])[1]); });
-    sums.weekStoppedAgents = column(cardOf(/^By agent/i), 3, function (t) { return Number((/([0-9]+)\s*$/.exec(t.replace(/\$[0-9.]+/g, "").trim()) || /^\s*([0-9]+)/.exec(t) || [0, 0])[1]); });
+    // The real console refreshes what it shows every few seconds, so two pages read a moment apart can differ by a payment
+    // that arrived in between. The sums are read until two readings in a row say the same: a difference in time goes away,
+    // a page that disagrees with another does so every time.
+    var readSums = async function () {
+      var sums = {};
+      await nav("Overview"); await need("the tiles", function () { return tile(/^Spent/i); });
+      sums.hourOverview = usdIn(tile(/^Spent/i)); sums.hourStoppedOverview = Number((/([0-9]+) payments? refused/.exec(tile(/^Stopped/i)) || [0, 0])[1]);
+      await nav("Agents"); var ya = await need("the agents table", function () { return cardOf(/^Your agents/i); });
+      sums.hourAgents = column(ya, 3, usdIn); sums.hourStoppedAgents = column(ya, 4, function (t) { return Number((/\/\s*([0-9]+)/.exec(t) || [0, 0])[1]); });
+      await nav("Sellers"); var th = await need("the sellers table", function () { var c = cardOf(/^This hour/i); return c && c.querySelector("tbody tr") ? c : null; });
+      sums.hourSellers = column(th, 2, usdIn); sums.hourStoppedSellers = column(th, 3, function (t) { return Number((/\u00b7\s*([0-9]+)/.exec(t) || [0, 0])[1]); });
+      var sw = await need("the sellers' week", function () { return document.getElementById("slWeek"); }); sums.weekSellers = column(sw, 1, usdIn);
+      await nav("Agents"); var aw = await need("the agents' week", function () { return document.getElementById("agWeek"); }); sums.weekAgents = column(aw, 1, usdIn);
+      await nav("Report"); await need("the report", function () { return document.getElementById("repWhy"); });
+      sums.weekReport = usdIn(tile(/^Paid\s/i)); sums.weekStoppedReport = Number((/^Stopped\s+([0-9]+)/i.exec(tile(/^Stopped/i).replace(/\n/g, " ")) || [0, 0])[1]);
+      sums.weekReportAgents = column(cardOf(/^By agent/i), 2, usdIn); sums.weekReportSellers = column(cardOf(/^By seller/i), 2, usdIn);
+      sums.weekStoppedWhy = column(document.getElementById("repWhy"), 1, function (t) { return Number((/^\s*([0-9]+)/.exec(t) || [0, 0])[1]); });
+      sums.weekStoppedAgents = column(cardOf(/^By agent/i), 3, function (t) { return Number((/([0-9]+)\s*$/.exec(t.replace(/\$[0-9.]+/g, "").trim()) || /^\s*([0-9]+)/.exec(t) || [0, 0])[1]); });
+      return sums;
+    };
+    var sums = await readSums();
+    for (var pass = 0; pass < 8; pass++) { var again = await readSums(), same = JSON.stringify(again) === JSON.stringify(sums); sums = again; out.sumReadings = pass + 2; if (same) break; }
     out.sums = sums;
     // 3. the report's three periods
     await nav("Report");
