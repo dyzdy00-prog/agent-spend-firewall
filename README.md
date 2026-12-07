@@ -283,7 +283,7 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 | The three ready-made agents and the optional Reader | 27 | `test/researcher.test.ts`, `test/shopper.test.ts`, `test/watcher.test.ts`, `test/reader.test.ts` |
 | The MCP server an agent talks to | 13 | `test/mcp.test.ts` |
 | Practice payments | 7 | `test/practice-facilitator.test.ts` |
-| The browser walks | 6 | `test/walk.test.ts` |
+| The browser walks | 7 | `test/walk.test.ts` |
 
 **The browser walks** open the console in headless Chrome and do what an owner would (`test/fixtures/walk.js`): press every practice button as each agent, open every page, approve, deny, pause, change a rule, block two sellers, read the report at 24 hours, 7 days and 30 days. They run on the demo console, on the demo console at a phone's width, and on the console of a real firewall that the test starts with `--practice` in a temporary directory with its own keys and ports. The landing page is walked too, at both widths (`test/fixtures/landing.js`). A walk fails on:
 
@@ -296,7 +296,7 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 - an agent measured against today's limit where it had another at the time
 - on the landing page: a link to a part of the page, a page of the site or a file of this repository that is not there, a picture that did not load
 
-The pictures of the landing page's tour are taken from the demo console by `node scripts/shots.mjs` (the same browser, the console as it is built now), so they can be retaken whenever the console changes.
+The pictures of the landing page's tour are taken from the demo console by `node scripts/shots.mjs` (the same browser, the console as it is built now), so they can be retaken whenever the console changes. With each picture it keeps a print of what the page said, times and dates left out (`docs/shots/shots.json`); a test fails when a page says something else now, so a picture cannot fall behind the console unnoticed. A change that only moves or recolours things, with the words the same, is not seen by it.
 
 The walks need Chrome or Chromium (`CHROME_BIN` names one). Without it they are skipped on a developer's machine and fail in CI, so they cannot stop running unnoticed.
 

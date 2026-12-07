@@ -235,6 +235,19 @@ it("the demo console in the dark theme: the same walk, and every text stands out
   } finally { server.close(); }
 });
 
+// The tour's pictures on the landing page are taken by scripts/shots.mjs, which keeps with each one a print of what its page
+// said (times and dates left out). A page that says something else now has a picture that is behind it.
+it("the tour's pictures are of the console as it is built now", async (t) => {
+  if (browserOr(t) === null) return;
+  const run = spawn(process.execPath, ["scripts/shots.mjs", "--check"], { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"] });
+  let said = "";
+  run.stdout.on("data", (c) => { said += String(c); });
+  run.stderr.on("data", (c) => { said += String(c); });
+  const code = await new Promise<number | null>((r) => run.on("exit", r));
+  t.diagnostic(said.trim().split("\n")[0] ?? "");
+  assert.equal(code, 0, said.trim());
+});
+
 // The landing page, as a visitor meets it: every link, picture and button (test/fixtures/landing.js).
 interface Landing { textsMeasured?: number; leastContrast?: number; findings: string[]; errors: string[]; repoPaths: string[]; pressed: number; pictures: number; links: number; parts?: number; width?: number; threw?: string }
 for (const phone of [false, true]) {

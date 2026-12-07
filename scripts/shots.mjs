@@ -1,9 +1,12 @@
 // Takes the pictures of the landing page's tour again, from the demo console as it is built now (docs/console/index.html?tour).
 //   node scripts/shots.mjs            writes docs/shots/*.jpg
 //   node scripts/shots.mjs <folder>   writes them elsewhere, to look before replacing
+//   node scripts/shots.mjs --check    takes nothing; fails when a page says something other than when its picture was taken
+// With each picture goes a print of what its page said (docs/shots/shots.json), times and dates left out: scripts/shot-print.js.
 // Needs Chrome or Chromium (CHROME_BIN names one). The demo's history is counted back from the moment the page opens,
 // so the times in the pictures differ from run to run; the amounts do not.
 import { execFileSync, spawn } from "node:child_process";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
@@ -12,6 +15,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const WIDTH = 1180, SCALE = 2; // 2360 pixels wide, as the page's <img> says
+const PRINT = fs.readFileSync(path.join(ROOT, "scripts", "shot-print.js"), "utf8");
 
 /** A picture: the page of the console, how tall the picture is (in the page's own pixels), and what to press first. */
 export const SHOTS = [
@@ -38,7 +42,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".css": "text/css" };
 
 async function main() {
-  const outDir = path.resolve(process.argv[2] || path.join(ROOT, "docs", "shots"));
+  const check = process.argv[2] === "--check";
+  const outDir = path.resolve((!check && process.argv[2]) || path.join(ROOT, "docs", "shots"));
+  const prints = {};
+  // ASF_SHOTS_CLOCK_H moves the page's clock by that many hours: for seeing that the print does not depend on the time of day.
+  const shift = Number(process.env.ASF_SHOTS_CLOCK_H || 0);
   const browser = findBrowser();
   if (!browser) { console.error("no Chrome or Chromium found (set CHROME_BIN)"); process.exit(1); }
   fs.mkdirSync(outDir, { recursive: true });
@@ -77,6 +85,7 @@ async function main() {
     // Waits for something to be on the page. The limit is a guard against hanging, not a statement about speed.
     const need = async (selector) => { for (let i = 0; i < 400; i++) { if (await page(`!!document.querySelector(${JSON.stringify(selector)})`)) return; await sleep(50); } throw new Error("never appeared: " + selector); };
     await cdp("Page.enable");
+    if (shift) await cdp("Page.addScriptToEvaluateOnNewDocument", { source: `(function () { var d = ${shift} * 3600000, R = Date; function D() { if (!(this instanceof D)) return new R(R.now() + d).toString(); return arguments.length ? new R(...arguments) : new R(R.now() + d); } D.now = function () { return R.now() + d; }; D.parse = R.parse; D.UTC = R.UTC; D.prototype = R.prototype; window.Date = D; })();` });
     for (const s of SHOTS) {
       await cdp("Emulation.setDeviceMetricsOverride", { width: WIDTH, height: s.height, deviceScaleFactor: SCALE, mobile: false });
       // A fresh page each time: about:blank first, so a change of the part after # is a new load and not a jump within the page.
@@ -91,12 +100,25 @@ async function main() {
       await sleep(700); // the charts draw themselves in
       const slips = await page("(document.body.innerText.match(/\\b(undefined|NaN|null)\\b|\\[object Object\\]|Invalid Date/gi) || []).join(', ')");
       if (slips) throw new Error(`${s.name}: the page shows ${slips}`);
+      // What the page says, without the times: kept next to the pictures, so a test can tell when a picture has fallen behind.
+      const said = await page(PRINT);
+      prints[s.name] = crypto.createHash("sha256").update(said).digest("hex").slice(0, 16);
+      if (process.env.ASF_SHOTS_SAY) fs.writeFileSync(path.join(process.env.ASF_SHOTS_SAY, s.name + ".txt"), said + "\n");
+      if (check) continue;
       const shot = await cdp("Page.captureScreenshot", { format: "jpeg", quality: 84, clip: { x: 0, y: 0, width: WIDTH, height: s.height, scale: 1 } });
       const file = path.join(outDir, s.name + ".jpg");
       fs.writeFileSync(file, Buffer.from(shot.result.data, "base64"));
       console.log(`${s.name}.jpg  ${WIDTH * SCALE}x${s.height * SCALE}  ${Math.round(fs.statSync(file).size / 1024)} KB  “${await page("document.querySelector('main h1').innerText")}”`);
     }
     ws.close();
+    const kept = path.join(ROOT, "docs", "shots", "shots.json");
+    if (!check) { fs.writeFileSync(path.join(outDir, "shots.json"), JSON.stringify(prints, null, 1) + "\n"); return; }
+    const was = fs.existsSync(kept) ? JSON.parse(fs.readFileSync(kept, "utf8")) : {};
+    const stale = SHOTS.map((s) => s.name).filter((name) => was[name] !== prints[name]);
+    if (stale.length) {
+      console.error(`tour pictures: ${stale.map((x) => x + ".jpg").join(", ")} ${stale.length > 1 ? "are" : "is"} of a page that says something else now.\n  Take them again with: node scripts/shots.mjs`);
+      process.exitCode = 1;
+    } else console.log(`tour pictures: all ${SHOTS.length} are of the console as it is built now`);
   } finally {
     chrome.kill(); server.close();
     for (let i = 0; i < 40; i++) { try { fs.rmSync(profile, { recursive: true, force: true }); break; } catch { await sleep(100); } }
