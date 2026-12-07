@@ -400,6 +400,14 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
         skew = ((1 + i % 5) * 1440 + 37 * i) * 60;
         entry({ agent: i % 3 ? "research" : "shopper", host: "seller" + (i < 10 ? "0" : "") + i + ".example", atoms: 10000 + 1000 * (i % 4), payee: "0x" + ("0000000000000000000000000000000000000000" + (4096 + i).toString(16)).slice(-40) }, { allow: true, delivered: true, tx: "demo" });
       }
+      // And ten more agents, each with a payment some days ago and one this hour, decided by the policy code like any other.
+      for (var k = 1; k <= 10; k++) {
+        var id = "desk" + (k < 10 ? "0" : "") + k;
+        agents.push({ id: id, budget_usd: "0.20", cap_usd: null, daily_budget_usd: k % 2 ? "1.00" : null, revoked: false });
+        skew = ((1 + k % 4) * 1440 + 53 * k) * 60;
+        entry({ agent: id, host: "seller" + (k < 10 ? "0" : "") + k + ".example", atoms: 20000, payee: "0x" + ("0000000000000000000000000000000000000000" + (4096 + k).toString(16)).slice(-40) }, { allow: true, delivered: true, tx: "demo" });
+        skew = (44 + k) * 60; act(id, "buy");
+      }
       skew = 0;
     }
     function policy() {
@@ -847,7 +855,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     svg.appendChild(sv("circle", { cx: FX, cy: Y, r: 33, class: "halo" }));
     svg.appendChild(sv("path", { d: "M" + FX + " " + (Y - 29) + "l23 9.500v16c0 15-9.500 25-23 30.500-13.500-5.500-23-15.500-23-30.500v-16z", class: "sh" }));
     svg.appendChild(sv("path", { d: "M" + (FX - 9) + " " + (Y + 1) + "l6 7 12-14", class: "glyph" }));
-    var A = [], Sl = [], sig = null, parts = [], raf = 0, last = 0, flashT = null;
+    var A = [], Sl = [], seen = [], sig = null, parts = [], raf = 0, last = 0, flashT = null;
     var ys = function (n) { return n <= 1 ? [Y] : n === 2 ? [Y - 30, Y + 30] : [Y - 44, Y, Y + 44]; };
     var ease = function (k) { return k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k); };
     function node(x, y, label, seller) {
@@ -856,9 +864,12 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
       var t = sv("text", { x: seller ? x + 21 : x - 21, y: y + 3.500, "text-anchor": seller ? "start" : "end" }); t.textContent = label.length > 9 ? label.slice(0, 8) + "…" : label; nodes.appendChild(t);
     }
     function layout(agentIds, hosts) {
-      hosts.forEach(function (hn) { if (Sl.length < 3 && Sl.indexOf(hn) < 0) Sl.push(hn); });
-      var a = agentIds.slice(0, 3), k = a.join(",") + "|" + Sl.join(",");
-      if (k === sig) return; sig = k; A = a; wires.textContent = ""; nodes.textContent = "";
+      hosts.forEach(function (hn) { if (seen.indexOf(hn) < 0) seen.push(hn); });
+      // Three lanes a side. With more agents or sellers than that, the third lane says how many it stands for,
+      // and their dots travel along it: the picture never shows three and passes over the rest in silence.
+      var lanes = function (all) { return all.length > 3 ? all.slice(0, 2).concat(["+" + (all.length - 2) + " more"]) : all.slice(); };
+      var a = lanes(agentIds), s = lanes(seen), k = a.join(",") + "|" + s.join(",");
+      if (k === sig) return; sig = k; A = a; Sl = s; wires.textContent = ""; nodes.textContent = "";
       var ay = ys(Math.max(1, A.length)), sy = ys(Math.max(1, Sl.length));
       (A.length ? A : ["agent"]).forEach(function (id, i) { wires.appendChild(sv("line", { x1: AX, y1: ay[i], x2: FX, y2: Y, class: "trk" })); node(AX, ay[i], id, false); });
       (Sl.length ? Sl : ["seller"]).forEach(function (hn, i) { wires.appendChild(sv("line", { x1: FX, y1: Y, x2: SX, y2: sy[i], class: "trk" })); node(SX, sy[i], hn.replace(/\.example$/, ""), true); });

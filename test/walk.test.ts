@@ -38,7 +38,7 @@ function browserOr(t: TestContext): string | null {
 }
 
 interface Period { name: string; sellerRows: number; bySellerRequests: number; paid: number; stopped: number; byAgent: number; bySeller: number; why: number; requests: number }
-interface Walk { csv?: string; sumReadings?: number; theme?: string; textsMeasured?: number; leastContrast?: number; periods?: Period[]; limitsThen?: string; sellerLimitsThen?: string; sums?: Record<string, number>; width?: number; demo: boolean; screens: string[]; findings: string[]; errors: string[]; threw?: string; agents?: number; sellers?: number; changes?: number; refusedValue?: string }
+interface Walk { lanes?: string[]; csv?: string; sumReadings?: number; theme?: string; textsMeasured?: number; leastContrast?: number; periods?: Period[]; limitsThen?: string; sellerLimitsThen?: string; sums?: Record<string, number>; width?: number; demo: boolean; screens: string[]; findings: string[]; errors: string[]; threw?: string; agents?: number; sellers?: number; changes?: number; refusedValue?: string }
 
 /** The same money must read the same on every page that shows it. Compared in cents; counts as they are. */
 /** The report at 24 hours, 7 days and 30 days: each adds up by itself, and a longer one never holds less than a shorter one. */
@@ -208,6 +208,9 @@ it("the demo console of a busier firm on a phone-sized screen: the same walk, no
     // This walk is of a busier firm (?many): more sellers than the report lists by name, so its table ends in a line for the rest.
     t.diagnostic(`demo console at 375 wide periods: ${JSON.stringify(out.periods)}`);
     assert.equal(out.periods?.[2]?.sellerRows, 16, "the report did not have more sellers than it lists by name");
+    // Twelve agents: every one has a page, and the Overview's picture, which has three lanes, says how many the third stands for.
+    assert.ok((out.agents ?? 0) >= 12, `only ${out.agents} agent pages were opened`);
+    assert.ok(out.lanes?.includes("+10 more"), `the picture shows ${JSON.stringify(out.lanes)} and passes over the other agents in silence`);
     sameSums(out);
     periodsAgree(out);
     assert.deepEqual(out.errors, [], "script errors in the console");

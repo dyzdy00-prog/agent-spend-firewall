@@ -66,6 +66,8 @@
       if (pages[p] === "Report") await need("the report", function () { return document.getElementById("repWhy"); });
       await need("the heading of " + pages[p], function () { return document.querySelector("main h1"); });
       look(pages[p]);
+      // The picture's lanes by name: with more agents than lanes, the last one must say how many it stands for.
+      if (pages[p] === "Overview") out.lanes = [].slice.call(document.querySelectorAll(".lane text")).map(function (t) { return t.textContent; });
     }
     // 2b. the same money, read on different pages: what one page calls "spent this hour" the others must add up to.
     var usdIn = function (t) { var m = /\$([0-9]+(?:\.[0-9]+)?)/.exec(String(t)); return m ? Number(m[1]) : 0; };
