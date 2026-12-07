@@ -17,6 +17,25 @@
     var img = el.querySelector("img[alt]"), svgTitle = el.querySelector("svg title");
     return text(el) || (el.getAttribute("title") || "").trim() || (img ? img.getAttribute("alt").trim() : "") || (svgTitle ? svgTitle.textContent.trim() : "");
   };
+  // window.__cut(name, out): a text that the box it is in cuts short, sideways or at the foot. A text that ends in "…"
+  // by the page's own rule is left alone only when the whole of it can be had from the element's title.
+  var cutSeen = {};
+  window.__cut = function (name, out) {
+    out.textsFitted = out.textsFitted || 0;
+    [].slice.call(document.querySelectorAll("body *")).forEach(function (el) {
+      if (!el.getClientRects().length || /^(SCRIPT|STYLE|SVG|OPTION|SELECT|INPUT|TEXTAREA)$/i.test(el.tagName) || el.closest("svg")) return;
+      var own = [].slice.call(el.childNodes).some(function (n) { return n.nodeType === 3 && n.nodeValue.trim(); });
+      if (!own) return;
+      out.textsFitted++;
+      var s = getComputedStyle(el), side = el.scrollWidth > el.clientWidth + 1 && (s.overflowX === "hidden" || s.overflowX === "clip"), foot = el.scrollHeight > el.clientHeight + 1 && (s.overflowY === "hidden" || s.overflowY === "clip");
+      if (!side && !foot) return;
+      if (side && s.textOverflow === "ellipsis" && (el.getAttribute("title") || "").trim()) return;
+      var what = "<" + el.tagName.toLowerCase() + (el.id ? "#" + el.id : "") + (typeof el.className === "string" && el.className ? "." + el.className.split(" ").join(".") : "") + ">";
+      if (cutSeen[what] || Object.keys(cutSeen).length >= 20) return;
+      cutSeen[what] = true;
+      out.findings.push(name + ": a text is cut short by its own box: " + what + " “" + text(el).slice(0, 40) + "” (" + (side ? el.clientWidth + " of " + el.scrollWidth + " wide" : el.clientHeight + " of " + el.scrollHeight + " tall") + ")");
+    });
+  };
   window.__named = function (name, out) {
     out.controls = out.controls || 0;
     [].slice.call(document.querySelectorAll("button, a[href], input:not([type=hidden]), select, textarea, [role=button], [tabindex]:not([tabindex='-1'])")).forEach(function (el) {

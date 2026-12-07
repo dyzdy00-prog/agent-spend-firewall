@@ -38,7 +38,7 @@ function browserOr(t: TestContext): string | null {
 }
 
 interface Period { name: string; sellerRows: number; bySellerRequests: number; paid: number; stopped: number; byAgent: number; bySeller: number; why: number; requests: number }
-interface Walk { focused?: number; faintestRing?: number; rowByKey?: boolean; busier?: { text: string; to: string } | null; agSearch?: { said: string; rows: number; expected: number; total: number }; agNone?: string; agByName?: string[]; lanes?: string[]; csv?: string; sumReadings?: number; theme?: string; textsMeasured?: number; leastContrast?: number; periods?: Period[]; limitsThen?: string; sellerLimitsThen?: string; sums?: Record<string, number>; width?: number; demo: boolean; screens: string[]; findings: string[]; errors: string[]; threw?: string; agents?: number; sellers?: number; changes?: number; refusedValue?: string }
+interface Walk { textsFitted?: number; focused?: number; faintestRing?: number; rowByKey?: boolean; busier?: { text: string; to: string } | null; agSearch?: { said: string; rows: number; expected: number; total: number }; agNone?: string; agByName?: string[]; lanes?: string[]; csv?: string; sumReadings?: number; theme?: string; textsMeasured?: number; leastContrast?: number; periods?: Period[]; limitsThen?: string; sellerLimitsThen?: string; sums?: Record<string, number>; width?: number; demo: boolean; screens: string[]; findings: string[]; errors: string[]; threw?: string; agents?: number; sellers?: number; changes?: number; refusedValue?: string }
 
 /** The same money must read the same on every page that shows it. Compared in cents; counts as they are. */
 /** The report at 24 hours, 7 days and 30 days: each adds up by itself, and a longer one never holds less than a shorter one. */
@@ -105,7 +105,9 @@ function agentsFound(out: Walk): void {
 }
 
 /** Every kind of control was given the keyboard's focus and showed a ring that can be seen. (The findings say which did not.) */
-function ringsSeen(out: { focused?: number; faintestRing?: number }, least: number, t: { diagnostic(m: string): void }): void {
+function ringsSeen(out: { focused?: number; faintestRing?: number; textsFitted?: number }, least: number, t: { diagnostic(m: string): void }): void {
+  // The same pass looked at every text for one its own box cuts short.
+  assert.ok((out.textsFitted ?? 0) >= least * 10, `only ${out.textsFitted} texts were looked at for being cut short`);
   t.diagnostic(`the keyboard's focus: put on ${out.focused} controls, the faintest ring ${out.faintestRing} to 1`);
   assert.ok((out.focused ?? 0) >= least, `the focus was put on only ${out.focused} controls`);
   assert.ok((out.faintestRing ?? 0) >= 3, `the faintest ring is ${out.faintestRing} to 1`);
@@ -356,7 +358,7 @@ it("the tour's pictures are of the console as it is built now", async (t) => {
 });
 
 // The landing page, as a visitor meets it: every link, picture and button (test/fixtures/landing.js).
-interface Landing { sample?: { text: string; to: string } | null; focused?: number; faintestRing?: number; busier?: string; textsMeasured?: number; leastContrast?: number; findings: string[]; errors: string[]; repoPaths: string[]; pressed: number; pictures: number; links: number; parts?: number; width?: number; threw?: string }
+interface Landing { textsFitted?: number; sample?: { text: string; to: string } | null; focused?: number; faintestRing?: number; busier?: string; textsMeasured?: number; leastContrast?: number; findings: string[]; errors: string[]; repoPaths: string[]; pressed: number; pictures: number; links: number; parts?: number; width?: number; threw?: string }
 // 320 wide is the smallest phone, and a desktop window zoomed to four times its size.
 for (const phone of [false, true, 320] as const) {
   it(`the landing page${phone === 320 ? " on the narrowest screen" : phone ? " on a phone-sized screen" : ""}: links lead somewhere, pictures load, buttons work, nothing is broken`, async (t) => {
