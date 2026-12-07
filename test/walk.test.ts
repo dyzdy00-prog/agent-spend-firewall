@@ -149,7 +149,7 @@ const SHEET = { width: 688, height: 1017 };
 // ASF_WALK_GUARD_MS shortens it for whoever wants to see what a walk that stood still says.
 const GUARD_MS = Number(process.env.ASF_WALK_GUARD_MS) || 600_000;
 
-async function walk(browser: string, url: string, phone: boolean | number = false, fixture = "walk.js", sheet = false, calm = false): Promise<Walk> {
+async function walk(browser: string, url: string, phone: boolean | number = false, fixture = "walk.js", sheet = false, calm = false, noScript = false): Promise<Walk> {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "asf-walk-"));
   // The three --disable-…background… switches: a headless page counts as a window nobody is looking at, and the browser
   // may slow or stop the timers of such a page. A walk waits on timers; one in sixty or so stood still for good.
@@ -212,6 +212,8 @@ async function walk(browser: string, url: string, phone: boolean | number = fals
     if (phone) await cdp("Emulation.setDeviceMetricsOverride", { width: phone === true ? 375 : phone, height: 812, deviceScaleFactor: 2, mobile: true });
     // A printed sheet: A4 upright at the browser's 96 to the inch, with the page's print rules in force.
     if (sheet) { await cdp("Emulation.setDeviceMetricsOverride", { width: SHEET.width, height: SHEET.height, deviceScaleFactor: 1, mobile: false }); await cdp("Emulation.setEmulatedMedia", { media: "print" }); }
+    // A browser with JavaScript switched off: the page's own scripts do not run; the walk's questions still do.
+    if (noScript) await cdp("Emulation.setScriptExecutionDisabled", { value: true });
     // Someone who asked their computer for less motion.
     if (calm) await cdp("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
     // From before the page's first line: whatever the page's own rules (its Content-Security-Policy) stop is kept for the walk to tell.
@@ -298,6 +300,33 @@ it("the demo console, walked end to end, shows the owner no programming slip", a
 
 // What a new owner sees before any agent has asked for anything (test/fixtures/empty.js).
 interface Empty { screens: string[]; findings: string[]; errors: string[]; pages: Array<{ name: string; cards: number; hints: number; words: number }>; threw?: string; focused?: number; faintestRing?: number; textsFitted?: number; tabStops?: number; skip?: string }
+it("with JavaScript off: the landing page still says what the product is, and the console says what it needs", async (t) => {
+  const browser = browserOr(t);
+  if (browser === null) return;
+  const server = serveDocs();
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    const at = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const page = (await walk(browser, `${at}/index.html`, false, "noscript.js", false, false, true)) as unknown as Bare;
+    const cons = (await walk(browser, `${at}/console/index.html`, false, "noscript.js", false, false, true)) as unknown as Bare;
+    t.diagnostic(`landing without scripts: ${JSON.stringify(page)}`);
+    t.diagnostic(`console without scripts: ${JSON.stringify(cons)}`);
+    for (const [name, out] of [["the landing page", page], ["the console", cons]] as Array<[string, Bare]>) {
+      assert.equal(out.threw, undefined, `${name}: the walk stopped`);
+      assert.deepEqual(out.findings, [], `${name} with scripts off`);
+      assert.deepEqual(out.dead, [], `${name} shows buttons that nothing can work`);
+      assert.deepEqual(out.frames, [], `${name} shows a frame with nothing in it`);
+      assert.deepEqual(out.unseen, [], `${name} has text that only a script would bring into view`);
+      assert.deepEqual(out.empty, [], `${name} shows boxes with nothing in them`);
+      assert.deepEqual(out.pictures.filter((x) => /not loaded/.test(x)), [], `${name}: pictures`);
+    }
+    // The landing page is still the whole pitch; the console, which is nothing without its script, says so and why.
+    assert.ok(page.words >= 1500 && page.headings >= 10, `the landing page says little with scripts off: ${page.words} words, ${page.headings} headings`);
+    assert.match(page.notes.join(" "), /JavaScript is switched off.*opened one by one/, "the landing page does not say what needs JavaScript");
+    assert.match(cons.notes.join(" "), /needs JavaScript.*talks only to the firewall/i, "the console does not say what it needs");
+  } finally { server.close(); }
+});
+
 it("the demo console with nothing in it: every page says something a new owner can use", async (t) => {
   const browser = browserOr(t);
   if (browser === null) return;
@@ -423,6 +452,7 @@ it("the tour's pictures are of the console as it is built now", async (t) => {
 });
 
 // The landing page, as a visitor meets it: every link, picture and button (test/fixtures/landing.js).
+interface Bare { words: number; notes: string[]; headings: number; unseen: string[]; dead: string[]; pictures: string[]; empty: string[]; frames: string[]; findings: string[]; errors: string[]; threw?: string }
 interface Landing { tourBytes?: number; tourPicture?: string; weight?: { total: number; files: number; heaviest: string[] }; head?: { title: string; description: string; image: string; imageSize?: string; icon: string }; calm?: boolean; motionsSeen?: number; tabStops?: number; skip?: string; targets?: number; smallestTarget?: number; textsFitted?: number; sample?: { text: string; to: string } | null; focused?: number; faintestRing?: number; busier?: string; textsMeasured?: number; leastContrast?: number; findings: string[]; errors: string[]; repoPaths: string[]; pressed: number; pictures: number; links: number; parts?: number; width?: number; threw?: string }
 // 320 wide is the smallest phone, and a desktop window zoomed to four times its size.
 for (const phone of [false, true, 320] as const) {

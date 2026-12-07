@@ -293,7 +293,7 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 | The three ready-made agents and the optional Reader | 27 | `test/researcher.test.ts`, `test/shopper.test.ts`, `test/watcher.test.ts`, `test/reader.test.ts` |
 | The MCP server an agent talks to | 13 | `test/mcp.test.ts` |
 | Practice payments | 7 | `test/practice-facilitator.test.ts` |
-| The browser walks | 11 | `test/walk.test.ts` |
+| The browser walks | 12 | `test/walk.test.ts` |
 
 **The browser walks** open the console in headless Chrome and do what an owner would (`test/fixtures/walk.js`): press every practice button as each agent, open every page, approve, deny, pause, change a rule, block two sellers, read the report at 24 hours, 7 days and 30 days. They run on the demo console, on the demo console at a phone's width, and on the console of a real firewall that the test starts with `--practice` in a temporary directory with its own keys and ports. The landing page is walked too, at both widths (`test/fixtures/landing.js`). A walk fails on:
 
@@ -313,6 +313,7 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 - the order the Tab key goes in, on every screen: the first stop is a way past the menu and it leads somewhere; no control has a place of its own in the order; none that takes the focus is out of sight or stays off the screen; within the page the next stop is never higher up than the one before
 - what a link to the landing page is shown with when it is passed on: a title and a description of a length that fits, a large card, a picture that loads and is the 1200 by 630 its tags say, words for that picture, a mark for the browser's tab
 - the console keeps to itself: its page and the firewall that serves it both state that it may talk to that firewall and to nobody else (a Content-Security-Policy with `connect-src 'self'`), and every console walk fails if those rules had to stop anything or if anything was fetched from another address
+- with JavaScript off (the browser's scripts switched off for the walk): the landing page is still the whole pitch in words and pictures, says at its top what needs JavaScript and links the tour's pictures one by one, and shows no button or frame that nothing can work; the console says what it needs and why
 - a walk that stands still says where: the last thing the page was waiting for, whether the page still answers, whether it counts as hidden and whether its timers still run (`ASF_WALK_GUARD_MS` shortens the ten-minute guard to see it)
 - nobody is sent a tour picture far bigger than their screen can show: each has a half-size copy (`docs/shots/small/`, made by the same `node scripts/shots.mjs`), and the walk fails when the picture a screen was sent is over 2.2 times as wide as the dots it fills; a phone and an ordinary desktop screen now fetch 888 KB for the whole tour instead of 2 MB
 - what the landing page costs before a visitor scrolls: everything fetched by then is added up (145 KB in 9 files) and may not pass 300 KB; the tour's pictures, 2 MB together, are fetched when the tour comes near the screen or is pressed, every picture below the first screen is marked to load late, and every picture states its size so the page does not jump
