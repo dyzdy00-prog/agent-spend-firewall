@@ -219,6 +219,8 @@ Dark theme: a Dark / Light button in the console's top bar, remembered in the br
 
 Keyboard: every button, link, box and menu shows the same ring when the Tab key reaches it, the money boxes included; a table row that opens a page on a click (a watch) is reached with Tab and opened with Enter.
 
+A report to take away: `docs/sample-report.pdf` is the busier demo's last 30 days as the PDF the Print button makes, linked from the landing page. `node scripts/shots.mjs` makes it again together with the tour's pictures, and the same test that tells when a picture has fallen behind tells when the PDF has.
+
 The report on paper: 14 mm margins; a table longer than a sheet goes on to the next one between its rows, under its heading again; charts, notes and the cards without a table are kept whole.
 
 Connect: the console's Connect page shows the Claude Code command, an MCP config and two plain HTTP requests with the paths of this machine filled in (after `npm start`), each with a Copy button, and a table of when each agent last asked and what happened, so you can see the first request arrive.

@@ -123,6 +123,9 @@ function sameSums(out: Walk): void {
 }
 
 /** Opens `url` in a fresh headless browser, runs the walk in the page and returns what it saw. */
+/** How many sheets a PDF made by the browser has. */
+const sheetsOf = (bytes: Buffer): number => (bytes.toString("latin1").match(/\/Type\s*\/Page\b(?!s)/g) ?? []).length;
+
 // What is left of an A4 sheet at the browser's 96 to the inch once the page's own margins (14 mm a side) are taken off.
 const SHEET = { width: 688, height: 1017 };
 
@@ -190,7 +193,7 @@ async function walk(browser: string, url: string, phone: boolean | number = fals
     if (sheet) {
       const made = await cdp("Page.printToPDF", { printBackground: true, paperWidth: 8.27, paperHeight: 11.69, preferCSSPageSize: true });
       const bytes = Buffer.from(made.result?.data ?? "", "base64");
-      pdf = { pages: (bytes.toString("latin1").match(/\/Type\s*\/Page\b(?!s)/g) ?? []).length, bytes: bytes.length };
+      pdf = { pages: sheetsOf(bytes), bytes: bytes.length };
       if (process.env.ASF_PDF_OUT) fs.writeFileSync(process.env.ASF_PDF_OUT, bytes);
     }
     gone = null;
@@ -203,7 +206,7 @@ async function walk(browser: string, url: string, phone: boolean | number = fals
   }
 }
 
-const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".css": "text/css" };
+const TYPES: Record<string, string> = { ".pdf": "application/pdf", ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".css": "text/css" };
 
 /** The built demo console, served from docs/ on this machine. */
 function serveDocs(): http.Server {
@@ -353,7 +356,7 @@ it("the tour's pictures are of the console as it is built now", async (t) => {
 });
 
 // The landing page, as a visitor meets it: every link, picture and button (test/fixtures/landing.js).
-interface Landing { focused?: number; faintestRing?: number; busier?: string; textsMeasured?: number; leastContrast?: number; findings: string[]; errors: string[]; repoPaths: string[]; pressed: number; pictures: number; links: number; parts?: number; width?: number; threw?: string }
+interface Landing { sample?: { text: string; to: string } | null; focused?: number; faintestRing?: number; busier?: string; textsMeasured?: number; leastContrast?: number; findings: string[]; errors: string[]; repoPaths: string[]; pressed: number; pictures: number; links: number; parts?: number; width?: number; threw?: string }
 // 320 wide is the smallest phone, and a desktop window zoomed to four times its size.
 for (const phone of [false, true, 320] as const) {
   it(`the landing page${phone === 320 ? " on the narrowest screen" : phone ? " on a phone-sized screen" : ""}: links lead somewhere, pictures load, buttons work, nothing is broken`, async (t) => {
@@ -372,6 +375,10 @@ for (const phone of [false, true, 320] as const) {
       for (const rel of out.repoPaths) assert.ok(fs.existsSync(path.join(ROOT, decodeURIComponent(rel))), `the page links to ${rel}, which is not in the repository`);
       assert.match(out.busier ?? "", /twelve agents and over twenty sellers/, "the landing page does not lead to the busier demo");
       ringsSeen(out, 15, t);
+      // The report to take away: the page says how many pages it has, and the file has that many.
+      const sample = fs.readFileSync(path.join(ROOT, "docs", out.sample?.to ?? ""));
+      assert.equal(sample.subarray(0, 5).toString("latin1"), "%PDF-", "the sample report is not a PDF");
+      assert.equal(out.sample?.text, `The demo's last 30 days as a PDF, ${sheetsOf(sample)} pages`, "what the landing page says of the sample report");
       assert.ok(out.links >= 15 && out.pressed >= 14 && out.pictures >= 2 && (out.parts ?? 0) >= 10, "the walk did not reach the whole page");
       assert.ok((out.textsMeasured ?? 0) > 500, `only ${out.textsMeasured} texts were measured against their background`);
     } finally { server.close(); }

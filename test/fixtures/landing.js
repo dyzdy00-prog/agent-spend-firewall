@@ -23,6 +23,7 @@
     // 1. links: a part of this page must exist, a page of this site must answer, a file in the repository is checked by the test
     var links = [].slice.call(document.querySelectorAll("a[href]"));
     out.links = links.length;
+    var sample = document.getElementById("samplePdf"); out.sample = sample ? { text: sample.innerText.trim(), to: sample.getAttribute("href") } : null;
     var busier = document.querySelector('a[href="console/index.html?many"]'); out.busier = busier ? busier.innerText.trim() : "";
     for (var i = 0; i < links.length; i++) {
       var raw = links[i].getAttribute("href"), text = links[i].innerText.trim().slice(0, 40) || raw;

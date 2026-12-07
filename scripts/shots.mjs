@@ -1,5 +1,5 @@
 // Takes the pictures of the landing page's tour again, from the demo console as it is built now (docs/console/index.html?tour).
-//   node scripts/shots.mjs            writes docs/shots/*.jpg
+//   node scripts/shots.mjs            writes docs/shots/*.jpg and docs/sample-report.pdf
 //   node scripts/shots.mjs <folder>   writes them elsewhere, to look before replacing
 //   node scripts/shots.mjs --check    takes nothing; fails when a page says something other than when its picture was taken
 // With each picture goes a print of what its page said (docs/shots/shots.json), times and dates left out: scripts/shot-print.js.
@@ -27,6 +27,11 @@ export const SHOTS = [
   { name: "watch", hash: "agents", height: 1250, press: "#watches tr.clk", then: "main .crumb" },
   { name: "report", hash: "report", height: 1010, then: "#repWhy" },
 ];
+
+/** The report as a PDF, next to the landing page. */
+export const SAMPLE = "sample-report.pdf";
+/** How many sheets a PDF made by the browser has. */
+export const pagesOf = (bytes) => (bytes.toString("latin1").match(/\/Type\s*\/Page\b(?!s)/g) || []).length;
 
 function findBrowser() {
   const named = process.env.CHROME_BIN;
@@ -110,11 +115,33 @@ async function main() {
       fs.writeFileSync(file, Buffer.from(shot.result.data, "base64"));
       console.log(`${s.name}.jpg  ${WIDTH * SCALE}x${s.height * SCALE}  ${Math.round(fs.statSync(file).size / 1024)} KB  “${await page("document.querySelector('main h1').innerText")}”`);
     }
+    // The report a visitor can take away: the busier demo's last 30 days, as the PDF the Print button makes.
+    {
+      await cdp("Emulation.setDeviceMetricsOverride", { width: WIDTH, height: 1000, deviceScaleFactor: 1, mobile: false });
+      let onLoad = new Promise((r) => { loaded = r; });
+      await cdp("Page.navigate", { url: "about:blank" }); await onLoad;
+      onLoad = new Promise((r) => { loaded = r; });
+      await cdp("Page.navigate", { url: base.replace("?tour", "?still&many") + "#report" }); await onLoad;
+      await need("#repWhy");
+      await page("document.querySelectorAll('.chips .chip')[2].click()");
+      await sleep(700);
+      await need("#repWhy");
+      await page("document.fonts.ready.then(function () { return true; })");
+      prints[SAMPLE] = crypto.createHash("sha256").update(await page(PRINT)).digest("hex").slice(0, 16);
+      if (!check) {
+        const made = await cdp("Page.printToPDF", { printBackground: true, paperWidth: 8.27, paperHeight: 11.69, preferCSSPageSize: true });
+        const bytes = Buffer.from(made.result.data, "base64");
+        const file = path.join(outDir === path.join(ROOT, "docs", "shots") ? path.join(ROOT, "docs") : outDir, SAMPLE);
+        fs.writeFileSync(file, bytes);
+        console.log(`${SAMPLE}  ${pagesOf(bytes)} sheets  ${Math.round(bytes.length / 1024)} KB`);
+      }
+    }
     ws.close();
     const kept = path.join(ROOT, "docs", "shots", "shots.json");
     if (!check) { fs.writeFileSync(path.join(outDir, "shots.json"), JSON.stringify(prints, null, 1) + "\n"); return; }
     const was = fs.existsSync(kept) ? JSON.parse(fs.readFileSync(kept, "utf8")) : {};
     const stale = SHOTS.map((s) => s.name).filter((name) => was[name] !== prints[name]);
+    if (was[SAMPLE] !== prints[SAMPLE]) { console.error(`sample report: docs/${SAMPLE} is of a report that says something else now.\n  Make it again with: node scripts/shots.mjs`); process.exitCode = 1; }
     if (stale.length) {
       console.error(`tour pictures: ${stale.map((x) => x + ".jpg").join(", ")} ${stale.length > 1 ? "are" : "is"} of a page that says something else now.\n  Take them again with: node scripts/shots.mjs`);
       process.exitCode = 1;
