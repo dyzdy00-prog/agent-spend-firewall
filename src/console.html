@@ -147,15 +147,19 @@ aside .act:hover{border-color:var(--ink)}aside .act small{display:block;color:va
 .bars{display:flex;align-items:flex-end;gap:3px;height:150px;padding:16px 16px 0}
 .bars .col{flex:1;display:flex;flex-direction:column-reverse;height:100%;min-width:0}
 .bars .col i{display:block;min-height:0}.bars .p{background:var(--ink)}.bars .c{background:#b4bab0}.bars .s{background:var(--stamp)}
-.barsx{display:flex;gap:3px;padding:6px 16px 4px;font:11px var(--mono);color:var(--mute)}.barsx span{flex:1;text-align:center;min-width:0;overflow:hidden;white-space:nowrap}
+.barsx{display:flex;gap:3px;padding:6px 16px 4px;font:11px var(--mono);color:var(--mute)}.barsx span{flex:1;text-align:center;min-width:0;white-space:nowrap}
 .barkey{display:flex;gap:16px;flex-wrap:wrap;padding:6px 16px 14px;font-size:13px;color:var(--mute)}.barkey i{display:inline-block;width:10px;height:10px;margin-right:6px}
 .repfoot{color:var(--mute);font-size:13px;margin-top:8px}
 .printonly{display:none;font:600 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin:0 0 10px}
+@page{margin:14mm}
 @media print{
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body{background:#fff}.top,nav,aside,.noprint,#ticker{display:none!important}
   .shell,.shell.demo{display:block;min-height:0}main{padding:0}
   .card,.tile,.lead{break-inside:avoid}.card{overflow:visible}.printonly{display:block}
+  /* A table may run over to the next sheet between its rows, under its heading again; nothing else is cut in two. */
+  .card:has(table){break-inside:auto;-webkit-box-decoration-break:clone;box-decoration-break:clone}tr,.card .body,.card small{break-inside:avoid}.card h2{break-after:avoid}thead{display:table-header-group}
+  [data-theme="dark"] .meter{background:#fff}
 }
 @media (prefers-reduced-motion:reduce){#ticker .run,.cum .now,.heat i.cur{animation:none}}
 @media (max-width:860px){.spark{width:70px}.lane text{display:none}}

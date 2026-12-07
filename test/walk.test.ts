@@ -116,6 +116,9 @@ function sameSums(out: Walk): void {
 }
 
 /** Opens `url` in a fresh headless browser, runs the walk in the page and returns what it saw. */
+// What is left of an A4 sheet at the browser's 96 to the inch once the page's own margins (14 mm a side) are taken off.
+const SHEET = { width: 688, height: 1017 };
+
 async function walk(browser: string, url: string, phone = false, fixture = "walk.js", sheet = false): Promise<Walk> {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "asf-walk-"));
   const chrome = spawn(browser, ["--headless=new", "--no-sandbox", "--disable-gpu", "--no-first-run", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--window-size=1400,1500", "about:blank"], { stdio: "ignore" });
@@ -162,7 +165,7 @@ async function walk(browser: string, url: string, phone = false, fixture = "walk
     // A phone: 375 wide, touch, the narrow layout. The walk then also measures every screen against that width.
     if (phone) await cdp("Emulation.setDeviceMetricsOverride", { width: 375, height: 812, deviceScaleFactor: 2, mobile: true });
     // A printed sheet: A4 upright at the browser's 96 to the inch, with the page's print rules in force.
-    if (sheet) { await cdp("Emulation.setDeviceMetricsOverride", { width: 794, height: 1123, deviceScaleFactor: 1, mobile: false }); await cdp("Emulation.setEmulatedMedia", { media: "print" }); }
+    if (sheet) { await cdp("Emulation.setDeviceMetricsOverride", { width: SHEET.width, height: SHEET.height, deviceScaleFactor: 1, mobile: false }); await cdp("Emulation.setEmulatedMedia", { media: "print" }); }
     const onLoad = new Promise<void>((r) => { loaded = r; });
     await cdp("Page.navigate", { url });
     await guard("the page's load", onLoad);
@@ -170,10 +173,18 @@ async function walk(browser: string, url: string, phone = false, fixture = "walk
     // names.js too: whether every control has a name a screen reader can say.
     const script = ["contrast.js", "names.js", fixture].map((f) => fs.readFileSync(path.join(ROOT, "test", "fixtures", f), "utf8")).join("\n");
     const answer = await cdp("Runtime.evaluate", { expression: (phone ? "window.__PHONE = true;\n" : "") + script, awaitPromise: true, returnByValue: true });
+    // The sheet for real: the PDF the browser makes of the page as the walk left it, on A4 with the page's own margins.
+    let pdf: { pages: number; bytes: number } | undefined;
+    if (sheet) {
+      const made = await cdp("Page.printToPDF", { printBackground: true, paperWidth: 8.27, paperHeight: 11.69, preferCSSPageSize: true });
+      const bytes = Buffer.from(made.result?.data ?? "", "base64");
+      pdf = { pages: (bytes.toString("latin1").match(/\/Type\s*\/Page\b(?!s)/g) ?? []).length, bytes: bytes.length };
+      if (process.env.ASF_PDF_OUT) fs.writeFileSync(process.env.ASF_PDF_OUT, bytes);
+    }
     gone = null;
     ws.close();
     assert.equal(answer.result?.exceptionDetails, undefined, `the walk itself failed: ${JSON.stringify(answer.result?.exceptionDetails)?.slice(0, 400)}`);
-    return JSON.parse(answer.result.result.value) as Walk;
+    return { ...JSON.parse(answer.result.result.value), pdf } as Walk;
   } finally {
     chrome.kill();
     for (let i = 0; i < 40; i++) { try { fs.rmSync(profile, { recursive: true, force: true }); break; } catch { await sleep(100); } }
@@ -270,8 +281,8 @@ it("the demo console in the dark theme: the same walk, and every text stands out
 });
 
 // "Print it or save it as a PDF to show someone else": the report as it is printed (test/fixtures/print.js), from the dark theme.
-interface Sheet { findings: string[]; errors: string[]; periods: string[]; print?: boolean; theme?: string; width?: number; textsMeasured?: number; leastContrast?: number; threw?: string }
-it("the report as it is printed: nothing of the screen is left, nothing runs off the sheet, every text can be read", async (t) => {
+interface Sheet { pdf?: { pages: number; bytes: number }; cards?: unknown[]; height?: number; themeAfter?: string; coloursCompared?: number; findings: string[]; errors: string[]; periods: string[]; print?: boolean; theme?: string; width?: number; textsMeasured?: number; leastContrast?: number; threw?: string }
+it("the report as it is printed and as a PDF: nothing of the screen is left, nothing runs off the sheet or is cut between sheets, every text can be read", async (t) => {
   const browser = browserOr(t);
   if (browser === null) return;
   const server = serveDocs();
@@ -282,7 +293,14 @@ it("the report as it is printed: nothing of the screen is left, nothing runs off
     assert.equal(out.threw, undefined, `the walk stopped: ${out.threw}`);
     assert.equal(out.print, true, "the page's print rules were not in force");
     assert.equal(out.theme, "dark", "the report was not printed from the dark theme");
-    assert.equal(out.width, 794, "the page was not a sheet wide");
+    assert.equal(out.width, SHEET.width, "the page was not a sheet wide");
+    // The PDF itself: as many sheets as the report is long, give or take what is kept whole at the foot of a sheet.
+    const least = Math.ceil((out.height ?? 0) / SHEET.height);
+    t.diagnostic(`the PDF: ${out.pdf?.pages} sheets, ${out.pdf?.bytes} bytes; the report is ${out.height} tall on sheets of ${SHEET.height}; ${out.cards?.length} cards, ${out.coloursCompared} marks compared between the themes`);
+    assert.ok((out.pdf?.bytes ?? 0) > 50_000, `the PDF is ${out.pdf?.bytes} bytes`);
+    assert.ok((out.pdf?.pages ?? 0) >= least && (out.pdf?.pages ?? 0) <= least + 1, `the PDF has ${out.pdf?.pages} sheets for a report ${out.height} tall: ${least} would hold it`);
+    assert.equal(out.themeAfter, "light", "the report was not also laid out from the light theme");
+    assert.ok((out.coloursCompared ?? 0) > 500 && (out.cards?.length ?? 0) >= 10, "the sheets were not looked at whole");
     assert.deepEqual(out.findings, [], "on the printed report");
     assert.deepEqual(out.errors, [], "script errors in the console");
     assert.equal(out.periods.length, 3, "not every period was printed");

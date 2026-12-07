@@ -217,6 +217,8 @@ Keys: `1`–`8` open the eight pages, `/` goes to the activity search, `d` switc
 
 Dark theme: a Dark / Light button in the console's top bar, remembered in the browser. Printing the report stays light.
 
+The report on paper: 14 mm margins; a table longer than a sheet goes on to the next one between its rows, under its heading again; charts, notes and the cards without a table are kept whole.
+
 Connect: the console's Connect page shows the Claude Code command, an MCP config and two plain HTTP requests with the paths of this machine filled in (after `npm start`), each with a Copy button, and a table of when each agent last asked and what happened, so you can see the first request arrive.
 
 Before the first request: a firewall no agent has used yet shows one card on the Overview with three ways to see it work (practice sellers, a ready-made agent, your own agent) instead of empty charts, and the empty Activity, Sellers and Report pages carry the same two buttons.
@@ -297,7 +299,8 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 - a table that stops adding up when it is cut short: the phone-sized walk is of a busier firm (`?many` on the demo console, twenty more sellers), so the report's By seller table ends in a line for the rest
 - an agent measured against today's limit where it had another at the time
 - a button, link, box or menu a screen reader would have no name for, on any screen of the console and on the landing page (a grey hint inside a box does not count as a name)
-- the printed report (the page's print rules on a sheet 794 wide, from the dark theme, at all three periods): the menu, the buttons or the practice panel left on the sheet, the report's own heading missing, anything running off the sheet, a sheet that is not light, text too faint to read
+- the printed report (the page's print rules on what is left of an A4 sheet inside its 14 mm margins, from the dark theme, at all three periods): the menu, the buttons or the practice panel left on the sheet, the report's own heading missing, anything running off the sheet, a sheet that is not light, text too faint to read, a text its own box cuts short, a card or a table row that could be cut in two between sheets, a table that would not repeat its heading on the next sheet, any colour that differs between printing from the dark theme and from the light one
+- the PDF itself: the browser makes it from the busier demo's 30-day report, and it must have as many sheets as the report is long, one more at most
 - on the landing page: a link to a part of the page, a page of the site or a file of this repository that is not there, a picture that did not load
 
 The pictures of the landing page's tour are taken from the demo console by `node scripts/shots.mjs` (the same browser, the console as it is built now), so they can be retaken whenever the console changes. With each picture it keeps a print of what the page said, times and dates left out (`docs/shots/shots.json`); a test fails when a page says something else now, so a picture cannot fall behind the console unnoticed. A change that only moves or recolours things, with the words the same, is not seen by it.
