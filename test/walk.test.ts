@@ -38,7 +38,7 @@ function browserOr(t: TestContext): string | null {
 }
 
 interface Period { name: string; sellerRows: number; bySellerRequests: number; paid: number; stopped: number; byAgent: number; bySeller: number; why: number; requests: number }
-interface Walk { tabStops?: number; skip?: string; skipped?: boolean; targets?: number; smallestTarget?: number; textsFitted?: number; focused?: number; faintestRing?: number; rowByKey?: boolean; busier?: { text: string; to: string } | null; agSearch?: { said: string; rows: number; expected: number; total: number }; agNone?: string; agByName?: string[]; lanes?: string[]; csv?: string; sumReadings?: number; theme?: string; textsMeasured?: number; leastContrast?: number; periods?: Period[]; limitsThen?: string; sellerLimitsThen?: string; sums?: Record<string, number>; width?: number; demo: boolean; screens: string[]; findings: string[]; errors: string[]; threw?: string; agents?: number; sellers?: number; changes?: number; refusedValue?: string }
+interface Walk { oops?: string; oopsGone?: boolean; tabStops?: number; skip?: string; skipped?: boolean; targets?: number; smallestTarget?: number; textsFitted?: number; focused?: number; faintestRing?: number; rowByKey?: boolean; busier?: { text: string; to: string } | null; agSearch?: { said: string; rows: number; expected: number; total: number }; agNone?: string; agByName?: string[]; lanes?: string[]; csv?: string; sumReadings?: number; theme?: string; textsMeasured?: number; leastContrast?: number; periods?: Period[]; limitsThen?: string; sellerLimitsThen?: string; sums?: Record<string, number>; width?: number; demo: boolean; screens: string[]; findings: string[]; errors: string[]; threw?: string; agents?: number; sellers?: number; changes?: number; refusedValue?: string }
 
 /** The same money must read the same on every page that shows it. Compared in cents; counts as they are. */
 /** The report at 24 hours, 7 days and 30 days: each adds up by itself, and a longer one never holds less than a shorter one. */
@@ -262,6 +262,8 @@ it("the demo console, walked end to end, shows the owner no programming slip", a
     assert.equal(out.refusedValue, "Most for a single payment must be a positive amount"); // the field as the page names it, not its config name
     sameSums(out);
     agentsFound(out);
+    assert.match(out.oops ?? "", /^That did not go through\. the walk made this one fail\. Nothing was changed by it/, "what the owner is told when an action fails");
+    assert.equal(out.oopsGone, true, "the bar that says an action failed could not be put away");
     ringsSeen(out, 150, t);
     limitsOfThen(out);
     csvAgrees(out);
@@ -327,6 +329,8 @@ it("the demo console of a busier firm on a phone-sized screen: the same walk, no
     assert.ok(out.lanes?.includes("+10 more"), `the picture shows ${JSON.stringify(out.lanes)} and passes over the other agents in silence`);
     sameSums(out);
     agentsFound(out);
+    assert.match(out.oops ?? "", /^That did not go through\. the walk made this one fail\. Nothing was changed by it/, "what the owner is told when an action fails");
+    assert.equal(out.oopsGone, true, "the bar that says an action failed could not be put away");
     ringsSeen(out, 150, t);
     periodsAgree(out);
     assert.deepEqual(out.errors, [], "script errors in the console");
@@ -469,6 +473,8 @@ it("the real console of a practice firewall, walked the same way, shows the owne
     t.diagnostic(`real console periods: ${JSON.stringify(out.periods)}`);
     sameSums(out);
     agentsFound(out);
+    assert.match(out.oops ?? "", /^That did not go through\. the walk made this one fail\. Nothing was changed by it/, "what the owner is told when an action fails");
+    assert.equal(out.oopsGone, true, "the bar that says an action failed could not be put away");
     ringsSeen(out, 150, t);
     limitsOfThen(out);
     csvAgrees(out);

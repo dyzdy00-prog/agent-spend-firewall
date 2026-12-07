@@ -830,6 +830,9 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
   // ============================================================ app
   var S = { tab: "overview", state: null, pending: [], log: [], filter: "all", ruleDraft: null, ruleMsg: null, agentMsg: null, said: null, actAgent: "research", repDays: 7, rep: null, wiz: { tpl: "researcher", id: "", budget: "0.10", daily: "", task: "" }, limDraft: null, limMsg: null, run: null, runAgent: "", runTask: "", runMsg: null, runTpl: "", readerMsg: null, history: [], schedules: [], runEvery: 3600, schedMsg: null };
   function changed() { load().then(render); }
+  // An action that failed and has no words of its own for it: the reason, in a bar at the top of the page.
+  function oops(e) { var m = String((e && e.message) || e || "").replace(/\s+/g, " ").trim().slice(0, 200); S.oops = m ? (/[.!?]$/.test(m) ? m : m + ".") : "The firewall did not answer."; if (S.state) render(); }
+  window.addEventListener("unhandledrejection", function (ev) { oops(ev.reason); });
   function snapshot() { return JSON.stringify([S.state, S.pending, S.log.length, S.log[0] && S.log[0].ts]); }
   function load() {
     var hist = api.runs("?limit=60").then(function (j) { return j.runs; }, function () { return []; });
@@ -1132,7 +1135,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     if (!S.pending.length) return h("div", { class: "empty", text: "No payment is waiting for you." });
     return h("div", {}, S.pending.map(function (p) {
       return h("div", { class: "appr" }, [h("div", {}, [h("b", { text: usd(p.usd) + " to " + p.host }), h("div", { class: "why", text: "Agent “" + p.agent + "” · paid to " + short(p.payee) + " · refused automatically at " + clock(p.expiresAt) })]),
-        h("div", { class: "acts" }, [h("button", { class: "btn solid", text: "Approve", onclick: function () { api.decide(p.id, "approve").then(changed, changed); } }), h("button", { class: "btn red", text: "Deny", onclick: function () { api.decide(p.id, "deny").then(changed, changed); } })])]);
+        h("div", { class: "acts" }, [h("button", { class: "btn solid", text: "Approve", onclick: function () { api.decide(p.id, "approve").then(changed, function (e) { oops(e); changed(); }); } }), h("button", { class: "btn red", text: "Deny", onclick: function () { api.decide(p.id, "deny").then(changed, function (e) { oops(e); changed(); }); } })])]);
     }));
   }
   // ---- owner report: a whole period on one page that prints
@@ -2693,11 +2696,15 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     var halt = halted ? h("div", { class: "halt", id: "halt", role: "status" }, [h("b", { text: "All payments are paused." }),
       h("span", { text: "Nothing is signed for any agent until you resume. Free pages and answers already in the cache still work; scheduled runs are skipped." + (S.pauseMsg ? " " + S.pauseMsg : "") }),
       h("button", { class: "btn solid", id: "resumeBtn", text: "Resume payments", onclick: function () { setPaused(false); } })]) : null;
+    // Something the owner pressed did not go through: said once, at the top of whichever page is open, until it is put away.
+    var oopsBar = S.oops ? h("div", { class: "halt", id: "oops", role: "alert" }, [h("b", { text: "That did not go through." }),
+      h("span", { text: S.oops + " Nothing was changed by it; what the page shows is what the firewall has." }),
+      h("button", { class: "btn sm", id: "oopsOk", text: "Put this away", onclick: function () { S.oops = null; render(); } })]) : null;
     var tabs = [["overview", "Overview"], ["approvals", "Approvals"], ["activity", "Activity"], ["agents", "Agents"], ["sellers", "Sellers"], ["report", "Report"], ["rules", "Rules"], ["connect", "Connect"]];
     var nav = h("nav", {}, tabs.map(function (t) { return h("button", { class: S.tab === t[0] || S.tab + "s" === t[0] || (S.tab === "watch" && t[0] === "agents") ? "on" : "", onclick: function () { go(t[0]); } }, [t[1], t[0] === "approvals" && S.pending.length ? h("span", { class: "badge", text: String(S.pending.length) }) : null]); })
       .concat([h("button", { class: "keyhint", id: "keysBtn", type: "button", onclick: function () { keysHelp(true); } }, ["Keys ", h("kbd", { text: "?" })])]));
     var panel = DEMO ? !TOUR : !!(S.state.practice && S.state.practice.length);
-    var shell = h("div", { class: "shell" + (panel ? " demo" : "") }, [nav, h("main", {}, [halt].concat(views[S.tab]())), panel ? demoPanel() : null]);
+    var shell = h("div", { class: "shell" + (panel ? " demo" : "") }, [nav, h("main", {}, [halt, oopsBar].concat(views[S.tab]())), panel ? demoPanel() : null]);
     root.textContent = ""; root.appendChild(shell); freshN = 0;
     if (!printing) document.title = titleNow();
     // On a phone the page list scrolls sideways: keep the page you are on in view.

@@ -6,7 +6,8 @@
   var out = { screens: [], findings: [], errors: [] };
   var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
   window.addEventListener("error", function (e) { out.errors.push(String(e.message).slice(0, 200)); });
-  window.addEventListener("unhandledrejection", function (e) { out.errors.push("rejection: " + String((e.reason && e.reason.message) || e.reason).slice(0, 200)); });
+  var MADE = "the walk made this one fail";
+  window.addEventListener("unhandledrejection", function (e) { var m = String((e.reason && e.reason.message) || e.reason); if (m !== MADE) out.errors.push("rejection: " + m.slice(0, 200)); });
   // Waits for something to be there. The limit is a guard against hanging, not a statement about speed.
   var need = async function (what, get) { for (var i = 0; i < 600; i++) { var v = get(); if (v) return v; await sleep(50); } throw new Error("never appeared: " + what); };
   // Any letter case: a card's small heading is drawn in capitals, and innerText gives "2 UNDEFINED".
@@ -59,6 +60,11 @@
       }
     }
     look("after the practice buttons");
+    // An action that fails and has no words of its own for it: the owner is told, once, at the top of the page.
+    Promise.reject(new Error(MADE));
+    var bar = await need("the bar that says an action failed", function () { return document.getElementById("oops"); });
+    out.oops = bar.innerText.replace(/\s+/g, " ").trim(); look("an action that did not go through");
+    document.getElementById("oopsOk").click(); await sleep(200); out.oopsGone = !document.getElementById("oops");
     // The way past the menu: pressed, the keyboard is in the page itself.
     var skip = document.getElementById("skip"); if (skip) { skip.click(); out.skipped = document.activeElement === document.querySelector("main"); document.activeElement.blur(); }
     // 2. every page

@@ -219,6 +219,8 @@ Dark theme: a Dark / Light button in the console's top bar, remembered in the br
 
 Keyboard: every button, link, box and menu shows the same ring when the Tab key reaches it, the money boxes included; a table row that opens a page on a click (a watch) is reached with Tab and opened with Enter. The first press of Tab shows “Skip the menu”, which puts the keyboard in the page itself. When pausing an agent fails, the reason is written next to the button.
 
+When an action fails: a button whose request did not go through (the firewall is down, the token ran out, the agent is gone) puts a bar at the top of whichever page is open, with the reason and “Nothing was changed by it”, until you put it away. Forms that have their own line for an error keep using it.
+
 A report to take away: `docs/sample-report.pdf` is the busier demo's last 30 days as the PDF the Print button makes, linked from the landing page. `node scripts/shots.mjs` makes it again together with the tour's pictures, and the same test that tells when a picture has fallen behind tells when the PDF has.
 
 The report on paper: 14 mm margins; a table longer than a sheet goes on to the next one between its rows, under its heading again; charts, notes and the cards without a table are kept whole.
@@ -310,6 +312,7 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 - the keyboard's focus (`test/fixtures/focus.js`, in every walk): it is put on every kind of button, link, box, menu and row on every screen, and each must show a ring that stands out 3 to 1 from what is behind it; anything a mouse can press that the Tab key cannot reach is a finding; the walk opens a watch's row with Enter instead of a click
 - the order the Tab key goes in, on every screen: the first stop is a way past the menu and it leads somewhere; no control has a place of its own in the order; none that takes the focus is out of sight or stays off the screen; within the page the next stop is never higher up than the one before
 - a box of the browser's own (alert, confirm, print) opened by the page during a walk: it stops a page until it is answered, so the walk closes it and fails with what it said
+- an action that fails with no words of its own: every console walk makes one fail and reads the bar that tells the owner, then puts it away
 - the printed report (the page's print rules on what is left of an A4 sheet inside its 14 mm margins, from the dark theme, at all three periods): the menu, the buttons or the practice panel left on the sheet, the report's own heading missing, anything running off the sheet, a sheet that is not light, text too faint to read, a text its own box cuts short, a card or a table row that could be cut in two between sheets, a table that would not repeat its heading on the next sheet, any colour that differs between printing from the dark theme and from the light one
 - the PDF itself: the browser makes it from the busier demo's 30-day report, and it must have as many sheets as the report is long, one more at most
 - on the landing page: a link to a part of the page, a page of the site or a file of this repository that is not there, a picture that did not load
