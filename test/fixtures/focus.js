@@ -55,6 +55,19 @@
       prev = { el: el, r: r };
     });
   };
+  // window.__still(name, out), for someone who asked their computer for less motion: nothing on the page goes on moving
+  // by itself (an animation that repeats for ever), and nothing takes longer than a second to settle.
+  window.__still = function (name, out) {
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    out.calm = true; out.motionsSeen = out.motionsSeen || 0;
+    (document.getAnimations ? document.getAnimations() : []).forEach(function (a) {
+      var t = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming() : {}, el = a.effect && a.effect.target;
+      out.motionsSeen++;
+      if (a.playState !== "running" || !el) return;
+      var long = t.iterations === Infinity ? "goes on for ever" : Number(t.duration) * Number(t.iterations || 1) > 1000 ? "takes " + Math.round(Number(t.duration) * Number(t.iterations || 1)) + " ms" : "";
+      if (long) say(out, "moving " + kindOf(el) + (a.animationName || ""), name + ": moves although less motion was asked for (" + long + (a.animationName ? ", “" + a.animationName + "”" : "") + "): " + whatOf(el));
+    });
+  };
   window.__focused = function (name, out) {
     out.focused = out.focused || 0; out.faintestRing = out.faintestRing || 99;
     var had = document.activeElement, kinds = {};

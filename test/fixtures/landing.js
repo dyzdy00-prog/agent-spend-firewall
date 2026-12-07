@@ -42,7 +42,7 @@
     // 3. the scene at the top: every button, then a new hour
     var acts = [].slice.call(document.querySelectorAll("button.act[data-a]"));
     for (var a = 0; a < acts.length; a++) { acts[a].scrollIntoView({ block: "center" }); acts[a].click(); out.pressed++; await sleep(acts[a].getAttribute("data-a") === "loop" ? 2500 : 900); }
-    slips("after the scene's buttons"); wide("after the scene's buttons");
+    slips("after the scene's buttons"); wide("after the scene's buttons"); window.__still("while the scene plays", out);
     var reset = document.getElementById("reset"); if (reset) { reset.click(); out.pressed++; await sleep(300); }
     // 4. the tour: every picture
     var tour = [].slice.call(document.querySelectorAll(".tnav button"));
@@ -68,6 +68,7 @@
     window.__focused("once everything is shown", out);
     window.__touch("once everything is shown", out);
     window.__order("once everything is shown", out);
+    window.__still("once everything is shown", out);
     if (window.__PHONE) {
       [].slice.call(document.querySelectorAll("section *")).some(function (el) {
         var r = el.getBoundingClientRect();

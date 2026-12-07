@@ -38,7 +38,7 @@ function browserOr(t: TestContext): string | null {
 }
 
 interface Period { name: string; sellerRows: number; bySellerRequests: number; paid: number; stopped: number; byAgent: number; bySeller: number; why: number; requests: number }
-interface Walk { oops?: string; oopsGone?: boolean; tabStops?: number; skip?: string; skipped?: boolean; targets?: number; smallestTarget?: number; textsFitted?: number; focused?: number; faintestRing?: number; rowByKey?: boolean; busier?: { text: string; to: string } | null; agSearch?: { said: string; rows: number; expected: number; total: number }; agNone?: string; agByName?: string[]; lanes?: string[]; csv?: string; sumReadings?: number; theme?: string; textsMeasured?: number; leastContrast?: number; periods?: Period[]; limitsThen?: string; sellerLimitsThen?: string; sums?: Record<string, number>; width?: number; demo: boolean; screens: string[]; findings: string[]; errors: string[]; threw?: string; agents?: number; sellers?: number; changes?: number; refusedValue?: string }
+interface Walk { calm?: boolean; motionsSeen?: number; oops?: string; oopsGone?: boolean; tabStops?: number; skip?: string; skipped?: boolean; targets?: number; smallestTarget?: number; textsFitted?: number; focused?: number; faintestRing?: number; rowByKey?: boolean; busier?: { text: string; to: string } | null; agSearch?: { said: string; rows: number; expected: number; total: number }; agNone?: string; agByName?: string[]; lanes?: string[]; csv?: string; sumReadings?: number; theme?: string; textsMeasured?: number; leastContrast?: number; periods?: Period[]; limitsThen?: string; sellerLimitsThen?: string; sums?: Record<string, number>; width?: number; demo: boolean; screens: string[]; findings: string[]; errors: string[]; threw?: string; agents?: number; sellers?: number; changes?: number; refusedValue?: string }
 
 /** The same money must read the same on every page that shows it. Compared in cents; counts as they are. */
 /** The report at 24 hours, 7 days and 30 days: each adds up by itself, and a longer one never holds less than a shorter one. */
@@ -142,7 +142,7 @@ const sheetsOf = (bytes: Buffer): number => (bytes.toString("latin1").match(/\/T
 // What is left of an A4 sheet at the browser's 96 to the inch once the page's own margins (14 mm a side) are taken off.
 const SHEET = { width: 688, height: 1017 };
 
-async function walk(browser: string, url: string, phone: boolean | number = false, fixture = "walk.js", sheet = false): Promise<Walk> {
+async function walk(browser: string, url: string, phone: boolean | number = false, fixture = "walk.js", sheet = false, calm = false): Promise<Walk> {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "asf-walk-"));
   const chrome = spawn(browser, ["--headless=new", "--no-sandbox", "--disable-gpu", "--no-first-run", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--window-size=1400,1500", "about:blank"], { stdio: "ignore" });
   try {
@@ -192,6 +192,8 @@ async function walk(browser: string, url: string, phone: boolean | number = fals
     if (phone) await cdp("Emulation.setDeviceMetricsOverride", { width: phone === true ? 375 : phone, height: 812, deviceScaleFactor: 2, mobile: true });
     // A printed sheet: A4 upright at the browser's 96 to the inch, with the page's print rules in force.
     if (sheet) { await cdp("Emulation.setDeviceMetricsOverride", { width: SHEET.width, height: SHEET.height, deviceScaleFactor: 1, mobile: false }); await cdp("Emulation.setEmulatedMedia", { media: "print" }); }
+    // Someone who asked their computer for less motion.
+    if (calm) await cdp("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
     const onLoad = new Promise<void>((r) => { loaded = r; });
     await cdp("Page.navigate", { url });
     await guard("the page's load", onLoad);
@@ -344,7 +346,8 @@ it("the demo console in the dark theme: the same walk, and every text stands out
   const server = serveDocs();
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   try {
-    const out = await walk(browser, `http://127.0.0.1:${(server.address() as AddressInfo).port}/console/index.html?still&theme=dark`);
+    const out = await walk(browser, `http://127.0.0.1:${(server.address() as AddressInfo).port}/console/index.html?still&theme=dark`, false, "walk.js", false, true);
+    assert.equal(out.calm, true, "the browser did not ask for less motion");
     t.diagnostic(`demo console in the dark theme: ${out.screens.length} screens, ${out.textsMeasured} texts measured, the faintest ${out.leastContrast} to 1`);
     assert.equal(out.threw, undefined, `the walk stopped after "${out.screens.at(-1)}": ${out.threw}`);
     assert.equal(out.theme, "dark", "the walk was not in the dark theme");
@@ -397,7 +400,7 @@ it("the tour's pictures are of the console as it is built now", async (t) => {
 });
 
 // The landing page, as a visitor meets it: every link, picture and button (test/fixtures/landing.js).
-interface Landing { tabStops?: number; skip?: string; targets?: number; smallestTarget?: number; textsFitted?: number; sample?: { text: string; to: string } | null; focused?: number; faintestRing?: number; busier?: string; textsMeasured?: number; leastContrast?: number; findings: string[]; errors: string[]; repoPaths: string[]; pressed: number; pictures: number; links: number; parts?: number; width?: number; threw?: string }
+interface Landing { calm?: boolean; motionsSeen?: number; tabStops?: number; skip?: string; targets?: number; smallestTarget?: number; textsFitted?: number; sample?: { text: string; to: string } | null; focused?: number; faintestRing?: number; busier?: string; textsMeasured?: number; leastContrast?: number; findings: string[]; errors: string[]; repoPaths: string[]; pressed: number; pictures: number; links: number; parts?: number; width?: number; threw?: string }
 // 320 wide is the smallest phone, and a desktop window zoomed to four times its size.
 for (const phone of [false, true, 320] as const) {
   it(`the landing page${phone === 320 ? " on the narrowest screen" : phone ? " on a phone-sized screen" : ""}: links lead somewhere, pictures load, buttons work, nothing is broken`, async (t) => {
@@ -406,7 +409,8 @@ for (const phone of [false, true, 320] as const) {
     const server = serveDocs();
     await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
     try {
-      const out = (await walk(browser, `http://127.0.0.1:${(server.address() as AddressInfo).port}/index.html`, phone, "landing.js")) as unknown as Landing;
+      const out = (await walk(browser, `http://127.0.0.1:${(server.address() as AddressInfo).port}/index.html`, phone, "landing.js", false, phone === 320)) as unknown as Landing;
+      if (phone === 320) assert.equal(out.calm, true, "the browser did not ask for less motion");
       t.diagnostic(`landing page${phone ? ` at ${phone === true ? 375 : phone} wide` : ""}: ${out.links} links, ${out.pictures} pictures, ${out.pressed} buttons pressed, ${out.parts} parts, ${out.textsMeasured} texts measured, the faintest ${out.leastContrast} to 1`);
       assert.equal(out.threw, undefined, `the walk stopped: ${out.threw}`);
       assert.deepEqual(out.findings, [], "broken on the landing page");
