@@ -20,6 +20,7 @@ button,input,select{font:inherit}
 .pill.demo{border-color:var(--warn);color:var(--warn)}
 .pill.stop{border-color:var(--stamp);background:var(--stamp);color:#fff}
 .halt{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:0 0 18px;padding:14px 16px;border:1.5px solid var(--stamp);border-left-width:6px;border-radius:4px;background:var(--card)}
+.halt[hidden]{display:none}#lost{margin:12px 16px 0}
 .halt b{color:var(--stamp);font:700 15px/1.3 var(--sans)}.halt span{flex:1 1 260px;color:var(--mute);font-size:14px}
 .top .sp{flex:1}.top .addr{font:12px var(--mono);color:var(--mute)}
 .shell{display:grid;grid-template-columns:200px minmax(0,1fr);min-height:calc(100vh - 54px)}
@@ -267,6 +268,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
   <button class="btn sm" id="themeBtn" type="button">Dark</button>
   <button class="btn sm red" id="stopBtn" type="button" hidden>Pause all payments</button>
 </div>
+<div class="halt" id="lost" role="alert" hidden></div>
 <div id="ticker" hidden><div class="run" id="tickrun"></div></div>
 <div id="root"></div>
 <script>
@@ -2776,14 +2778,25 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     inp.focus();
   }
   var timer = null;
+  // The firewall stopped answering while the console was open: the numbers on the page are old, and the page says so,
+  // from when, until an answer comes again. One missed answer is a hiccup; the second in a row is told.
+  var lastHeard = 0, misses = 0;
+  function heard() { lastHeard = Date.now(); misses = 0; var bar = $("lost"); if (!bar.hidden) { bar.hidden = true; bar.textContent = ""; } }
+  function missed() {
+    if (++misses < 2) return;
+    var bar = $("lost"); if (!bar.hidden) return;
+    bar.appendChild(h("b", { text: "The firewall is not answering." }));
+    bar.appendChild(h("span", { text: "Last heard from at " + new Date(lastHeard).toLocaleTimeString() + ". What this page shows is as it was then, and nothing pressed here will reach it. If the firewall itself has stopped, no agent can pay through it until it is started again. The page keeps asking and puts this away when an answer comes." }));
+    bar.hidden = false;
+  }
   function boot() {
     load().then(function () {
-      render(); clearInterval(timer);
+      heard(); render(); clearInterval(timer);
       // poll, but rebuild the page only when something changed: a rebuild under the pointer would swallow a click
       var seen = snapshot();
       timer = setInterval(function () {
         var busy = S.tab === "rules" || (document.activeElement && /^(INPUT|SELECT)$/.test(document.activeElement.tagName));
-        load().then(function () { var now = snapshot(); if (now !== seen && !busy) { seen = now; render(); } }, function () {});
+        load().then(function () { heard(); var now = snapshot(); if (now !== seen && !busy) { seen = now; render(); } }, missed);
       }, DEMO ? 1000 : 1500);
     }, function (e) {
       if (e.message === "disabled") login("The console is switched off: this firewall's config has no adminTokenSha256. See bench/README.md.");

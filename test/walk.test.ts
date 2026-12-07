@@ -38,7 +38,7 @@ function browserOr(t: TestContext): string | null {
 }
 
 interface Period { name: string; sellerRows: number; bySellerRequests: number; paid: number; stopped: number; byAgent: number; bySeller: number; why: number; requests: number }
-interface Walk { rules?: string; asked?: number; calm?: boolean; motionsSeen?: number; oops?: string; oopsGone?: boolean; tabStops?: number; skip?: string; skipped?: boolean; targets?: number; smallestTarget?: number; textsFitted?: number; focused?: number; faintestRing?: number; rowByKey?: boolean; busier?: { text: string; to: string } | null; agSearch?: { said: string; rows: number; expected: number; total: number }; agNone?: string; agByName?: string[]; lanes?: string[]; csv?: string; sumReadings?: number; theme?: string; textsMeasured?: number; leastContrast?: number; periods?: Period[]; limitsThen?: string; sellerLimitsThen?: string; sums?: Record<string, number>; width?: number; demo: boolean; screens: string[]; findings: string[]; errors: string[]; threw?: string; agents?: number; sellers?: number; changes?: number; refusedValue?: string }
+interface Walk { lost?: string; lostGone?: boolean; rules?: string; asked?: number; calm?: boolean; motionsSeen?: number; oops?: string; oopsGone?: boolean; tabStops?: number; skip?: string; skipped?: boolean; targets?: number; smallestTarget?: number; textsFitted?: number; focused?: number; faintestRing?: number; rowByKey?: boolean; busier?: { text: string; to: string } | null; agSearch?: { said: string; rows: number; expected: number; total: number }; agNone?: string; agByName?: string[]; lanes?: string[]; csv?: string; sumReadings?: number; theme?: string; textsMeasured?: number; leastContrast?: number; periods?: Period[]; limitsThen?: string; sellerLimitsThen?: string; sums?: Record<string, number>; width?: number; demo: boolean; screens: string[]; findings: string[]; errors: string[]; threw?: string; agents?: number; sellers?: number; changes?: number; refusedValue?: string }
 
 /** The same money must read the same on every page that shows it. Compared in cents; counts as they are. */
 /** The report at 24 hours, 7 days and 30 days: each adds up by itself, and a longer one never holds less than a shorter one. */
@@ -538,6 +538,9 @@ it("the real console of a practice firewall, walked the same way, shows the owne
     agentsFound(out);
     assert.match(out.oops ?? "", /^That did not go through\. the walk made this one fail\. Nothing was changed by it/, "what the owner is told when an action fails");
     assert.equal(out.oopsGone, true, "the bar that says an action failed could not be put away");
+    // The firewall went quiet while the console was open: the owner is told the numbers are old and from when, and told no longer once it is back.
+    assert.match(out.lost ?? "", /^The firewall is not answering\. Last heard from at \d.*as it was then.*no agent can pay through it/, "what the owner is told when the firewall goes quiet");
+    assert.equal(out.lostGone, true, "the bar stayed after the firewall answered again");
     ringsSeen(out, 150, t);
     limitsOfThen(out);
     csvAgrees(out);

@@ -66,6 +66,16 @@
     var bar = await need("the bar that says an action failed", function () { return document.getElementById("oops"); });
     out.oops = bar.innerText.replace(/\s+/g, " ").trim(); look("an action that did not go through");
     document.getElementById("oopsOk").click(); await sleep(200); out.oopsGone = !document.getElementById("oops");
+    // The firewall goes quiet while the console is open (the real console only: the demo has no firewall to lose).
+    // The page says its numbers are old and from when; when the firewall answers again, it puts that away.
+    if (!out.demo) {
+      var ask = window.fetch; window.fetch = function () { return Promise.reject(new TypeError("Failed to fetch")); };
+      var lost = await need("the bar that says the firewall is not answering", function () { var b = document.getElementById("lost"); return b && !b.hidden ? b : null; });
+      out.lost = lost.innerText.replace(/\s+/g, " ").trim(); look("the firewall out of reach");
+      window.fetch = ask;
+      await need("the bar put away once the firewall answers", function () { return document.getElementById("lost").hidden; });
+      out.lostGone = true;
+    }
     // The way past the menu: pressed, the keyboard is in the page itself.
     var skip = document.getElementById("skip"); if (skip) { skip.click(); out.skipped = document.activeElement === document.querySelector("main"); document.activeElement.blur(); }
     // 2. every page
