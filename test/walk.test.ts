@@ -38,7 +38,7 @@ function browserOr(t: TestContext): string | null {
 }
 
 interface Period { name: string; sellerRows: number; bySellerRequests: number; paid: number; stopped: number; byAgent: number; bySeller: number; why: number; requests: number }
-interface Walk { sumReadings?: number; theme?: string; textsMeasured?: number; leastContrast?: number; periods?: Period[]; limitsThen?: string; sellerLimitsThen?: string; sums?: Record<string, number>; width?: number; demo: boolean; screens: string[]; findings: string[]; errors: string[]; threw?: string; agents?: number; sellers?: number; changes?: number; refusedValue?: string }
+interface Walk { csv?: string; sumReadings?: number; theme?: string; textsMeasured?: number; leastContrast?: number; periods?: Period[]; limitsThen?: string; sellerLimitsThen?: string; sums?: Record<string, number>; width?: number; demo: boolean; screens: string[]; findings: string[]; errors: string[]; threw?: string; agents?: number; sellers?: number; changes?: number; refusedValue?: string }
 
 /** The same money must read the same on every page that shows it. Compared in cents; counts as they are. */
 /** The report at 24 hours, 7 days and 30 days: each adds up by itself, and a longer one never holds less than a shorter one. */
@@ -67,6 +67,30 @@ function limitsOfThen(out: Walk): void {
   // The sellers had no daily limit when they were paid; the walk set $5.00 for every seller afterwards.
   assert.match(out.sellerLimitsThen ?? "", /no daily limit then \u00b7 \$5\.00 now/i, `the report measured a seller against today's limit: ${out.sellerLimitsThen}`);
   assert.doesNotMatch(out.sellerLimitsThen ?? "", /of \$5\.00/i, `the report measured a seller against a limit set after it was paid: ${out.sellerLimitsThen}`);
+}
+
+/** The report saved as a file says what the report on the screen says. */
+function csvAgrees(out: Walk): void {
+  const csv = out.csv ?? "";
+  assert.ok(csv.length > 200, "the report's CSV was not made");
+  assert.doesNotMatch(csv, /\bundefined\b|\bNaN\b|\[object Object\]|Invalid Date|\bnull\b/i, "a programming slip in the CSV");
+  const rows = csv.trim().split("\n").map((l) => l.split(","));
+  const cents = (v: string | undefined) => Math.round(Number(v) * 100);
+  const period = rows.find((r) => r[0] === "period");
+  assert.ok(period, "the CSV has no line for the period");
+  const sum = (section: string) => rows.filter((r) => r[0] === section).reduce((t, r) => t + Number(r[3]), 0);
+  assert.equal(Math.round(sum("seller") * 100), cents(period[3]), `CSV: sellers add up to ${sum("seller")}, the period says ${period[3]}`);
+  assert.equal(Math.round(sum("agent") * 100), cents(period[3]), `CSV: agents add up to ${sum("agent")}, the period says ${period[3]}`);
+  // The limits of the time, as on the screen: the agent's limit was raised to $0.90 and the sellers' daily limit set to $5.00 afterwards.
+  assert.match(csv, /^busiest hour of all agents,together,,[0-9.]+,,[0-9]*,,,of [0-9.]+$/m, "the CSV has no line for all agents together");
+  assert.match(csv, /^busiest hour of an agent,[^,]+,,[0-9.]+,,[0-9]*,,,of [0-9.]+; 0\.900000 now$/m, "the CSV measures an agent against today's limit");
+  assert.match(csv, /^busiest 24 hours of a seller,[^,]+,,[0-9.]+,,[0-9]*,,,no limit then; 5\.000000 now$/m, "the CSV measures a seller against today's limit");
+  // And the same amount as the screen for the agent whose limit was raised.
+  const shown = /\n([^\t\n]+)\t\n\$([0-9.]+) of \$[0-9.]+ · [0-9]+% · \$0\.90 now/.exec(out.limitsThen ?? "");
+  assert.ok(shown, `the screen's line for the agent was not read: ${out.limitsThen}`);
+  const line = rows.find((r) => r[0] === "busiest hour of an agent" && r[1] === shown[1]);
+  assert.ok(line, `the CSV has no busiest hour for ${shown[1]}`);
+  assert.equal(cents(line[3]), cents(shown[2]), `${shown[1]}'s busiest hour: the CSV says ${line[3]}, the screen $${shown[2]}`);
 }
 
 function sameSums(out: Walk): void {
@@ -165,6 +189,7 @@ it("the demo console, walked end to end, shows the owner no programming slip", a
     assert.equal(out.refusedValue, "Most for a single payment must be a positive amount"); // the field as the page names it, not its config name
     sameSums(out);
     limitsOfThen(out);
+    csvAgrees(out);
     periodsAgree(out);
   } finally { server.close(); }
 });
@@ -276,6 +301,7 @@ it("the real console of a practice firewall, walked the same way, shows the owne
     t.diagnostic(`real console periods: ${JSON.stringify(out.periods)}`);
     sameSums(out);
     limitsOfThen(out);
+    csvAgrees(out);
     periodsAgree(out);
   } finally {
     fw.kill("SIGINT");

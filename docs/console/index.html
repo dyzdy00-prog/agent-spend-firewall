@@ -1221,6 +1221,40 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
   var stampOf = function (ts) { return new Date(ts * 1000).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); };
   var plural = function (n, one, many) { return n + " " + (n === 1 ? one : many); };
   // The report as one table a spreadsheet opens: a row per total, agent, seller, reason, period and ready-made agent.
+  // How close agents, all of them together and sellers came to their limits in a report's period. The screen and the CSV both read it.
+  function limitsOf(R) {
+    // How close each agent came to its own limits in the period: the most it paid in any one budget window and in any 24 hours,
+    // against the limits it has today. The windows slide: the busiest hour need not start on the hour.
+    // The limit an agent had at a moment in the past: today's value, walked back through the list of changes.
+    // `pick` says which changes are changes of this limit; the earliest one after the moment holds what it was then.
+    var back = function (now, ts, pick) { var v = now, at = Infinity; (S.changes || []).forEach(function (c) { if (c.ts > ts && c.ts < at && pick(c)) { v = c.was; at = c.ts; } }); return v == null ? null : Number(v); };
+    var ofAgent = function (x, key) { return function (ts) { return back(x[key], ts, function (c) { return c.what === "agent" && c.agent === x.id && c.key === key; }); }; };
+    var ofRule = function (key) { return function (ts) { return back(S.state.rules[key], ts, function (c) { return c.what === "rule" && c.key === key; }); }; };
+    // A seller is held to its own limit where it has one, otherwise to the limit for every seller.
+    var ofSeller = function (hn, key, general) { var own = ((S.state.seller_rules || {})[hn] || {})[key], all = ofRule(general);
+      return function (ts) { var mine = back(own, ts, function (c) { return c.what === "seller" && c.host === hn && c.key === key; }); return mine != null ? mine : all(ts); }; };
+    // The window that came closest to the limit in force when it ended (the largest, where there was no limit).
+    var busiest = function (limit, pays, span) {
+      var best = { sum: 0, lim: limit(R.to), at: R.to, share: -1, now: limit(Infinity) }, sum = 0, j = 0, list = pays.slice().sort(function (p1, p2) { return p1[0] - p2[0]; });
+      for (var q = 0; q < list.length; q++) {
+        sum += list[q][1]; while (list[q][0] - list[j][0] >= span) { sum -= list[j][1]; j++; }
+        var lim = limit(list[q][0]), share = lim ? sum / lim : sum / 1e9;
+        if (share > best.share) best = { sum: sum, lim: lim, at: list[q][0], share: share, now: best.now };
+      }
+      return best;
+    };
+    var win = S.state.rules.window_s, live = S.state.agents.filter(function (x) { return !x.revoked && R.byAgent[x.id]; });
+    var rowOf = function (id, hr, dy, limN) { return { id: id, hr: hr.sum, hb: hr.lim, hp: hr.lim ? hr.sum / hr.lim * 100 : 0, hNow: hr.now, dy: dy.sum, db: dy.lim, dp: dy.lim ? dy.sum / dy.lim * 100 : null, dNow: dy.now, limN: limN }; };
+    var nearest = function (x, y) { return Math.max(y.hp, y.dp || 0) - Math.max(x.hp, x.dp || 0) || y.limN - x.limN; };
+    var close = live.map(function (x) { var g = R.byAgent[x.id]; return rowOf(x.id, busiest(ofAgent(x, "budget_usd"), g.pays, win), busiest(ofAgent(x, "daily_budget_usd"), g.pays, 86400), g.limN); }).sort(nearest);
+    // The same for everything the agents paid together, against the limits set under Rules.
+    var whole = R.pays.length ? rowOf(null, busiest(ofRule("budget_usd"), R.pays, win), busiest(ofRule("daily_budget_usd"), R.pays, 86400), R.limN) : null;
+    // And for each seller that had a limit then or has one now.
+    var held = Object.keys(R.bySeller).filter(function (hn) { return R.bySeller[hn].pays.length; }).map(function (hn) { var g = R.bySeller[hn];
+      return rowOf(hn, busiest(ofSeller(hn, "budget_usd", "host_budget_usd"), g.pays, win), busiest(ofSeller(hn, "daily_budget_usd", "host_daily_budget_usd"), g.pays, 86400), g.limN); })
+      .filter(function (x) { return x.hb || x.db || x.hNow != null || x.dNow != null; }).sort(nearest);
+    return { win: win, whole: whole, close: close, held: held };
+  }
   function reportCsv(R) {
     var cell = function (v) { v = v == null ? "" : String(v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
     var m = function (v) { return (Number(v) || 0).toFixed(6); }, iso = function (t) { return new Date(t * 1000).toISOString(); };
@@ -1234,6 +1268,15 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     if (R.prev && R.prev.asked) rows.push(["period before", iso(R.prev.from) + " to " + iso(R.prev.to), R.prev.asked, m(R.prev.spent), R.prev.paidN, R.prev.stoppedN, m(R.prev.stopped), R.prev.cachedN, R.prev.undN]);
     (S.changes || []).filter(function (c) { return c.ts >= R.from && c.ts <= R.to; }).forEach(function (c) { rows.push(["rule change", iso(c.ts) + " " + changeText(c), "", "", "", "", "", "", ""]); });
     S.state.agents.forEach(function (x) { var g = R.byAgent[x.id]; if (g && g.limN) rows.push(["stopped by its own limits", x.id, g.limN, "", "", g.limN, "", "", ""]); });
+    // How close each came to its limits, as on the screen: the most paid in one budget window and in 24 hours, with the limit of that moment.
+    var L = limitsOf(R), near = function (kind, name, x) {
+      var lim = function (v, now) { return (v ? "of " + m(v) : "no limit then") + (v === now || (v != null && now != null && Math.abs(v - now) < 1e-9) ? "" : now == null ? "; no limit now" : "; " + m(now) + " now"); };
+      rows.push(["busiest " + (L.win === 3600 ? "hour" : "budget window") + " of " + kind, name, "", m(x.hr), "", x.limN || "", "", "", lim(x.hb, x.hNow)]);
+      rows.push(["busiest 24 hours of " + kind, name, "", m(x.dy), "", x.limN || "", "", "", lim(x.db, x.dNow)]);
+    };
+    if (L.whole) near("all agents", "together", L.whole);
+    L.close.forEach(function (x) { near("an agent", x.id, x); });
+    L.held.forEach(function (x) { near("a seller", x.id, x); });
     (R.rises || []).forEach(function (x) { rows.push(["price rise", iso(x.ts) + " " + x.host + x.path, "", m(Number(x.usd)), "", "", "", "", "was " + m(Number(x.wasUsd))]); });
     (R.big || []).forEach(function (e) { rows.push(["largest payment", iso(e.ts) + " " + e.agent + " to " + e.host, "", m(usdOf(e)), 1, "", "", "", kindOf(e) === "und" ? 1 : 0]); });
     R.buckets.forEach(function (b) { rows.push([R.days === 1 ? "hour" : "day", iso(b.t), b.p + b.c + b.s, "", b.p, b.s, "", b.c, ""]); });
@@ -1416,36 +1459,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     var ags = Object.keys(R.byAgent).sort(function (x, y) { return R.byAgent[y].paid - R.byAgent[x].paid || R.byAgent[y].asked - R.byAgent[x].asked; });
     var agents = h("div", { class: "card" }, [h("h2", { text: "By agent" }), h("table", {}, [th(["Agent", "Requests", "Paid", "Stopped", "From cache"]),
       h("tbody", {}, ags.map(function (id) { var g = R.byAgent[id]; return h("tr", {}, [h("td", { text: id }), h("td", { class: "num", text: String(g.asked) }), h("td", { class: "num", text: usd(g.paid) + " · " + g.paidN }), h("td", { class: "num", text: g.stoppedN ? g.stoppedN + " · " + usd(g.stopped) : "—" }), h("td", { class: "num", text: String(g.cachedN) })]); }))])]);
-    // How close each agent came to its own limits in the period: the most it paid in any one budget window and in any 24 hours,
-    // against the limits it has today. The windows slide: the busiest hour need not start on the hour.
-    // The limit an agent had at a moment in the past: today's value, walked back through the list of changes.
-    // `pick` says which changes are changes of this limit; the earliest one after the moment holds what it was then.
-    var back = function (now, ts, pick) { var v = now, at = Infinity; (S.changes || []).forEach(function (c) { if (c.ts > ts && c.ts < at && pick(c)) { v = c.was; at = c.ts; } }); return v == null ? null : Number(v); };
-    var ofAgent = function (x, key) { return function (ts) { return back(x[key], ts, function (c) { return c.what === "agent" && c.agent === x.id && c.key === key; }); }; };
-    var ofRule = function (key) { return function (ts) { return back(S.state.rules[key], ts, function (c) { return c.what === "rule" && c.key === key; }); }; };
-    // A seller is held to its own limit where it has one, otherwise to the limit for every seller.
-    var ofSeller = function (hn, key, general) { var own = ((S.state.seller_rules || {})[hn] || {})[key], all = ofRule(general);
-      return function (ts) { var mine = back(own, ts, function (c) { return c.what === "seller" && c.host === hn && c.key === key; }); return mine != null ? mine : all(ts); }; };
-    // The window that came closest to the limit in force when it ended (the largest, where there was no limit).
-    var busiest = function (limit, pays, span) {
-      var best = { sum: 0, lim: limit(R.to), at: R.to, share: -1, now: limit(Infinity) }, sum = 0, j = 0, list = pays.slice().sort(function (p1, p2) { return p1[0] - p2[0]; });
-      for (var q = 0; q < list.length; q++) {
-        sum += list[q][1]; while (list[q][0] - list[j][0] >= span) { sum -= list[j][1]; j++; }
-        var lim = limit(list[q][0]), share = lim ? sum / lim : sum / 1e9;
-        if (share > best.share) best = { sum: sum, lim: lim, at: list[q][0], share: share, now: best.now };
-      }
-      return best;
-    };
-    var win = S.state.rules.window_s, live = S.state.agents.filter(function (x) { return !x.revoked && R.byAgent[x.id]; });
-    var rowOf = function (id, hr, dy, limN) { return { id: id, hr: hr.sum, hb: hr.lim, hp: hr.lim ? hr.sum / hr.lim * 100 : 0, hNow: hr.now, dy: dy.sum, db: dy.lim, dp: dy.lim ? dy.sum / dy.lim * 100 : null, dNow: dy.now, limN: limN }; };
-    var nearest = function (x, y) { return Math.max(y.hp, y.dp || 0) - Math.max(x.hp, x.dp || 0) || y.limN - x.limN; };
-    var close = live.map(function (x) { var g = R.byAgent[x.id]; return rowOf(x.id, busiest(ofAgent(x, "budget_usd"), g.pays, win), busiest(ofAgent(x, "daily_budget_usd"), g.pays, 86400), g.limN); }).sort(nearest);
-    // The same for everything the agents paid together, against the limits set under Rules.
-    var whole = R.pays.length ? rowOf(null, busiest(ofRule("budget_usd"), R.pays, win), busiest(ofRule("daily_budget_usd"), R.pays, 86400), R.limN) : null;
-    // And for each seller that had a limit then or has one now.
-    var held = Object.keys(R.bySeller).filter(function (hn) { return R.bySeller[hn].pays.length; }).map(function (hn) { var g = R.bySeller[hn];
-      return rowOf(hn, busiest(ofSeller(hn, "budget_usd", "host_budget_usd"), g.pays, win), busiest(ofSeller(hn, "daily_budget_usd", "host_daily_budget_usd"), g.pays, 86400), g.limN); })
-      .filter(function (x) { return x.hb || x.db || x.hNow != null || x.dNow != null; }).sort(nearest);
+    var L = limitsOf(R), win = L.win, whole = L.whole, close = L.close, held = L.held;
     // Says so when the limit of that moment is not today's.
     var since = function (then, now) { return then === now || (then != null && now != null && Math.abs(then - now) < 1e-9) ? "" : " \u00b7 " + (now == null ? "no limit" : usd(now)) + " now"; };
     var bar = function (pc, text) { return [h("div", { class: "meter" + (pc >= 100 ? " hot" : ""), style: "margin:0 0 4px;max-width:160px" }, [h("i", { style: "width:" + Math.min(100, pc) + "%" })]), h("small", { class: "why", text: text })]; };

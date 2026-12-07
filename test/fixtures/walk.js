@@ -173,6 +173,12 @@
     await nav("Report"); await need("the report", function () { return document.getElementById("repChg"); }); look("the report after the changes");
     out.limitsThen = (await need("the limits card", function () { return document.getElementById("repLim"); })).innerText;
     out.sellerLimitsThen = (await need("the sellers' limits card", function () { return document.getElementById("repSel"); })).innerText;
+    // The same report as a file: what the page hands the browser to save is read here instead.
+    var saved = null, make = URL.createObjectURL;
+    URL.createObjectURL = function (b) { saved = b; return make.call(URL, b); };
+    (await need("the CSV button", function () { var b = document.getElementById("repCsv"); return b && !b.disabled ? b : null; })).click();
+    URL.createObjectURL = make;
+    out.csv = saved ? await saved.text() : "";
     // The other theme, whichever this walk was not in.
     (await need("the theme button", function () { return document.getElementById("themeBtn"); })).click();
     out.theme = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
