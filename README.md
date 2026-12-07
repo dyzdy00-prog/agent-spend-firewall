@@ -294,6 +294,7 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 - report periods that disagree: each of the three adds up by itself, and a longer one never holds less than a shorter one
 - a table that stops adding up when it is cut short: the phone-sized walk is of a busier firm (`?many` on the demo console, twenty more sellers), so the report's By seller table ends in a line for the rest
 - an agent measured against today's limit where it had another at the time
+- a button, link, box or menu a screen reader would have no name for, on any screen of the console and on the landing page (a grey hint inside a box does not count as a name)
 - the printed report (the page's print rules on a sheet 794 wide, from the dark theme, at all three periods): the menu, the buttons or the practice panel left on the sheet, the report's own heading missing, anything running off the sheet, a sheet that is not light, text too faint to read
 - on the landing page: a link to a part of the page, a page of the site or a file of this repository that is not there, a picture that did not load
 

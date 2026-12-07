@@ -2656,8 +2656,41 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     if (!printing) document.title = titleNow();
     // On a phone the page list scrolls sideways: keep the page you are on in view.
     var cur = nav.querySelector(".on"); if (cur && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = Math.max(0, cur.offsetLeft - 60);
+    nameControls($("root"));
     if (keep && $(keep)) $(keep).focus();
     window.scrollTo(0, scroll);
+  }
+  // Every box and menu gets a name a screen reader can say. The pages write a heading over a group of boxes and a word
+  // after each ("per hour", "per day"); that is tied to the box here, in one place, instead of at each of them.
+  // Where a box stands alone with only its grey hint, the hint is its name.
+  // The boxes that have no heading of their own on the page, by what they are for.
+  var CONTROL_NAMES = {
+    actQ: "Search the activity", qFrom: "From this time", qTo: "To this time",
+    wzId: "Name of the new agent", wzBudget: "The new agent's budget per hour", wzDaily: "The new agent's limit per day, if any", wzTask: "What the new agent should do first",
+    rnTpl: "Kind of ready-made agent", rnAgent: "Run as this agent", rnTask: "Topic or task for this run", rnEvery: "How often to repeat the run", wEvery: "How often to look again",
+    rdKey: "Anthropic API key for the Reader", bkFile: "Rules file to load",
+    lmBudget: "This agent's budget per hour", lmDaily: "This agent's limit per day, if any", lmWeek: "This agent's limit per 7 days, if any", lmMonth: "This agent's limit per 30 days, if any",
+    lmSeller: "The most this agent may pay any one seller per day, if any", lmFrom: "Copy the limits of this agent",
+    ahHosts: "Sellers this agent may pay", aaKind: "Kind of alert channel for this agent", aaUrl: "Address of this agent's alert channel",
+    alKind: "Kind of alert channel", alUrl: "Address of the alert channel"
+  };
+  function nameControls(root) {
+    var said = function (el) { return el ? (el.textContent || "").replace(/\s+/g, " ").trim() : ""; };
+    [].slice.call(root.querySelectorAll("input, select, textarea")).forEach(function (el) {
+      if (el.type === "hidden" || el.type === "checkbox" || el.type === "radio" || el.getAttribute("aria-label") || el.getAttribute("aria-labelledby") || el.closest("label")) return;
+      if (el.id && root.querySelector('label[for="' + el.id + '"]')) return;
+      if (CONTROL_NAMES[el.id]) { el.setAttribute("aria-label", CONTROL_NAMES[el.id]); return; }
+      if (el.tagName === "SELECT" && el.closest("aside")) { el.setAttribute("aria-label", "Act as this agent"); return; }
+      var field = el.closest(".field"), head = field ? said(field.querySelector("label")) : "";
+      var alone = !field || field.querySelectorAll("input:not([type=checkbox]):not([type=hidden]), select, textarea").length < 2;
+      // The word that follows the box (or the "$" frame around it), where there is one.
+      var frame = el.parentElement && /\bmoney\b/.test(el.parentElement.className) ? el.parentElement : el, after = frame.nextElementSibling;
+      var unit = after && /\bwhy\b/.test(after.className || "") && after.tagName === "SPAN" ? said(after) : "";
+      var hint = el.getAttribute("placeholder") || (el.tagName === "SELECT" && el.options.length ? said(el.options[0]) : "");
+      // Two boxes under one heading are told apart by the word after them or, failing that, by what they hold when nothing is set.
+      var name = head ? head + (unit ? ", " + unit : !alone && hint ? ": " + hint : "") : unit ? unit + (hint ? ": " + hint : "") : hint;
+      if (name) el.setAttribute("aria-label", name.slice(0, 120));
+    });
   }
   function setPaused(on) {
     api.setPaused(on).then(function (r) {

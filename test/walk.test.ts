@@ -145,7 +145,8 @@ async function walk(browser: string, url: string, phone = false, fixture = "walk
     await cdp("Page.navigate", { url });
     await onLoad;
     // contrast.js first: the measure of text against its background, which both walks use.
-    const script = fs.readFileSync(path.join(ROOT, "test", "fixtures", "contrast.js"), "utf8") + "\n" + fs.readFileSync(path.join(ROOT, "test", "fixtures", fixture), "utf8");
+    // names.js too: whether every control has a name a screen reader can say.
+    const script = ["contrast.js", "names.js", fixture].map((f) => fs.readFileSync(path.join(ROOT, "test", "fixtures", f), "utf8")).join("\n");
     const answer = await cdp("Runtime.evaluate", { expression: (phone ? "window.__PHONE = true;\n" : "") + script, awaitPromise: true, returnByValue: true });
     ws.close();
     assert.equal(answer.result?.exceptionDetails, undefined, `the walk itself failed: ${JSON.stringify(answer.result?.exceptionDetails)?.slice(0, 400)}`);
