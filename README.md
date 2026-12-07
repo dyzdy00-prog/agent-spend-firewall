@@ -268,6 +268,38 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 - Pre-release, not audited. Keys are plain files with mode 0600 under `~/.agent-spend-firewall`.
 - The firewall protects the payment path; it does not judge whether the content bought is useful.
 
+## How it is tested
+
+`npm test` runs everything below in about half a minute; CI runs it on every pull request and on `main`, and a change that fails is not merged. Counts are those of 7 December 2026.
+
+| What | Tests | Where |
+|---|---|---|
+| The rule engine: every rule at its limit and one step past it | 278 | `test/policy.test.ts` |
+| Reading the bytes that would be signed (EVM, Solana), real and malformed | 155 | `test/evm.test.ts`, `test/svm.test.ts`, `test/svm-v1.test.ts` |
+| The firewall and its owner's API, against a seller on this machine | 106 | `test/firewall.test.ts`, `test/firewall-svm.test.ts`, `test/console.test.ts` |
+| The guard on internal addresses | 32 | `test/netguard.test.ts` |
+| State, keys, first-run set-up | 40 | `test/store.test.ts`, `test/keys-signers.test.ts`, `test/setup.test.ts` |
+| Alerts and the public catalogs | 27 | `test/notify.test.ts`, `test/catalog.test.ts` |
+| The three ready-made agents and the optional Reader | 27 | `test/researcher.test.ts`, `test/shopper.test.ts`, `test/watcher.test.ts`, `test/reader.test.ts` |
+| The MCP server an agent talks to | 13 | `test/mcp.test.ts` |
+| Practice payments | 7 | `test/practice-facilitator.test.ts` |
+| The browser walks | 5 | `test/walk.test.ts` |
+
+**The browser walks** open the console in headless Chrome and do what an owner would (`test/fixtures/walk.js`): press every practice button as each agent, open every page, approve, deny, pause, change a rule, block two sellers, read the report at 24 hours, 7 days and 30 days. They run on the demo console, on the demo console at a phone's width, and on the console of a real firewall that the test starts with `--practice` in a temporary directory with its own keys and ports. The landing page is walked too, at both widths (`test/fixtures/landing.js`). A walk fails on:
+
+- `undefined`, `NaN`, `null`, `[object Object]` or `Invalid Date` anywhere on a screen, in any letter case, and on any script error
+- at 375 wide: a page that scrolls sideways, or anything past the right edge outside a box that scrolls by itself
+- money that disagrees between pages: paid and stopped this hour on the Overview, Agents and Sellers pages; paid in 7 days in the Report, its two tables and both week tables
+- report periods that disagree: each of the three adds up by itself, and a longer one never holds less than a shorter one
+- an agent measured against today's limit where it had another at the time
+- on the landing page: a link to a part of the page, a page of the site or a file of this repository that is not there, a picture that did not load
+
+The walks need Chrome or Chromium (`CHROME_BIN` names one). Without it they are skipped on a developer's machine and fail in CI, so they cannot stop running unnoticed.
+
+**Each of those checks was made to fail once**, by breaking the product in the way it is for, before it was kept: a count written with one word form, a heading 600 wide on a phone, a sum doubled on one page, a menu link to a part that is not there, a tour picture renamed. Twice a new check stayed green on the first attempt (it searched in lower case where the page draws capitals, and it only ever made one of each thing), and was corrected.
+
+Not covered by any of this: a number that is wrong on every page alike, real money (testnets and practice payments only), a real phone, and other people's sellers. The attack scripts of the first build are in [`attack/`](attack/), with their results in [`bench/RESULTS-2026-11-18.md`](bench/RESULTS-2026-11-18.md). The project has not been audited.
+
 ## How it is built
 
 Built by a set of AI agents with separated roles: builder, tester who never sees the code, attacker, spec warden and critic, with a script gate that recomputes every number. See [ARCHITECTURE.md](ARCHITECTURE.md). Module specs are frozen in `contracts/` (M1 policy, M2/M3 readers, M4 state, M5 keys, M6 firewall, M7 MCP). Choices and their reasons: [DECISIONS.md](DECISIONS.md). CI runs typecheck and tests on every push and pull request; a pre-commit hook (`scripts/secret-scan.mjs`) refuses keys and secrets. See [CONTRIBUTING.md](CONTRIBUTING.md).
