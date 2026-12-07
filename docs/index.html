@@ -920,6 +920,64 @@ PAID $0.01</pre>
   </div>
 </div></section>
 
+<section id="checked" style="padding-top:8px"><div class="wrap">
+  <div class="thead">
+    <h2>How we know it works.</h2>
+    <p class="sub">Not audited, and this page says so wherever it matters. What there is instead runs on every change, in public, before anything is merged: <a href="https://github.com/dyzdy00-prog/agent-spend-firewall/actions">see the runs</a>. The numbers are those of 7 Dec 2026; the lines in the third box are what the tests printed when we broke the product on purpose.</p>
+  </div>
+  <div class="tool">
+    <div class="tl"><div class="n">1</div><h3>The rules, one case at a time</h3><code>npm test</code>
+      <p>Every rule that can refuse a payment has its cases written out: the amount exactly at the limit and one step past it, the hour that slides, the seller that swaps its wallet, the payment sent twice. The readers that decode what would be signed are tested on real and on malformed bytes.</p>
+      <p class="fig"><b>690</b> tests, about half a minute. A change that fails one is not merged.</p></div>
+    <pre class="tr">tests by what they cover        (7 Dec 2026)
+the rule engine                      278
+reading the bytes to be signed       155
+the firewall and its owner's API     106
+the guard on internal addresses       32
+the state it keeps, keys, set-up      40
+alerts and the public catalogs        27
+the three ready-made agents           27
+the tools an agent is given (MCP)     13
+the practice payments                  7
+the browser walks                      5
+                                     690</pre>
+  </div>
+  <div class="tool">
+    <div class="tl"><div class="n">2</div><h3>The console, walked by a browser</h3><code>test/walk.test.ts</code>
+      <p>A real browser opens the console and does what an owner would: presses every practice button as each agent, opens every page, approves, denies, pauses, changes a rule, blocks two sellers, reads the report at three lengths. Once on the demo console, once on a phone-sized screen, once on the console of a real firewall started for the test. This page is walked the same way.</p>
+      <p class="fig"><b>5</b> walks side by side. They look for text no owner should see, script errors, anything past the edge of a phone, and money that does not add up between pages.</p></div>
+    <pre class="tr" data-quotes-slips>what a walk requires
+no "undefined", "NaN", "null" on any screen
+no script error
+nothing past the right edge at 375 wide
+paid this hour:   Overview = Agents = Sellers
+paid in 7 days:   Report = By agent = By seller
+                  = both week tables
+24 hours ≤ 7 days ≤ 30 days, each adding up
+a limit raised later is not the one a busy
+  hour is measured against
+every link on this page leads somewhere</pre>
+  </div>
+  <div class="tool">
+    <div class="tl"><div class="n">3</div><h3>Each check, proved by breaking the product</h3><code>break it ▸ see the test fail ▸ put it back</code>
+      <p>A check that has never failed proves nothing. Each of these was added, then the product was broken in the way the check is for, and the check had to go red. Twice it did not: the first search for stray text missed words drawn in capitals, and the first walk made only one of each thing, so a count that is wrong from two upwards looked right. Both were fixed before the check was kept.</p>
+      <p class="fig"><b>3</b> of the lines the tests printed, word for word.</p></div>
+    <pre class="tr" data-quotes-slips>break ▸ a count written with one word form
+✖ two sellers blocked: 2 UNDEFINED
+
+break ▸ a menu link to a part that is not there
+✖ link “Your allowance”: no part of the page
+  is called #allowence
+
+break ▸ a tour picture renamed
+✖ tour: the picture shots/watchh.jpg did
+  not load
+
+not checked by any of this: a number wrong on
+every page alike, real money, a real phone</pre>
+  </div>
+</div></section>
+
 <section id="status"><div class="wrap">
   <h2>What is live, and what is not yet.</h2>
   <p class="sub">An MVP on testnets, built in public. Not audited. Do not use it with real keys or real money.</p>

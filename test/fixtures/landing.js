@@ -9,7 +9,9 @@
   // Waits for something to be there. The limit is a guard against hanging, not a statement about speed.
   var need = async function (what, get) { for (var i = 0; i < 600; i++) { var v = get(); if (v) return v; await sleep(50); } throw new Error("never appeared: " + what); };
   var SLIP = /[^\n]*(\bundefined\b|\bNaN\b|\[object Object\]|Invalid Date|\bnull\b|\bInfinity\b)[^\n]*/gi;
-  var slips = function (where) { var m = document.body.innerText.match(SLIP); if (m) m.slice(0, 5).forEach(function (line) { out.findings.push(where + ": " + line.trim().slice(0, 160)); }); };
+  // The page quotes such words where it describes what its own tests look for: those boxes say so and are left out.
+  var readable = function () { var t = document.body.innerText; [].slice.call(document.querySelectorAll("[data-quotes-slips]")).forEach(function (el) { t = t.split(el.innerText).join(""); }); return t; };
+  var slips = function (where) { var m = readable().match(SLIP); if (m) m.slice(0, 5).forEach(function (line) { out.findings.push(where + ": " + line.trim().slice(0, 160)); }); };
   var wide = function (where) {
     if (!window.__PHONE) return;
     var w = window.innerWidth, page = document.documentElement.scrollWidth;
