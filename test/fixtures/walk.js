@@ -18,7 +18,7 @@
     if (window.__PHONE) { out.width = window.innerWidth; wide(name); }
     faint(name);
   };
-  var faint = function (name) { window.__faint(name, out); window.__named(name, out); window.__cut(name, out); window.__focused(name, out); window.__touch(name, out); };
+  var faint = function (name) { window.__faint(name, out); window.__named(name, out); window.__cut(name, out); window.__focused(name, out); window.__touch(name, out); window.__order(name, out); };
   // On a phone-sized screen nothing may reach past the right edge unless it sits in a box that scrolls sideways by itself.
   var wide = function (name) {
     var w = window.innerWidth, page = document.documentElement.scrollWidth;
@@ -59,6 +59,8 @@
       }
     }
     look("after the practice buttons");
+    // The way past the menu: pressed, the keyboard is in the page itself.
+    var skip = document.getElementById("skip"); if (skip) { skip.click(); out.skipped = document.activeElement === document.querySelector("main"); document.activeElement.blur(); }
     // 2. every page
     var pages = ["Overview", "Approvals", "Activity", "Agents", "Sellers", "Report", "Rules", "Connect"];
     for (var p = 0; p < pages.length; p++) {

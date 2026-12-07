@@ -18,7 +18,9 @@
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--paper);color:var(--text);font:16px/1.55 var(--sans)}
-a{color:var(--ink)}/* Where the keyboard is: one ring, dark on the paper and light on the dark parts of the page. */
+a{color:var(--ink)}/* The first thing the Tab key meets: a way past the menu. It is out of sight until it has the focus. */
+.skip{position:absolute;left:-9999px;top:8px;z-index:99;display:inline-block;padding:8px 14px;background:#fff;color:#0b5d40;border:2px solid #0b5d40;border-radius:6px;font-weight:600}.skip:focus{left:8px}
+/* Where the keyboard is: one ring, dark on the paper and light on the dark parts of the page. */
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}.tr :focus-visible,.rec :focus-visible,.term :focus-visible,.gcfg :focus-visible,.inkb :focus-visible{outline-color:#fff}
 .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
 
@@ -269,6 +271,7 @@ footer{padding:28px 0 48px;color:var(--mute);font-size:13.5px}
 </style>
 </head>
 <body>
+<a class="skip" href="#tools">Skip to what it does</a>
 <div class="wrap">
   <div class="nav">
     <a class="brand" href="#"><svg width="22" height="24" viewBox="0 0 22 24" aria-hidden="true"><path d="M11 1l9 3.600v6.600c0 5.600-3.700 10-9 11.800-5.300-1.800-9-6.200-9-11.800V4.600L11 1z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6.800 11.800l3 3 5.400-6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Agent Spend Firewall</a>

@@ -38,7 +38,7 @@ function browserOr(t: TestContext): string | null {
 }
 
 interface Period { name: string; sellerRows: number; bySellerRequests: number; paid: number; stopped: number; byAgent: number; bySeller: number; why: number; requests: number }
-interface Walk { targets?: number; smallestTarget?: number; textsFitted?: number; focused?: number; faintestRing?: number; rowByKey?: boolean; busier?: { text: string; to: string } | null; agSearch?: { said: string; rows: number; expected: number; total: number }; agNone?: string; agByName?: string[]; lanes?: string[]; csv?: string; sumReadings?: number; theme?: string; textsMeasured?: number; leastContrast?: number; periods?: Period[]; limitsThen?: string; sellerLimitsThen?: string; sums?: Record<string, number>; width?: number; demo: boolean; screens: string[]; findings: string[]; errors: string[]; threw?: string; agents?: number; sellers?: number; changes?: number; refusedValue?: string }
+interface Walk { tabStops?: number; skip?: string; skipped?: boolean; targets?: number; smallestTarget?: number; textsFitted?: number; focused?: number; faintestRing?: number; rowByKey?: boolean; busier?: { text: string; to: string } | null; agSearch?: { said: string; rows: number; expected: number; total: number }; agNone?: string; agByName?: string[]; lanes?: string[]; csv?: string; sumReadings?: number; theme?: string; textsMeasured?: number; leastContrast?: number; periods?: Period[]; limitsThen?: string; sellerLimitsThen?: string; sums?: Record<string, number>; width?: number; demo: boolean; screens: string[]; findings: string[]; errors: string[]; threw?: string; agents?: number; sellers?: number; changes?: number; refusedValue?: string }
 
 /** The same money must read the same on every page that shows it. Compared in cents; counts as they are. */
 /** The report at 24 hours, 7 days and 30 days: each adds up by itself, and a longer one never holds less than a shorter one. */
@@ -105,7 +105,11 @@ function agentsFound(out: Walk): void {
 }
 
 /** Every kind of control was given the keyboard's focus and showed a ring that can be seen. (The findings say which did not.) */
-function ringsSeen(out: { focused?: number; faintestRing?: number; textsFitted?: number }, least: number, t: { diagnostic(m: string): void }): void {
+function ringsSeen(out: { focused?: number; faintestRing?: number; textsFitted?: number; tabStops?: number; skip?: string; skipped?: boolean }, least: number, t: { diagnostic(m: string): void }): void {
+  // The order the Tab key goes in was looked at on every screen, and it starts with a way past the menu.
+  assert.ok((out.tabStops ?? 0) >= least, `only ${out.tabStops} stops of the Tab key were looked at`);
+  assert.match(out.skip ?? "", /^Skip /, "the first stop of the Tab key");
+  if ("skipped" in out) assert.equal(out.skipped, true, "the way past the menu did not put the keyboard in the page");
   // The same pass looked at every text for one its own box cuts short.
   assert.ok((out.textsFitted ?? 0) >= least * 10, `only ${out.textsFitted} texts were looked at for being cut short`);
   t.diagnostic(`the keyboard's focus: put on ${out.focused} controls, the faintest ring ${out.faintestRing} to 1`);
@@ -161,11 +165,14 @@ async function walk(browser: string, url: string, phone: boolean | number = fals
     const ws = new WebSocket(wsUrl);
     await new Promise<void>((r, j) => { ws.onopen = () => r(); ws.onerror = () => j(new Error("cannot reach the browser")); });
     let n = 0;
+    const dialogs: string[] = [];
     const waiting = new Map<number, (v: any) => void>();
     let loaded: (() => void) | null = null;
     ws.onmessage = (m) => {
       const msg = JSON.parse(String(m.data));
       if (msg.method === "Page.loadEventFired" && loaded) { loaded(); loaded = null; }
+      // A box of the browser's own (alert, confirm, print) stops the page until someone answers it: it is closed and told.
+      if (msg.method === "Page.javascriptDialogOpening") { dialogs.push(`${msg.params.type}: ${String(msg.params.message).slice(0, 160)}`); ws.send(JSON.stringify({ id: ++n, method: "Page.handleJavaScriptDialog", params: { accept: true } })); }
       if (msg.id && waiting.has(msg.id)) { waiting.get(msg.id)!(msg); waiting.delete(msg.id); }
     };
     // A browser that went away, or a page that never answers, fails the walk by name instead of leaving the run hanging.
@@ -208,6 +215,7 @@ async function walk(browser: string, url: string, phone: boolean | number = fals
     gone = null;
     ws.close();
     assert.equal(answer.result?.exceptionDetails, undefined, `the walk itself failed: ${JSON.stringify(answer.result?.exceptionDetails)?.slice(0, 400)}`);
+    assert.deepEqual(dialogs, [], `the page stopped itself with a box of the browser's own: ${url}`);
     return { ...JSON.parse(answer.result.result.value), pdf } as Walk;
   } finally {
     chrome.kill();
@@ -367,7 +375,7 @@ it("the tour's pictures are of the console as it is built now", async (t) => {
 });
 
 // The landing page, as a visitor meets it: every link, picture and button (test/fixtures/landing.js).
-interface Landing { targets?: number; smallestTarget?: number; textsFitted?: number; sample?: { text: string; to: string } | null; focused?: number; faintestRing?: number; busier?: string; textsMeasured?: number; leastContrast?: number; findings: string[]; errors: string[]; repoPaths: string[]; pressed: number; pictures: number; links: number; parts?: number; width?: number; threw?: string }
+interface Landing { tabStops?: number; skip?: string; targets?: number; smallestTarget?: number; textsFitted?: number; sample?: { text: string; to: string } | null; focused?: number; faintestRing?: number; busier?: string; textsMeasured?: number; leastContrast?: number; findings: string[]; errors: string[]; repoPaths: string[]; pressed: number; pictures: number; links: number; parts?: number; width?: number; threw?: string }
 // 320 wide is the smallest phone, and a desktop window zoomed to four times its size.
 for (const phone of [false, true, 320] as const) {
   it(`the landing page${phone === 320 ? " on the narrowest screen" : phone ? " on a phone-sized screen" : ""}: links lead somewhere, pictures load, buttons work, nothing is broken`, async (t) => {

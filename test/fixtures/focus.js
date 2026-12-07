@@ -32,6 +32,29 @@
       if (least < 24) say(out, "touch " + kindOf(el), name + ": too small for a finger: " + whatOf(el) + " “" + (el.innerText || el.getAttribute("aria-label") || "").trim().slice(0, 30) + "” is " + Math.round(r.width) + " by " + Math.round(r.height));
     });
   };
+  // window.__order(name, out): the Tab key goes through the page the way it is read. No control is given a place of its
+  // own in the order (a tabindex above 0), none that takes the focus is out of sight, and within the page's main part
+  // the next one is never higher up the screen than the one before.
+  window.__order = function (name, out) {
+    out.tabStops = out.tabStops || 0;
+    var stops = [].slice.call(document.querySelectorAll(SEL)).filter(function (el) { return !el.disabled && el.getClientRects().length > 0; });
+    // The first stop is a way past the menu, and it leads somewhere.
+    var first = stops[0];
+    if (!first || !/\bskip\b/.test(first.className)) say(out, "skip", name + ": the first thing the Tab key meets is not a way past the menu: " + (first ? whatOf(first) : "nothing"));
+    else { var to = first.getAttribute("href"); if (to !== "#" && !document.getElementById(to.slice(1))) say(out, "skipto", name + ": the way past the menu leads to " + to + ", which is not on the page"); out.skip = first.innerText.trim(); }
+    var prev = null;
+    stops.forEach(function (el) {
+      out.tabStops++;
+      if (el.tabIndex > 0) say(out, "place " + kindOf(el), name + ": has a place of its own in the Tab order (tabindex " + el.tabIndex + "): " + whatOf(el));
+      var s = getComputedStyle(el), r = el.getBoundingClientRect(), op = 1;
+      for (var p = el; p; p = p.parentElement) op *= Number(getComputedStyle(p).opacity);
+      if (s.visibility === "hidden" || op < 0.05 || r.width < 1 || r.height < 1) { say(out, "unseen " + kindOf(el), name + ": takes the keyboard's focus and cannot be seen: " + whatOf(el)); return; }
+      var main = document.querySelector("main");
+      if (!main || !main.contains(el)) { prev = null; return; }
+      if (prev && r.bottom < prev.r.top - 2) say(out, "back " + kindOf(el), name + ": the Tab key goes back up the page, from " + whatOf(prev.el) + " to " + whatOf(el) + " (" + Math.round(prev.r.top - r.bottom) + " higher)");
+      prev = { el: el, r: r };
+    });
+  };
   window.__focused = function (name, out) {
     out.focused = out.focused || 0; out.faintestRing = out.faintestRing || 99;
     var had = document.activeElement, kinds = {};
@@ -43,6 +66,11 @@
       el.focus({ preventScroll: true });
       if (document.activeElement !== el) { say(out, "take " + kindOf(el), name + ": cannot take the keyboard's focus: " + whatOf(el)); return; }
       out.focused++;
+      // Off the screen is fine where the browser can bring it into view (a table that scrolls sideways on a phone);
+      // what stays outside even then is out of reach of the eye.
+      var at0 = el.getBoundingClientRect();
+      if (at0.right <= 0 || at0.left >= window.innerWidth) { el.scrollIntoView({ block: "nearest", inline: "nearest" }); at0 = el.getBoundingClientRect(); }
+      if (at0.right <= 0 || at0.left >= window.innerWidth) { say(out, "off " + kindOf(el), name + ": has the keyboard's focus and is off the screen: " + whatOf(el)); return; }
       var after = rings(el), at = -1;
       for (var i = 0; i < after.length; i++) if (after[i] && after[i] !== before[i]) { at = i; break; }
       if (at < 0) { say(out, "ring " + kindOf(el), name + ": no ring shows where the keyboard is: " + whatOf(el)); return; }
