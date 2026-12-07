@@ -249,6 +249,8 @@ footer{padding:28px 0 48px;color:var(--mute);font-size:13.5px}
   .claim{grid-template-columns:minmax(0,1fr);gap:6px}
   .nav nav a:not(.keep){display:none}
 }
+/* On a phone everything a finger presses is at least 24 tall. */
+@media (max-width:920px){.term a,nav a,.fbar a,.reset{display:inline-block;min-height:24px;line-height:24px}input[type=range]{min-height:24px}}
 @media (max-width:560px){
   /* Transcripts keep their own line breaks on a phone: smaller type, and a sideways scroll for the few long lines. */
   pre.tr{white-space:pre;word-break:normal;font-size:11px;padding:14px 12px}

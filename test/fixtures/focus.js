@@ -18,6 +18,20 @@
     return r;
   };
   var say = function (out, key, text) { if (said[key] || Object.keys(said).length >= 30) return; said[key] = true; out.findings.push(text); };
+  // window.__touch(name, out), on a phone-sized screen: everything a finger presses is at least 24 by 24 (WCAG 2.2's
+  // smallest target). A link in the middle of a sentence is as tall as its line and is left out; a tick box counts with its label.
+  window.__touch = function (name, out) {
+    if (!window.__PHONE) return;
+    out.targets = out.targets || 0; out.smallestTarget = out.smallestTarget || 999;
+    [].slice.call(document.querySelectorAll(SEL)).forEach(function (el) {
+      if (!shown(el) || el.disabled) return;
+      var box = (el.type === "checkbox" || el.type === "radio") && el.closest("label") ? el.closest("label") : el;
+      if (el.tagName === "A" && getComputedStyle(el).display === "inline" && [].slice.call(el.parentElement.childNodes).some(function (n) { return n.nodeType === 3 && n.nodeValue.trim(); })) return;
+      var r = box.getBoundingClientRect(), least = Math.round(Math.min(r.width, r.height));
+      out.targets++; out.smallestTarget = Math.min(out.smallestTarget, least);
+      if (least < 24) say(out, "touch " + kindOf(el), name + ": too small for a finger: " + whatOf(el) + " “" + (el.innerText || el.getAttribute("aria-label") || "").trim().slice(0, 30) + "” is " + Math.round(r.width) + " by " + Math.round(r.height));
+    });
+  };
   window.__focused = function (name, out) {
     out.focused = out.focused || 0; out.faintestRing = out.faintestRing || 99;
     var had = document.activeElement, kinds = {};

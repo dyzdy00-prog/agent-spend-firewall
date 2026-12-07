@@ -66,6 +66,7 @@
     window.__named("once everything is shown", out);
     window.__cut("once everything is shown", out);
     window.__focused("once everything is shown", out);
+    window.__touch("once everything is shown", out);
     if (window.__PHONE) {
       [].slice.call(document.querySelectorAll("section *")).some(function (el) {
         var r = el.getBoundingClientRect();

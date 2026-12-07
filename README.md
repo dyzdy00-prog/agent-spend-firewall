@@ -299,6 +299,7 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 - text that does not stand out from what is behind it: every text on every screen is measured, in the light theme and in a walk of the whole console in the dark one, and must reach 4.5 to 1 (a disabled button is left out); the landing page is measured the same way at both widths, once everything that fades in has done so
 - at 375 wide: a page that scrolls sideways, or anything past the right edge outside a box that scrolls by itself
 - the same at 320 wide, the smallest phone and a desktop window zoomed to four times its size: the demo console and the landing page
+- on those narrow screens, everything a finger presses is at least 24 by 24 (a link in the middle of a sentence is left out; a tick box counts with its label)
 - money that disagrees between pages: paid and stopped this hour on the Overview, Agents and Sellers pages; paid in 7 days in the Report, its two tables and both week tables
 - report periods that disagree: each of the three adds up by itself, and a longer one never holds less than a shorter one
 - a table that stops adding up when it is cut short: the phone-sized walk is of a busier firm (`?many` on the demo console, twenty more sellers), so the report's By seller table ends in a line for the rest

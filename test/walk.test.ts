@@ -38,7 +38,7 @@ function browserOr(t: TestContext): string | null {
 }
 
 interface Period { name: string; sellerRows: number; bySellerRequests: number; paid: number; stopped: number; byAgent: number; bySeller: number; why: number; requests: number }
-interface Walk { textsFitted?: number; focused?: number; faintestRing?: number; rowByKey?: boolean; busier?: { text: string; to: string } | null; agSearch?: { said: string; rows: number; expected: number; total: number }; agNone?: string; agByName?: string[]; lanes?: string[]; csv?: string; sumReadings?: number; theme?: string; textsMeasured?: number; leastContrast?: number; periods?: Period[]; limitsThen?: string; sellerLimitsThen?: string; sums?: Record<string, number>; width?: number; demo: boolean; screens: string[]; findings: string[]; errors: string[]; threw?: string; agents?: number; sellers?: number; changes?: number; refusedValue?: string }
+interface Walk { targets?: number; smallestTarget?: number; textsFitted?: number; focused?: number; faintestRing?: number; rowByKey?: boolean; busier?: { text: string; to: string } | null; agSearch?: { said: string; rows: number; expected: number; total: number }; agNone?: string; agByName?: string[]; lanes?: string[]; csv?: string; sumReadings?: number; theme?: string; textsMeasured?: number; leastContrast?: number; periods?: Period[]; limitsThen?: string; sellerLimitsThen?: string; sums?: Record<string, number>; width?: number; demo: boolean; screens: string[]; findings: string[]; errors: string[]; threw?: string; agents?: number; sellers?: number; changes?: number; refusedValue?: string }
 
 /** The same money must read the same on every page that shows it. Compared in cents; counts as they are. */
 /** The report at 24 hours, 7 days and 30 days: each adds up by itself, and a longer one never holds less than a shorter one. */
@@ -111,6 +111,13 @@ function ringsSeen(out: { focused?: number; faintestRing?: number; textsFitted?:
   t.diagnostic(`the keyboard's focus: put on ${out.focused} controls, the faintest ring ${out.faintestRing} to 1`);
   assert.ok((out.focused ?? 0) >= least, `the focus was put on only ${out.focused} controls`);
   assert.ok((out.faintestRing ?? 0) >= 3, `the faintest ring is ${out.faintestRing} to 1`);
+}
+
+/** On a phone-sized screen everything a finger presses was measured, and the smallest is large enough. (The findings say which was not.) */
+function fingerSized(out: { targets?: number; smallestTarget?: number }, least: number, t: { diagnostic(m: string): void }): void {
+  t.diagnostic(`for a finger: ${out.targets} targets measured, the smallest ${out.smallestTarget} across`);
+  assert.ok((out.targets ?? 0) >= least, `only ${out.targets} targets were measured`);
+  assert.ok((out.smallestTarget ?? 0) >= 24, `the smallest target is ${out.smallestTarget} across`);
 }
 
 function sameSums(out: Walk): void {
@@ -265,6 +272,7 @@ it("the demo console on the narrowest screen, 320 wide: the same walk, nothing r
     assert.equal(out.threw, undefined, `the walk stopped after "${out.screens.at(-1)}": ${out.threw}`);
     assert.equal(out.width, 320, "the browser did not take the width");
     assert.deepEqual(out.findings, [], "on the narrowest screen");
+    fingerSized(out, 300, t);
     assert.deepEqual(out.errors, [], "script errors in the console");
     assert.ok(out.screens.length >= 25, `only ${out.screens.length} screens were looked at`);
   } finally { server.close(); }
@@ -281,6 +289,7 @@ it("the demo console of a busier firm on a phone-sized screen: the same walk, no
     assert.equal(out.threw, undefined, `the walk stopped after "${out.screens.at(-1)}": ${out.threw}`);
     assert.equal(out.width, 375, "the browser did not take the phone's width");
     assert.deepEqual(out.findings, [], "on a phone-sized screen");
+    fingerSized(out, 300, t);
     // This walk is of a busier firm (?many): more sellers than the report lists by name, so its table ends in a line for the rest.
     t.diagnostic(`demo console at 375 wide periods: ${JSON.stringify(out.periods)}`);
     assert.equal(out.periods?.[2]?.sellerRows, 16, "the report did not have more sellers than it lists by name");
@@ -358,7 +367,7 @@ it("the tour's pictures are of the console as it is built now", async (t) => {
 });
 
 // The landing page, as a visitor meets it: every link, picture and button (test/fixtures/landing.js).
-interface Landing { textsFitted?: number; sample?: { text: string; to: string } | null; focused?: number; faintestRing?: number; busier?: string; textsMeasured?: number; leastContrast?: number; findings: string[]; errors: string[]; repoPaths: string[]; pressed: number; pictures: number; links: number; parts?: number; width?: number; threw?: string }
+interface Landing { targets?: number; smallestTarget?: number; textsFitted?: number; sample?: { text: string; to: string } | null; focused?: number; faintestRing?: number; busier?: string; textsMeasured?: number; leastContrast?: number; findings: string[]; errors: string[]; repoPaths: string[]; pressed: number; pictures: number; links: number; parts?: number; width?: number; threw?: string }
 // 320 wide is the smallest phone, and a desktop window zoomed to four times its size.
 for (const phone of [false, true, 320] as const) {
   it(`the landing page${phone === 320 ? " on the narrowest screen" : phone ? " on a phone-sized screen" : ""}: links lead somewhere, pictures load, buttons work, nothing is broken`, async (t) => {
@@ -377,6 +386,7 @@ for (const phone of [false, true, 320] as const) {
       for (const rel of out.repoPaths) assert.ok(fs.existsSync(path.join(ROOT, decodeURIComponent(rel))), `the page links to ${rel}, which is not in the repository`);
       assert.match(out.busier ?? "", /twelve agents and over twenty sellers/, "the landing page does not lead to the busier demo");
       ringsSeen(out, 15, t);
+      if (phone) fingerSized(out, 40, t);
       // The report to take away: the page says how many pages it has, and the file has that many.
       const sample = fs.readFileSync(path.join(ROOT, "docs", out.sample?.to ?? ""));
       assert.equal(sample.subarray(0, 5).toString("latin1"), "%PDF-", "the sample report is not a PDF");
