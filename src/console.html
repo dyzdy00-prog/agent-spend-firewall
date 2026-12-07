@@ -826,7 +826,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     var wat = api.watches().then(function (j) { return j.watches; }, function () { return []; });
     api.alertLog().then(function (j) { S.alertLog = j.log; }, function () { S.alertLog = []; });
     api.changes().then(function (j) { S.changes = j.changes; }, function () { S.changes = []; });
-    return Promise.all([api.state(), api.approvals(), api.activity(), hist, sched, wat]).then(function (r) { S.state = r[0]; S.pending = r[1]; S.log = r[2]; S.history = r[3].filter(function (x) { return x.done; }); S.schedules = r[4]; S.watches = r[5]; noticeNew(); });
+    return Promise.all([api.state(), api.approvals(), api.activity(), hist, sched, wat]).then(function (r) { S.state = r[0]; S.pending = r[1]; S.log = r[2]; S.logTop = r[2].length ? r[2].length + "|" + r[2][0].ts + "|" + r[2][r[2].length - 1].ts : "";S.history = r[3].filter(function (x) { return x.done; }); S.schedules = r[4]; S.watches = r[5]; noticeNew(); });
   }
   function stats() {
     var since = Date.now() / 1000 - S.state.rules.window_s, spent = 0, kept = 0, cached = 0, refused = 0, paid = 0, cachedN = 0, byCode = {}, byAgent = {}, bySeller = {};
@@ -1372,8 +1372,9 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
   }
   function weekCmp(tab, key, pick, cardId) {
     var nowS = Date.now() / 1000, W = S.wk, k = tab + "\u0000" + key;
-    if (!W || W.k !== k || (!W.loading && nowS - W.at > 60)) {
-      S.wk = { k: k, loading: true, at: nowS, R: W && W.k === k ? W.R : null };
+    var top = S.logTop || "";   // as in weekTable below: read again at once when the log has a new entry
+    if (!W || W.k !== k || (!W.loading && (nowS - W.at > 60 || W.top !== top))) {
+      S.wk = { k: k, loading: true, at: nowS, top: top, R: W && W.k === k ? W.R : null };
       var to = Math.floor(nowS), from = to - 7 * 86400, before = from - 7 * 86400;
       api.history(before).then(function (r) {
         var mine = r.entries.filter(pick), R = reportOf(mine, from, to, 7);
@@ -1384,9 +1385,9 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
         var other = tab === "seller" ? "agent" : "host";
         mine.forEach(function (e) { if (e.ts > d0 && e.allow && !e.cached) { var g = day[e[other]] || (day[e[other]] = { host: e.host, agent: e.agent, paid: 0, n: 0, und: 0 }); g.paid += usdOf(e); g.n++; if (e.delivered === false) g.und++; } });
         R.day = Object.keys(day).map(function (hn) { return day[hn]; }).sort(function (x, y) { return y.paid - x.paid || (x[other] < y[other] ? -1 : 1); });
-        S.wk = { k: k, at: Date.now() / 1000, R: R };
+        S.wk = { k: k, at: Date.now() / 1000, top: top, R: R };
         if (S.tab === tab && S.focus === key) render();
-      }, function () { S.wk = { k: k, at: Date.now() / 1000, R: null }; });
+      }, function () { S.wk = { k: k, at: Date.now() / 1000, top: top, R: null }; });
       W = S.wk;
     }
     return W.R ? compareCard(W.R, "Its week and the week before", cardId) : null;
@@ -1395,8 +1396,10 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
   function weekTable(kind, q) {
     var seller = kind === "seller", slot = seller ? "slWeek" : "agWeek", tab = seller ? "sellers" : "agents";
     var nowS = Date.now() / 1000, W = S[slot];
-    if (!W || (!W.loading && nowS - W.at > 60)) {
-      S[slot] = { loading: true, at: nowS, rows: W ? W.rows : null, cut: W ? W.cut : false };
+    // Read again after a minute, and at once when the log has a new entry: the table must not say less than the rest of the page.
+    var top = S.logTop || "";
+    if (!W || (!W.loading && (nowS - W.at > 60 || W.top !== top))) {
+      S[slot] = { loading: true, at: nowS, top: top, rows: W ? W.rows : null, cut: W ? W.cut : false };
       var to = Math.floor(nowS), from = to - 7 * 86400, before = from - 7 * 86400;
       api.history(before).then(function (r) {
         var by = seller ? "bySeller" : "byAgent";
@@ -1405,9 +1408,9 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
         var zero = { asked: 0, paid: 0, undN: 0, stoppedN: 0 };
         var rows = Object.keys(names).map(function (k) { var x = A[k] || zero, y = B[k] || zero; return { name: k, asked: x.asked, paid: x.paid, und: x.undN || 0, stopped: x.stoppedN || 0, wasAsked: y.asked, wasPaid: y.paid, d: x.paid - y.paid }; });
         rows.sort(function (x, y) { return y.d - x.d || y.paid - x.paid || (x.name < y.name ? -1 : 1); });
-        S[slot] = { at: Date.now() / 1000, rows: rows, cut: !!r.truncated };
+        S[slot] = { at: Date.now() / 1000, top: top, rows: rows, cut: !!r.truncated };
         if (S.tab === tab) render();
-      }, function () { S[slot] = { at: Date.now() / 1000, rows: [], cut: false }; });
+      }, function () { S[slot] = { at: Date.now() / 1000, top: top, rows: [], cut: false }; });
       W = S[slot];
     }
     if (!W.rows || !W.rows.length) return null;
