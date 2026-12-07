@@ -20,6 +20,18 @@
   };
   try {
     slips("as loaded"); wide("as loaded");
+    // 0. what a link to this page is shown with when it is passed on, and the mark in the browser's tab
+    var meta = function (sel) { var m = document.head.querySelector(sel); return m ? (m.getAttribute("content") || m.getAttribute("href") || "").trim() : ""; };
+    var head = out.head = { title: document.title, description: meta('meta[name="description"]'), ogTitle: meta('meta[property="og:title"]'), ogDescription: meta('meta[property="og:description"]'), image: meta('meta[property="og:image"]'), alt: meta('meta[property="og:image:alt"]'), card: meta('meta[name="twitter:card"]'), icon: meta('link[rel="icon"]'), lang: document.documentElement.lang };
+    var miss = function (what, bad) { if (bad) out.findings.push("the page's head: " + what); };
+    miss("the title is " + head.title.length + " letters long (10 to 70 fit a preview)", head.title.length < 10 || head.title.length > 70);
+    miss("the description is " + head.description.length + " letters long (50 to 160 fit a search result)", head.description.length < 50 || head.description.length > 160);
+    miss("no title, description or large card for a preview", !head.ogTitle || !head.ogDescription || head.card !== "summary_large_image");
+    miss("no words for the preview's picture", head.alt.length < 20);
+    miss("no mark for the browser's tab", !head.icon);
+    miss("the language of the page is not said", !head.lang);
+    if (!head.image) miss("no picture for a preview", true);
+    else { var pic = new Image(); pic.src = head.image; await new Promise(function (r) { pic.onload = r; pic.onerror = r; }); head.imageSize = pic.naturalWidth + "x" + pic.naturalHeight; miss("the preview's picture " + head.image + " is " + head.imageSize + ", not the 1200x630 its tags say", head.imageSize !== meta('meta[property="og:image:width"]') + "x" + meta('meta[property="og:image:height"]') || head.imageSize !== "1200x630"); }
     // 1. links: a part of this page must exist, a page of this site must answer, a file in the repository is checked by the test
     var links = [].slice.call(document.querySelectorAll("a[href]"));
     out.links = links.length;

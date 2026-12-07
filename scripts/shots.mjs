@@ -26,6 +26,8 @@ export const SHOTS = [
   { name: "sellers", hash: "sellers", height: 900 },
   { name: "watch", hash: "agents", height: 1250, press: "#watches tr.clk", then: "main .crumb" },
   { name: "report", hash: "report", height: 1010, then: "#repWhy" },
+  // The picture a link to the landing page is shown with when it is passed on: 1200 by 630, what the previews ask for.
+  { name: "share", hash: "report", width: 1000, height: 525, scale: 1.2, then: "#repWhy" },
 ];
 
 /** The report as a PDF, next to the landing page. */
@@ -92,7 +94,8 @@ async function main() {
     await cdp("Page.enable");
     if (shift) await cdp("Page.addScriptToEvaluateOnNewDocument", { source: `(function () { var d = ${shift} * 3600000, R = Date; function D() { if (!(this instanceof D)) return new R(R.now() + d).toString(); return arguments.length ? new R(...arguments) : new R(R.now() + d); } D.now = function () { return R.now() + d; }; D.parse = R.parse; D.UTC = R.UTC; D.prototype = R.prototype; window.Date = D; })();` });
     for (const s of SHOTS) {
-      await cdp("Emulation.setDeviceMetricsOverride", { width: WIDTH, height: s.height, deviceScaleFactor: SCALE, mobile: false });
+      const width = s.width || WIDTH, scale = s.scale || SCALE;
+      await cdp("Emulation.setDeviceMetricsOverride", { width, height: s.height, deviceScaleFactor: scale, mobile: false });
       // A fresh page each time: about:blank first, so a change of the part after # is a new load and not a jump within the page.
       let onLoad = new Promise((r) => { loaded = r; });
       await cdp("Page.navigate", { url: "about:blank" }); await onLoad;
@@ -110,10 +113,10 @@ async function main() {
       prints[s.name] = crypto.createHash("sha256").update(said).digest("hex").slice(0, 16);
       if (process.env.ASF_SHOTS_SAY) fs.writeFileSync(path.join(process.env.ASF_SHOTS_SAY, s.name + ".txt"), said + "\n");
       if (check) continue;
-      const shot = await cdp("Page.captureScreenshot", { format: "jpeg", quality: 84, clip: { x: 0, y: 0, width: WIDTH, height: s.height, scale: 1 } });
+      const shot = await cdp("Page.captureScreenshot", { format: "jpeg", quality: 84, clip: { x: 0, y: 0, width, height: s.height, scale: 1 } });
       const file = path.join(outDir, s.name + ".jpg");
       fs.writeFileSync(file, Buffer.from(shot.result.data, "base64"));
-      console.log(`${s.name}.jpg  ${WIDTH * SCALE}x${s.height * SCALE}  ${Math.round(fs.statSync(file).size / 1024)} KB  “${await page("document.querySelector('main h1').innerText")}”`);
+      console.log(`${s.name}.jpg  ${width * scale}x${s.height * scale}  ${Math.round(fs.statSync(file).size / 1024)} KB  “${await page("document.querySelector('main h1').innerText")}”`);
     }
     // The report a visitor can take away: the busier demo's last 30 days, as the PDF the Print button makes.
     {
