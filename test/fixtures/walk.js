@@ -87,11 +87,19 @@
     out.sums = sums;
     // 3. the report's three periods
     await nav("Report");
+    var periods = [];
     for (var c = 0; c < 3; c++) {
       (await need("a period", function () { return document.querySelectorAll(".chips .chip")[c]; })).click();
       await sleep(200); await need("the report", function () { return document.getElementById("repWhy"); });
       look("Report, period " + (c + 1));
+      // The same report read at each length: a longer period holds the shorter one, and each adds up by itself.
+      var on = document.querySelector(".chips .chip.on");
+      periods.push({ name: on ? on.innerText.trim() : "?", paid: usdIn(tile(/^Paid\s/i)), stopped: Number((/^Stopped\s+([0-9]+)/i.exec(tile(/^Stopped/i).replace(/\n/g, " ")) || [0, 0])[1]),
+        byAgent: column(cardOf(/^By agent/i), 2, usdIn), bySeller: column(cardOf(/^By seller/i), 2, usdIn),
+        why: column(document.getElementById("repWhy"), 1, function (t) { return Number((/^\s*([0-9]+)/.exec(t) || [0, 0])[1]); }),
+        requests: column(cardOf(/^By agent/i), 1, function (t) { return Number((/^\s*([0-9]+)/.exec(t) || [0, 0])[1]); }) });
     }
+    out.periods = periods;
     // 4. every agent's and every seller's page, and a watch
     var each = async function (tab, re) {
       await nav(tab);

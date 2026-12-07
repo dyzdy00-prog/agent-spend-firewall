@@ -37,9 +37,28 @@ function browserOr(t: TestContext): string | null {
   return null;
 }
 
-interface Walk { limitsThen?: string; sums?: Record<string, number>; width?: number; demo: boolean; screens: string[]; findings: string[]; errors: string[]; threw?: string; agents?: number; sellers?: number; changes?: number; refusedValue?: string }
+interface Period { name: string; paid: number; stopped: number; byAgent: number; bySeller: number; why: number; requests: number }
+interface Walk { periods?: Period[]; limitsThen?: string; sums?: Record<string, number>; width?: number; demo: boolean; screens: string[]; findings: string[]; errors: string[]; threw?: string; agents?: number; sellers?: number; changes?: number; refusedValue?: string }
 
 /** The same money must read the same on every page that shows it. Compared in cents; counts as they are. */
+/** The report at 24 hours, 7 days and 30 days: each adds up by itself, and a longer one never holds less than a shorter one. */
+function periodsAgree(out: Walk): void {
+  const p = out.periods ?? [];
+  assert.deepEqual(p.map((x) => x.name), ["Last 24 hours", "Last 7 days", "Last 30 days"], "the three periods were not all read");
+  const cents = (n: number) => Math.round(n * 100);
+  for (const x of p) {
+    assert.equal(cents(x.byAgent), cents(x.paid), `${x.name}: By agent adds up to ${x.byAgent}, the report says ${x.paid} was paid`);
+    assert.equal(cents(x.bySeller), cents(x.paid), `${x.name}: By seller adds up to ${x.bySeller}, the report says ${x.paid} was paid`);
+    assert.equal(x.why, x.stopped, `${x.name}: the reasons add up to ${x.why}, the report says ${x.stopped} were stopped`);
+  }
+  for (let i = 1; i < p.length; i++) {
+    for (const k of ["paid", "stopped", "requests"] as const) {
+      assert.ok(cents(p[i]![k]) >= cents(p[i - 1]![k]), `${p[i]!.name} shows less ${k} (${p[i]![k]}) than ${p[i - 1]!.name} (${p[i - 1]![k]})`);
+    }
+  }
+  assert.ok(p[2]!.paid > 0 && p[2]!.requests > 0, `nothing was paid, so nothing was compared: ${JSON.stringify(p)}`);
+}
+
 /** A limit raised after the payments were made is shown as today's, next to the limit the payments were measured against. */
 function limitsOfThen(out: Walk): void {
   assert.match(out.limitsThen ?? "", /of \$[0-9.]+ \u00b7 [0-9]+% \u00b7 \$0\.90 now/i, `the report measured an agent against today's limit: ${out.limitsThen}`);
@@ -126,6 +145,7 @@ it("the demo console, walked end to end, shows the owner no programming slip", a
   try {
     const out = await walk(browser, `http://127.0.0.1:${(server.address() as AddressInfo).port}/console/index.html?still`);
     t.diagnostic(`demo console: ${out.screens.length} screens, ${out.agents} agent pages, ${out.sellers} seller pages, ${out.changes} changes listed`);
+    t.diagnostic(`demo console periods: ${JSON.stringify(out.periods)}`);
     assert.equal(out.demo, true);
     assert.equal(out.threw, undefined, `the walk stopped after "${out.screens.at(-1)}": ${out.threw}`);
     assert.deepEqual(out.findings, [], "text that no owner should see");
@@ -136,6 +156,7 @@ it("the demo console, walked end to end, shows the owner no programming slip", a
     assert.equal(out.refusedValue, "Most for a single payment must be a positive amount"); // the field as the page names it, not its config name
     sameSums(out);
     limitsOfThen(out);
+    periodsAgree(out);
   } finally { server.close(); }
 });
 
@@ -220,8 +241,10 @@ it("the real console of a practice firewall, walked the same way, shows the owne
     assert.ok((out.changes ?? 0) >= 5, "the owner's actions did not reach the list of changes");
     assert.ok(out.refusedValue && !/_usd|\bnull\b/.test(out.refusedValue), `a refused value was told in the firewall's inside words: ${out.refusedValue}`);
     t.diagnostic(`real console sums: ${JSON.stringify(out.sums)}`);
+    t.diagnostic(`real console periods: ${JSON.stringify(out.periods)}`);
     sameSums(out);
     limitsOfThen(out);
+    periodsAgree(out);
   } finally {
     fw.kill("SIGINT");
     for (let i = 0; i < 200 && !gone; i++) await sleep(50);
