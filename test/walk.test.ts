@@ -118,7 +118,8 @@ async function walk(browser: string, url: string, phone = false, fixture = "walk
     const onLoad = new Promise<void>((r) => { loaded = r; });
     await cdp("Page.navigate", { url });
     await onLoad;
-    const script = fs.readFileSync(path.join(ROOT, "test", "fixtures", fixture), "utf8");
+    // contrast.js first: the measure of text against its background, which both walks use.
+    const script = fs.readFileSync(path.join(ROOT, "test", "fixtures", "contrast.js"), "utf8") + "\n" + fs.readFileSync(path.join(ROOT, "test", "fixtures", fixture), "utf8");
     const answer = await cdp("Runtime.evaluate", { expression: (phone ? "window.__PHONE = true;\n" : "") + script, awaitPromise: true, returnByValue: true });
     ws.close();
     assert.equal(answer.result?.exceptionDetails, undefined, `the walk itself failed: ${JSON.stringify(answer.result?.exceptionDetails)?.slice(0, 400)}`);
@@ -207,7 +208,7 @@ it("the demo console in the dark theme: the same walk, and every text stands out
 });
 
 // The landing page, as a visitor meets it: every link, picture and button (test/fixtures/landing.js).
-interface Landing { findings: string[]; errors: string[]; repoPaths: string[]; pressed: number; pictures: number; links: number; parts?: number; width?: number; threw?: string }
+interface Landing { textsMeasured?: number; leastContrast?: number; findings: string[]; errors: string[]; repoPaths: string[]; pressed: number; pictures: number; links: number; parts?: number; width?: number; threw?: string }
 for (const phone of [false, true]) {
   it(`the landing page${phone ? " on a phone-sized screen" : ""}: links lead somewhere, pictures load, buttons work, nothing is broken`, async (t) => {
     const browser = browserOr(t);
@@ -216,7 +217,7 @@ for (const phone of [false, true]) {
     await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
     try {
       const out = (await walk(browser, `http://127.0.0.1:${(server.address() as AddressInfo).port}/index.html`, phone, "landing.js")) as unknown as Landing;
-      t.diagnostic(`landing page${phone ? " at 375 wide" : ""}: ${out.links} links, ${out.pictures} pictures, ${out.pressed} buttons pressed, ${out.parts} parts`);
+      t.diagnostic(`landing page${phone ? " at 375 wide" : ""}: ${out.links} links, ${out.pictures} pictures, ${out.pressed} buttons pressed, ${out.parts} parts, ${out.textsMeasured} texts measured, the faintest ${out.leastContrast} to 1`);
       assert.equal(out.threw, undefined, `the walk stopped: ${out.threw}`);
       if (phone) assert.equal(out.width, 375, "the browser did not take the phone's width");
       assert.deepEqual(out.findings, [], "broken on the landing page");
@@ -224,6 +225,7 @@ for (const phone of [false, true]) {
       // A link into the repository must name something that is in it.
       for (const rel of out.repoPaths) assert.ok(fs.existsSync(path.join(ROOT, decodeURIComponent(rel))), `the page links to ${rel}, which is not in the repository`);
       assert.ok(out.links >= 15 && out.pressed >= 14 && out.pictures >= 2 && (out.parts ?? 0) >= 10, "the walk did not reach the whole page");
+      assert.ok((out.textsMeasured ?? 0) > 500, `only ${out.textsMeasured} texts were measured against their background`);
     } finally { server.close(); }
   });
 }

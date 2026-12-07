@@ -57,6 +57,10 @@
     out.parts = parts.length;
     for (var p = 0; p < parts.length; p++) { parts[p].scrollIntoView(); await sleep(120); }
     check("at the end"); slips("at the end"); wide("at the end");
+    // Every text against what is behind it, once everything that fades in as the page is scrolled has done so.
+    [].slice.call(document.querySelectorAll(".rv")).forEach(function (el) { el.classList.add("in"); });
+    await sleep(2400);
+    window.__faint("once everything is shown", out);
     if (window.__PHONE) {
       [].slice.call(document.querySelectorAll("section *")).some(function (el) {
         var r = el.getBoundingClientRect();
