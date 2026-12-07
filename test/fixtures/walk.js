@@ -155,8 +155,13 @@
     (await need("an agent's page", function () { return [].slice.call(document.querySelectorAll("main a.lnk")).filter(function (x) { return /^#agent\//.test(x.getAttribute("href")); })[0]; })).click();
     type(await need("its hourly budget", function () { return document.getElementById("lmBudget"); }), "0.90");
     (await btn(/^Save limits$/)).click(); await need("saved", function () { var m = document.getElementById("lmMsg"); return m && /Saved/.test(m.innerText); });
+    // The same for sellers: a daily limit for every seller, set after they were paid, is not the one they were measured against.
+    await nav("Rules");
+    type(await need("the daily limit for one seller", function () { return document.getElementById("ruleHostDay"); }), "5.00");
+    (await btn(/^Save rules$/)).click(); await need("saved", function () { return document.querySelector("main .okmsg"); });
     await nav("Report"); await need("the report", function () { return document.getElementById("repChg"); }); look("the report after the changes");
     out.limitsThen = (await need("the limits card", function () { return document.getElementById("repLim"); })).innerText;
+    out.sellerLimitsThen = (await need("the sellers' limits card", function () { return document.getElementById("repSel"); })).innerText;
     (await need("the theme button", function () { return buttons().filter(function (x) { return x.innerText.trim() === "Dark"; })[0]; })).click();
     await nav("Overview"); look("Overview, dark");
   } catch (e) {

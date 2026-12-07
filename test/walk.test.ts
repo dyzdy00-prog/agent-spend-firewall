@@ -38,7 +38,7 @@ function browserOr(t: TestContext): string | null {
 }
 
 interface Period { name: string; paid: number; stopped: number; byAgent: number; bySeller: number; why: number; requests: number }
-interface Walk { periods?: Period[]; limitsThen?: string; sums?: Record<string, number>; width?: number; demo: boolean; screens: string[]; findings: string[]; errors: string[]; threw?: string; agents?: number; sellers?: number; changes?: number; refusedValue?: string }
+interface Walk { periods?: Period[]; limitsThen?: string; sellerLimitsThen?: string; sums?: Record<string, number>; width?: number; demo: boolean; screens: string[]; findings: string[]; errors: string[]; threw?: string; agents?: number; sellers?: number; changes?: number; refusedValue?: string }
 
 /** The same money must read the same on every page that shows it. Compared in cents; counts as they are. */
 /** The report at 24 hours, 7 days and 30 days: each adds up by itself, and a longer one never holds less than a shorter one. */
@@ -62,6 +62,10 @@ function periodsAgree(out: Walk): void {
 /** A limit raised after the payments were made is shown as today's, next to the limit the payments were measured against. */
 function limitsOfThen(out: Walk): void {
   assert.match(out.limitsThen ?? "", /of \$[0-9.]+ \u00b7 [0-9]+% \u00b7 \$0\.90 now/i, `the report measured an agent against today's limit: ${out.limitsThen}`);
+  assert.match(out.limitsThen ?? "", /All agents together\s+\$[0-9.]+ of \$[0-9.]+ \u00b7 [0-9]+%/i, `the report has no row for all agents together: ${out.limitsThen}`);
+  // The sellers had no daily limit when they were paid; the walk set $5.00 for every seller afterwards.
+  assert.match(out.sellerLimitsThen ?? "", /no daily limit then \u00b7 \$5\.00 now/i, `the report measured a seller against today's limit: ${out.sellerLimitsThen}`);
+  assert.doesNotMatch(out.sellerLimitsThen ?? "", /of \$5\.00/i, `the report measured a seller against a limit set after it was paid: ${out.sellerLimitsThen}`);
 }
 
 function sameSums(out: Walk): void {
