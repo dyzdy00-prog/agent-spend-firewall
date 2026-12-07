@@ -837,11 +837,13 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
   }
 
   // ============================================================ app
+  var lastHeard = 0, misses = 0;      // when the firewall last answered, and how many answers in a row were missed since
   var S = { tab: "overview", state: null, pending: [], log: [], filter: "all", ruleDraft: null, ruleMsg: null, agentMsg: null, said: null, actAgent: "research", repDays: 7, rep: null, wiz: { tpl: "researcher", id: "", budget: "0.10", daily: "", task: "" }, limDraft: null, limMsg: null, run: null, runAgent: "", runTask: "", runMsg: null, runTpl: "", readerMsg: null, history: [], schedules: [], runEvery: 3600, schedMsg: null };
   function changed() { load().then(render); }
   // An action that failed and has no words of its own for it: the reason, in a bar at the top of the page.
-  function oops(e) { var m = String((e && e.message) || e || "").replace(/\s+/g, " ").trim().slice(0, 200); S.oops = m ? (/[.!?]$/.test(m) ? m : m + ".") : "The firewall did not answer."; if (S.state) render(); }
-  window.addEventListener("unhandledrejection", function (ev) { oops(ev.reason); });
+  function oops(e) { var m = String((e && e.message) || e || "").replace(/\s+/g, " ").trim().slice(0, 200); var was = S.oops; S.oops = m ? (/[.!?]$/.test(m) ? m : m + ".") : "The firewall did not answer."; if (S.state && S.oops !== was) render(); }
+  // While the firewall is not answering, every request of the page's own fails too: the bar that says so speaks for all of them.
+  window.addEventListener("unhandledrejection", function (ev) { if (ev.reason instanceof TypeError && (misses > 0 || !$("lost").hidden)) return; oops(ev.reason); });
   function snapshot() { return JSON.stringify([S.state, S.pending, S.log.length, S.log[0] && S.log[0].ts]); }
   function load() {
     var hist = api.runs("?limit=60").then(function (j) { return j.runs; }, function () { return []; });
@@ -2781,7 +2783,6 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
   var timer = null;
   // The firewall stopped answering while the console was open: the numbers on the page are old, and the page says so,
   // from when, until an answer comes again. One missed answer is a hiccup; the second in a row is told.
-  var lastHeard = 0, misses = 0;
   function heard() { lastHeard = Date.now(); misses = 0; var bar = $("lost"); if (!bar.hidden) { bar.hidden = true; bar.textContent = ""; } }
   function missed() {
     if (++misses < 2) return;

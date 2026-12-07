@@ -7,8 +7,8 @@
   var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
   window.addEventListener("error", function (e) { out.errors.push(String(e.message).slice(0, 200)); });
   // The page keeps to itself: anything its own rules had to stop is told, and so is anything fetched from somewhere else.
-  var MADE = "the walk made this one fail";
-  window.addEventListener("unhandledrejection", function (e) { var m = String((e.reason && e.reason.message) || e.reason); if (m !== MADE) out.errors.push("rejection: " + m.slice(0, 200)); });
+  var MADE = "the walk made this one fail", quiet = false;      // quiet: while the walk has the firewall out of reach
+  window.addEventListener("unhandledrejection", function (e) { var m = String((e.reason && e.reason.message) || e.reason); if (m !== MADE && !(quiet && e.reason instanceof TypeError)) out.errors.push("rejection: " + m.slice(0, 200)); });
   // Waits for something to be there. The limit is a guard against hanging, not a statement about speed.
   var need = async function (what, get) { window.__at = what; for (var i = 0; i < 600; i++) { var v = get(); if (v) return v; await sleep(50); } throw new Error("never appeared: " + what); };
   // Any letter case: a card's small heading is drawn in capitals, and innerText gives "2 UNDEFINED".
@@ -69,12 +69,15 @@
     // The firewall goes quiet while the console is open (the real console only: the demo has no firewall to lose).
     // The page says its numbers are old and from when; when the firewall answers again, it puts that away.
     if (!out.demo) {
-      var ask = window.fetch; window.fetch = function () { return Promise.reject(new TypeError("Failed to fetch")); };
+      quiet = true; var ask = window.fetch; window.fetch = function () { return Promise.reject(new TypeError("Failed to fetch")); };
       var lost = await need("the bar that says the firewall is not answering", function () { var b = document.getElementById("lost"); return b && !b.hidden ? b : null; });
       out.lost = lost.innerText.replace(/\s+/g, " ").trim(); look("the firewall out of reach");
+      // One of the page's own requests failing meanwhile adds no second bar: the first speaks for it.
+      Promise.reject(new TypeError("Failed to fetch")); await sleep(400);
+      out.lostAlone = !document.getElementById("oops");
       window.fetch = ask;
       await need("the bar put away once the firewall answers", function () { return document.getElementById("lost").hidden; });
-      out.lostGone = true;
+      out.lostGone = true; await sleep(300); quiet = false;
     }
     // The way past the menu: pressed, the keyboard is in the page itself.
     var skip = document.getElementById("skip"); if (skip) { skip.click(); out.skipped = document.activeElement === document.querySelector("main"); document.activeElement.blur(); }
