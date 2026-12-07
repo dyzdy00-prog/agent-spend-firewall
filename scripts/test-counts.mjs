@@ -50,6 +50,7 @@ export function pageWith(html, groups, total) {
   for (const g of groups) swap(new RegExp("^" + esc(g.page) + " +[0-9]+$", "m"), line(g.page, g.n), `the line “${g.page}”`);
   swap(/^ +[0-9]+<\/pre>$/m, line("", total).replace(/^ /, " ") + "</pre>", "the total under the table");
   swap(/<b>[0-9]+<\/b> tests,/, `<b>${total}</b> tests,`, "the number of tests in words");
+  swap(/<b>[0-9]+<\/b> walks side by side/, `<b>${groups.find((g) => g.files[0] === "walk.test.ts").n}</b> walks side by side`, "the number of walks in words");
   return html;
 }
 

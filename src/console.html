@@ -1076,7 +1076,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     // A refusal says why in plain words first; the firewall's own wording stays under it for whoever reads the log.
     var words = function (t) { return String(t).toLowerCase().split(/\W+/).filter(Boolean).sort().join(" "); };
     var raw = !e.cached && !e.allow && e.reason && words(e.reason) !== words(why) ? e.reason : "";
-    return h("td", {}, [tag, why ? h("div", { class: "why", text: why }) : null, raw ? h("div", {}, [h("small", { class: "why", style: "font-family:var(--mono);opacity:.75", text: raw })]) : null]);
+    return h("td", {}, [tag, why ? h("div", { class: "why", text: why }) : null, raw ? h("div", {}, [h("small", { class: "why", style: "font-family:var(--mono)", text: raw })]) : null]);
   }
   // An empty place on a firewall no agent has used yet says what to do next, with the way there.
   function emptyOf(text) {

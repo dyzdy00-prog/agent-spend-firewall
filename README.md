@@ -283,11 +283,12 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 | The three ready-made agents and the optional Reader | 27 | `test/researcher.test.ts`, `test/shopper.test.ts`, `test/watcher.test.ts`, `test/reader.test.ts` |
 | The MCP server an agent talks to | 13 | `test/mcp.test.ts` |
 | Practice payments | 7 | `test/practice-facilitator.test.ts` |
-| The browser walks | 5 | `test/walk.test.ts` |
+| The browser walks | 6 | `test/walk.test.ts` |
 
 **The browser walks** open the console in headless Chrome and do what an owner would (`test/fixtures/walk.js`): press every practice button as each agent, open every page, approve, deny, pause, change a rule, block two sellers, read the report at 24 hours, 7 days and 30 days. They run on the demo console, on the demo console at a phone's width, and on the console of a real firewall that the test starts with `--practice` in a temporary directory with its own keys and ports. The landing page is walked too, at both widths (`test/fixtures/landing.js`). A walk fails on:
 
 - `undefined`, `NaN`, `null`, `[object Object]` or `Invalid Date` anywhere on a screen, in any letter case, and on any script error
+- text that does not stand out from what is behind it: every text on every screen is measured, in the light theme and in a walk of the whole console in the dark one, and must reach 4.5 to 1 (a disabled button is left out)
 - at 375 wide: a page that scrolls sideways, or anything past the right edge outside a box that scrolls by itself
 - money that disagrees between pages: paid and stopped this hour on the Overview, Agents and Sellers pages; paid in 7 days in the Report, its two tables and both week tables
 - report periods that disagree: each of the three adds up by itself, and a longer one never holds less than a shorter one

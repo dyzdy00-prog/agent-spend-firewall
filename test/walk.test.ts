@@ -38,7 +38,7 @@ function browserOr(t: TestContext): string | null {
 }
 
 interface Period { name: string; sellerRows: number; bySellerRequests: number; paid: number; stopped: number; byAgent: number; bySeller: number; why: number; requests: number }
-interface Walk { periods?: Period[]; limitsThen?: string; sellerLimitsThen?: string; sums?: Record<string, number>; width?: number; demo: boolean; screens: string[]; findings: string[]; errors: string[]; threw?: string; agents?: number; sellers?: number; changes?: number; refusedValue?: string }
+interface Walk { theme?: string; textsMeasured?: number; leastContrast?: number; periods?: Period[]; limitsThen?: string; sellerLimitsThen?: string; sums?: Record<string, number>; width?: number; demo: boolean; screens: string[]; findings: string[]; errors: string[]; threw?: string; agents?: number; sellers?: number; changes?: number; refusedValue?: string }
 
 /** The same money must read the same on every page that shows it. Compared in cents; counts as they are. */
 /** The report at 24 hours, 7 days and 30 days: each adds up by itself, and a longer one never holds less than a shorter one. */
@@ -142,7 +142,7 @@ function serveDocs(): http.Server {
   });
 }
 
-// The five walks do not share anything (each has its own browser, server and, for the real console, its own firewall),
+// The walks do not share anything (each has its own browser, server and, for the real console, its own firewall),
 // so they run side by side: the file takes as long as its slowest walk, not the sum of them.
 describe("walks", { concurrency: true }, () => {
 it("the demo console, walked end to end, shows the owner no programming slip", async (t) => {
@@ -186,6 +186,23 @@ it("the demo console of a busier firm on a phone-sized screen: the same walk, no
     periodsAgree(out);
     assert.deepEqual(out.errors, [], "script errors in the console");
     assert.ok(out.screens.length >= 25, `only ${out.screens.length} screens were looked at`);
+  } finally { server.close(); }
+});
+
+it("the demo console in the dark theme: the same walk, and every text stands out from what is behind it", async (t) => {
+  const browser = browserOr(t);
+  if (browser === null) return;
+  const server = serveDocs();
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    const out = await walk(browser, `http://127.0.0.1:${(server.address() as AddressInfo).port}/console/index.html?still&theme=dark`);
+    t.diagnostic(`demo console in the dark theme: ${out.screens.length} screens, ${out.textsMeasured} texts measured, the faintest ${out.leastContrast} to 1`);
+    assert.equal(out.threw, undefined, `the walk stopped after "${out.screens.at(-1)}": ${out.threw}`);
+    assert.equal(out.theme, "dark", "the walk was not in the dark theme");
+    assert.deepEqual(out.findings, [], "in the dark theme");
+    assert.deepEqual(out.errors, [], "script errors in the console");
+    assert.ok(out.screens.length >= 25, `only ${out.screens.length} screens were looked at`);
+    assert.ok((out.textsMeasured ?? 0) > 2000, `only ${out.textsMeasured} texts were measured against their background`);
   } finally { server.close(); }
 });
 
