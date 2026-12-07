@@ -5,6 +5,7 @@ node_modules/
 .env
 .env.*
 *.tmp
+.test-counts.json
 logs/
 state/
 ARKITEKTURA-LT.md

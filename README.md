@@ -270,7 +270,7 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 
 ## How it is tested
 
-`npm test` runs everything below in about half a minute; CI runs it on every pull request and on `main`, and a change that fails is not merged. Counts are those of 7 December 2026.
+`npm test` runs everything below in about half a minute; CI runs it on every pull request and on `main`, and a change that fails is not merged. The counts are checked by `npm test` itself: it counts what it ran, per file, and fails when this table or the one on the landing page says otherwise (`node scripts/test-counts.mjs --write` brings both up to date).
 
 | What | Tests | Where |
 |---|---|---|
