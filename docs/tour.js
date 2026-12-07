@@ -6,12 +6,15 @@
   function show(n) {
     i = n;
     btns.forEach(function (b, k) { b.classList.toggle("on", k === n); b.setAttribute("aria-pressed", k === n ? "true" : "false"); });
-    img.src = "shots/" + btns[n].dataset.shot + ".jpg"; img.alt = btns[n].dataset.alt;
+    put(img, btns[n].dataset.shot); img.alt = btns[n].dataset.alt;
   }
+  // Two sizes of every picture: the browser takes the half-size one wherever the full one would only be shrunk
+  // (a phone, an ordinary desktop screen), and the full one on a screen fine enough to show it.
+  function put(el, name) { el.sizes = img.sizes; el.srcset = "shots/small/" + name + ".jpg 1180w, shots/" + name + ".jpg 2360w"; el.src = "shots/" + name + ".jpg"; }
   // The other pictures (2 MB together) are fetched when the tour comes near the screen or is pressed, not with the page;
   // and the tour turns its own pages only while someone can see it.
   var warmed = false, seen = !("IntersectionObserver" in window);
-  function warm() { if (warmed) return; warmed = true; btns.forEach(function (b) { var p = new Image(); p.src = "shots/" + b.dataset.shot + ".jpg"; }); }
+  function warm() { if (warmed) return; warmed = true; btns.forEach(function (b) { put(new Image(), b.dataset.shot); }); }
   btns.forEach(function (b, k) { b.addEventListener("click", function () { touched = true; warm(); show(k); }); });
   if (seen) warm(); else new IntersectionObserver(function (es) { seen = es[es.length - 1].isIntersecting; if (seen) warm(); }, { rootMargin: "400px 0px" }).observe(tour);
   if (!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches))

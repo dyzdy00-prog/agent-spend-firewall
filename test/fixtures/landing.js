@@ -77,7 +77,14 @@
       tour[t].scrollIntoView({ block: "center" }); tour[t].click(); out.pressed++;
       var want = "shots/" + tour[t].getAttribute("data-shot") + ".jpg";
       await need("the tour picture " + want, function () { var im = document.getElementById("timg"); return im && im.getAttribute("src") === want && im.complete; });
-      if (document.getElementById("timg").naturalWidth === 0) out.findings.push("tour: the picture " + want + " did not load");
+      var tim = document.getElementById("timg");
+      if (tim.naturalWidth === 0) out.findings.push("tour: the picture " + want + " did not load");
+      // Nobody is sent a picture far bigger than their screen can show: at most 2.2 times as many dots across as it fills.
+      var dots = Math.round(tim.getBoundingClientRect().width * window.devicePixelRatio);
+      // (With two sizes on offer naturalWidth is in the page's own pixels, so the file's width is read off its name.)
+      var sent = (tim.currentSrc || want).split("/").slice(-2).join("/"), across = tim.srcset ? (/small\//.test(sent) ? 1180 : 2360) : tim.naturalWidth;
+      out.tourPicture = sent + ", " + across + " wide for " + dots + " dots";
+      if (across > dots * 2.2 && !out.tooBig) { out.tooBig = true; out.findings.push("tour: the picture " + sent + " is " + across + " wide and fills " + dots + " dots of this screen"); }
     }
     // 5. the recording of the live run
     var play = document.getElementById("recPlay"); if (play) { play.scrollIntoView({ block: "center" }); play.click(); out.pressed++; await sleep(1500); }
@@ -86,6 +93,7 @@
     out.parts = parts.length;
     for (var p = 0; p < parts.length; p++) { parts[p].scrollIntoView(); await sleep(120); }
     check("at the end"); slips("at the end"); wide("at the end");
+    out.tourBytes = performance.getEntriesByType("resource").filter(function (e) { return /\/shots\//.test(e.name); }).reduce(function (t, e) { return t + (e.encodedBodySize || e.transferSize || 0); }, 0);
     // Every text against what is behind it, once everything that fades in as the page is scrolled has done so.
     [].slice.call(document.querySelectorAll(".rv")).forEach(function (el) { el.classList.add("in"); });
     await sleep(2400);

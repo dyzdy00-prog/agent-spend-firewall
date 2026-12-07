@@ -418,7 +418,7 @@ it("the tour's pictures are of the console as it is built now", async (t) => {
 });
 
 // The landing page, as a visitor meets it: every link, picture and button (test/fixtures/landing.js).
-interface Landing { weight?: { total: number; files: number; heaviest: string[] }; head?: { title: string; description: string; image: string; imageSize?: string; icon: string }; calm?: boolean; motionsSeen?: number; tabStops?: number; skip?: string; targets?: number; smallestTarget?: number; textsFitted?: number; sample?: { text: string; to: string } | null; focused?: number; faintestRing?: number; busier?: string; textsMeasured?: number; leastContrast?: number; findings: string[]; errors: string[]; repoPaths: string[]; pressed: number; pictures: number; links: number; parts?: number; width?: number; threw?: string }
+interface Landing { tourBytes?: number; tourPicture?: string; weight?: { total: number; files: number; heaviest: string[] }; head?: { title: string; description: string; image: string; imageSize?: string; icon: string }; calm?: boolean; motionsSeen?: number; tabStops?: number; skip?: string; targets?: number; smallestTarget?: number; textsFitted?: number; sample?: { text: string; to: string } | null; focused?: number; faintestRing?: number; busier?: string; textsMeasured?: number; leastContrast?: number; findings: string[]; errors: string[]; repoPaths: string[]; pressed: number; pictures: number; links: number; parts?: number; width?: number; threw?: string }
 // 320 wide is the smallest phone, and a desktop window zoomed to four times its size.
 for (const phone of [false, true, 320] as const) {
   it(`the landing page${phone === 320 ? " on the narrowest screen" : phone ? " on a phone-sized screen" : ""}: links lead somewhere, pictures load, buttons work, nothing is broken`, async (t) => {
@@ -438,7 +438,7 @@ for (const phone of [false, true, 320] as const) {
       for (const rel of out.repoPaths) assert.ok(fs.existsSync(path.join(ROOT, decodeURIComponent(rel))), `the page links to ${rel}, which is not in the repository`);
       assert.match(out.busier ?? "", /twelve agents and over twenty sellers/, "the landing page does not lead to the busier demo");
       ringsSeen(out, 15, t);
-      t.diagnostic(`before a visitor scrolls: ${JSON.stringify(out.weight)}`);
+      t.diagnostic(`before a visitor scrolls: ${JSON.stringify(out.weight)}; the tour's pictures: ${Math.round((out.tourBytes ?? 0) / 1024)} KB, ${out.tourPicture}`);
       // Measured at 145 KB in 9 files. The tour's pictures alone are 2 MB: fetched with the page, they would be paid for
       // by everyone who never scrolls that far. Twice the measured weight leaves room to write, not room for a picture.
       assert.ok(out.weight && out.weight.total > 50_000, `the weight of the page was not measured: ${JSON.stringify(out.weight)}`);

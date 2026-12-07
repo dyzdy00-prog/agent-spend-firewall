@@ -116,7 +116,13 @@ async function main() {
       const shot = await cdp("Page.captureScreenshot", { format: "jpeg", quality: 84, clip: { x: 0, y: 0, width, height: s.height, scale: 1 } });
       const file = path.join(outDir, s.name + ".jpg");
       fs.writeFileSync(file, Buffer.from(shot.result.data, "base64"));
-      console.log(`${s.name}.jpg  ${width * scale}x${s.height * scale}  ${Math.round(fs.statSync(file).size / 1024)} KB  “${await page("document.querySelector('main h1').innerText")}”`);
+      // The tour's pictures at half the size as well, for every screen that would only shrink the full one.
+      if (!s.width) {
+        const half = await cdp("Page.captureScreenshot", { format: "jpeg", quality: 84, clip: { x: 0, y: 0, width, height: s.height, scale: 0.5 } });
+        fs.mkdirSync(path.join(outDir, "small"), { recursive: true });
+        fs.writeFileSync(path.join(outDir, "small", s.name + ".jpg"), Buffer.from(half.result.data, "base64"));
+      }
+      console.log(`${s.name}.jpg  ${width * scale}x${s.height * scale}  ${Math.round(fs.statSync(file).size / 1024)} KB${s.width ? "" : ", small " + Math.round(fs.statSync(path.join(outDir, "small", s.name + ".jpg")).size / 1024) + " KB"}  “${await page("document.querySelector('main h1').innerText")}”`);
     }
     // The report a visitor can take away: the busier demo's last 30 days, as the PDF the Print button makes.
     {
