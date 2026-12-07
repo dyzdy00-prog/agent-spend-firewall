@@ -38,7 +38,7 @@ function browserOr(t: TestContext): string | null {
 }
 
 interface Period { name: string; sellerRows: number; bySellerRequests: number; paid: number; stopped: number; byAgent: number; bySeller: number; why: number; requests: number }
-interface Walk { agSearch?: { said: string; rows: number; expected: number; total: number }; agNone?: string; agByName?: string[]; lanes?: string[]; csv?: string; sumReadings?: number; theme?: string; textsMeasured?: number; leastContrast?: number; periods?: Period[]; limitsThen?: string; sellerLimitsThen?: string; sums?: Record<string, number>; width?: number; demo: boolean; screens: string[]; findings: string[]; errors: string[]; threw?: string; agents?: number; sellers?: number; changes?: number; refusedValue?: string }
+interface Walk { busier?: { text: string; to: string } | null; agSearch?: { said: string; rows: number; expected: number; total: number }; agNone?: string; agByName?: string[]; lanes?: string[]; csv?: string; sumReadings?: number; theme?: string; textsMeasured?: number; leastContrast?: number; periods?: Period[]; limitsThen?: string; sellerLimitsThen?: string; sums?: Record<string, number>; width?: number; demo: boolean; screens: string[]; findings: string[]; errors: string[]; threw?: string; agents?: number; sellers?: number; changes?: number; refusedValue?: string }
 
 /** The same money must read the same on every page that shows it. Compared in cents; counts as they are. */
 /** The report at 24 hours, 7 days and 30 days: each adds up by itself, and a longer one never holds less than a shorter one. */
@@ -146,7 +146,18 @@ async function walk(browser: string, url: string, phone = false, fixture = "walk
       if (msg.method === "Page.loadEventFired" && loaded) { loaded(); loaded = null; }
       if (msg.id && waiting.has(msg.id)) { waiting.get(msg.id)!(msg); waiting.delete(msg.id); }
     };
-    const cdp = (method: string, params: Record<string, unknown> = {}) => new Promise<any>((r) => { const id = ++n; waiting.set(id, r); ws.send(JSON.stringify({ id, method, params })); });
+    // A browser that went away, or a page that never answers, fails the walk by name instead of leaving the run hanging.
+    // The ten minutes are a guard against hanging, not a statement about speed.
+    let gone: ((e: Error) => void) | null = null;
+    const left = new Promise<never>((_, j) => { gone = j; });
+    left.catch(() => { /* reported by whoever was waiting */ });
+    ws.onclose = () => gone?.(new Error(`the browser closed in the middle of the walk of ${url}`));
+    const guard = <T>(what: string, p: Promise<T>): Promise<T> => {
+      let timer: NodeJS.Timeout | undefined;
+      const late = new Promise<never>((_, j) => { timer = setTimeout(() => j(new Error(`${what} did not answer in ten minutes: ${url}`)), 600_000); });
+      return Promise.race([p, left, late]).finally(() => clearTimeout(timer));
+    };
+    const cdp = (method: string, params: Record<string, unknown> = {}) => guard(method, new Promise<any>((r) => { const id = ++n; waiting.set(id, r); ws.send(JSON.stringify({ id, method, params })); }));
     await cdp("Page.enable");
     // A phone: 375 wide, touch, the narrow layout. The walk then also measures every screen against that width.
     if (phone) await cdp("Emulation.setDeviceMetricsOverride", { width: 375, height: 812, deviceScaleFactor: 2, mobile: true });
@@ -154,11 +165,12 @@ async function walk(browser: string, url: string, phone = false, fixture = "walk
     if (sheet) { await cdp("Emulation.setDeviceMetricsOverride", { width: 794, height: 1123, deviceScaleFactor: 1, mobile: false }); await cdp("Emulation.setEmulatedMedia", { media: "print" }); }
     const onLoad = new Promise<void>((r) => { loaded = r; });
     await cdp("Page.navigate", { url });
-    await onLoad;
+    await guard("the page's load", onLoad);
     // contrast.js first: the measure of text against its background, which both walks use.
     // names.js too: whether every control has a name a screen reader can say.
     const script = ["contrast.js", "names.js", fixture].map((f) => fs.readFileSync(path.join(ROOT, "test", "fixtures", f), "utf8")).join("\n");
     const answer = await cdp("Runtime.evaluate", { expression: (phone ? "window.__PHONE = true;\n" : "") + script, awaitPromise: true, returnByValue: true });
+    gone = null;
     ws.close();
     assert.equal(answer.result?.exceptionDetails, undefined, `the walk itself failed: ${JSON.stringify(answer.result?.exceptionDetails)?.slice(0, 400)}`);
     return JSON.parse(answer.result.result.value) as Walk;
@@ -194,6 +206,9 @@ it("the demo console, walked end to end, shows the owner no programming slip", a
     t.diagnostic(`demo console: ${out.screens.length} screens, ${out.agents} agent pages, ${out.sellers} seller pages, ${out.changes} changes listed`);
     t.diagnostic(`demo console periods: ${JSON.stringify(out.periods)}`);
     assert.equal(out.demo, true);
+    // The small firm's demo leads to the busier one.
+    assert.match(out.busier?.text ?? "", /twelve agents/, "the demo does not lead to the busier firm");
+    assert.match(out.busier?.to ?? "", /[?&]many\b/, "where the demo's link to the busier firm leads");
     assert.equal(out.threw, undefined, `the walk stopped after "${out.screens.at(-1)}": ${out.threw}`);
     assert.deepEqual(out.findings, [], "text that no owner should see");
     assert.deepEqual(out.errors, [], "script errors in the console");
@@ -224,7 +239,10 @@ it("the demo console of a busier firm on a phone-sized screen: the same walk, no
     t.diagnostic(`demo console at 375 wide periods: ${JSON.stringify(out.periods)}`);
     assert.equal(out.periods?.[2]?.sellerRows, 16, "the report did not have more sellers than it lists by name");
     // Twelve agents: every one has a page, and the Overview's picture, which has three lanes, says how many the third stands for.
-    assert.ok((out.agents ?? 0) >= 12, `only ${out.agents} agent pages were opened`);
+    assert.equal(out.agents, 12, `${out.agents} agent pages were opened; the landing page and the demo both say twelve`);
+    assert.ok((out.sellers ?? 0) > 20, `${out.sellers} seller pages were opened; the landing page says over twenty`);
+    assert.match(out.busier?.text ?? "", /two agents/, "the busier demo does not lead back to the small firm");
+    assert.doesNotMatch(out.busier?.to ?? "many", /many/, "where the busier demo's link back leads");
     assert.ok(out.lanes?.includes("+10 more"), `the picture shows ${JSON.stringify(out.lanes)} and passes over the other agents in silence`);
     sameSums(out);
     agentsFound(out);
@@ -286,7 +304,7 @@ it("the tour's pictures are of the console as it is built now", async (t) => {
 });
 
 // The landing page, as a visitor meets it: every link, picture and button (test/fixtures/landing.js).
-interface Landing { textsMeasured?: number; leastContrast?: number; findings: string[]; errors: string[]; repoPaths: string[]; pressed: number; pictures: number; links: number; parts?: number; width?: number; threw?: string }
+interface Landing { busier?: string; textsMeasured?: number; leastContrast?: number; findings: string[]; errors: string[]; repoPaths: string[]; pressed: number; pictures: number; links: number; parts?: number; width?: number; threw?: string }
 for (const phone of [false, true]) {
   it(`the landing page${phone ? " on a phone-sized screen" : ""}: links lead somewhere, pictures load, buttons work, nothing is broken`, async (t) => {
     const browser = browserOr(t);
@@ -302,6 +320,7 @@ for (const phone of [false, true]) {
       assert.deepEqual(out.errors, [], "script or loading errors on the landing page");
       // A link into the repository must name something that is in it.
       for (const rel of out.repoPaths) assert.ok(fs.existsSync(path.join(ROOT, decodeURIComponent(rel))), `the page links to ${rel}, which is not in the repository`);
+      assert.match(out.busier ?? "", /twelve agents and over twenty sellers/, "the landing page does not lead to the busier demo");
       assert.ok(out.links >= 15 && out.pressed >= 14 && out.pictures >= 2 && (out.parts ?? 0) >= 10, "the walk did not reach the whole page");
       assert.ok((out.textsMeasured ?? 0) > 500, `only ${out.textsMeasured} texts were measured against their background`);
     } finally { server.close(); }

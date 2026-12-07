@@ -82,7 +82,7 @@ pre.cmd{white-space:pre;word-break:normal}
 .chips{display:flex;gap:6px}.chip{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:4px 10px;font-size:13px;cursor:pointer}.chip.on{border-color:var(--ink);color:var(--ink);font-weight:650}
 aside{border-left:1px solid var(--line);background:var(--card);padding:16px}
 aside h3{font:600 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--warn);margin:0 0 6px}
-aside p{color:var(--mute);font-size:13.5px;margin:0 0 12px}
+aside p{color:var(--mute);font-size:13.5px;margin:0 0 12px}aside p a{color:var(--ink);text-underline-offset:3px}
 aside .act{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--paper);border-radius:6px;padding:9px 11px;margin-bottom:7px;cursor:pointer}
 aside .act:hover{border-color:var(--ink)}aside .act small{display:block;color:var(--mute)}
 .say{margin-top:12px;border-left:3px solid var(--ink);padding:8px 10px;background:var(--paper);font:12.5px/1.5 var(--mono);min-height:58px;white-space:pre-wrap;word-break:break-word}
@@ -973,6 +973,12 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     });
     return h("div", {}, [h("div", { class: "tapew" }, [svg]), h("div", { class: "legend" }, [h("span", {}, [h("i", {}), "paid"]), h("span", {}, [h("i", { class: "no" }), "refused"]), h("span", {}, [h("i", { class: "cache" }), "from cache"]),
       h("span", {}, [h("i", { class: "und" }), "paid, not delivered"]), h("span", { class: "ax", text: "taller = more money · newest on the right" })])]);
+  }
+  // The demo of a small firm leads to the demo of a busier one, and back: long lists are a different console to look at.
+  function busierLink() {
+    var many = /[?&]many\b/.test(location.search), rest = location.search.replace(/[?&]many\b/, "").replace(/^&/, "?");
+    return h("p", {}, [h("a", { id: "busier", href: location.pathname + (many ? rest : rest ? rest + "&many" : "?many") + location.hash,
+      text: many ? "Back to the small firm: two agents" : "See a busier firm: twelve agents, over twenty sellers" })]);
   }
   function agentRings(st, list) {
     return h("div", { class: "ags" }, (list || S.state.agents).map(function (a) {
@@ -2650,7 +2656,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
       })();
     }
     var ab = h("button", { class: "autob" + (auto.on ? "" : " off"), onclick: function () { auto.on = !auto.on; render(); } }, [h("span", { class: "livedot" }), auto.on ? "Autopilot on · agents act by themselves" : "Autopilot off · press to let agents run"]);
-    return h("aside", {}, [h("h3", { text: DEMO ? "Demo · play the agent" : "Practice · play the agent" }), DEMO ? ab : null, h("p", { text: DEMO ? "This is the real console with a pretend agent. Nothing is paid; the decisions come from the firewall's own policy code." : (S.state.practice_settlement === "simulated" ? "Your firewall and a practice seller on this machine. Each button asks as the chosen agent. Allowed payments are signed for real, then accepted by a practice facilitator: no money moves." : "Your firewall, a practice seller on this machine and the testnet wallet. Each button asks as the chosen agent; allowed payments settle on the testnet.") }),
+    return h("aside", {}, [h("h3", { text: DEMO ? "Demo · play the agent" : "Practice · play the agent" }), DEMO ? ab : null, h("p", { text: DEMO ? "This is the real console with a pretend agent. Nothing is paid; the decisions come from the firewall's own policy code." : (S.state.practice_settlement === "simulated" ? "Your firewall and a practice seller on this machine. Each button asks as the chosen agent. Allowed payments are signed for real, then accepted by a practice facilitator: no money moves." : "Your firewall, a practice seller on this machine and the testnet wallet. Each button asks as the chosen agent; allowed payments settle on the testnet.") }), DEMO ? busierLink() : null,
       h("div", { class: "row", style: "margin-bottom:10px" }, [h("span", { class: "why", text: "Act as" }), sel]),
       h("div", { class: "acts2" }, A.map(function (a) { return h("button", { class: "act", onclick: function () { fire(a[0]); } }, [a[1], h("small", { text: a[2] })]); })), say]);
   }

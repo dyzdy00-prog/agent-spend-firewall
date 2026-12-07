@@ -127,6 +127,7 @@
     };
     out.agents = await each("Agents", /^#agent\//);
     out.sellers = await each("Sellers", /^#seller\//);
+    var bl = document.getElementById("busier"); out.busier = bl ? { text: bl.innerText.trim(), to: bl.getAttribute("href") } : null;
     // 4b. the Agents page: find one by name, put them in order
     await nav("Agents");
     var agNames = function () { return [].slice.call(cardOf(/^Your agents/i).querySelectorAll("tbody tr")).map(function (r) { return r.cells[0].innerText.trim(); }); };

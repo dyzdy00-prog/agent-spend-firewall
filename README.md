@@ -65,7 +65,7 @@ npm start
 
 ## What the console does
 
-Everything below is in the owner console at `/app`. The demo console in `docs/console/` shows the same screens with pretend data.
+Everything below is in the owner console at `/app`. The demo console in `docs/console/` shows the same screens with pretend data. Its side panel leads to a busier firm (`?many`: twelve agents, over twenty sellers) and back, and so does the landing page under the live console: long lists are a different console to look at.
 
 - [Limits](#limits): what may be spent, per payment, hour, day, week and month, per agent and per seller; pausing; what waits for your answer
 - [Ready-made agents](#ready-made-agents): Researcher, Shopper and Watcher, schedules, run history, live testnet sellers
