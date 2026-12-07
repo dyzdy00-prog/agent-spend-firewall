@@ -296,6 +296,8 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 - an agent measured against today's limit where it had another at the time
 - on the landing page: a link to a part of the page, a page of the site or a file of this repository that is not there, a picture that did not load
 
+The pictures of the landing page's tour are taken from the demo console by `node scripts/shots.mjs` (the same browser, the console as it is built now), so they can be retaken whenever the console changes.
+
 The walks need Chrome or Chromium (`CHROME_BIN` names one). Without it they are skipped on a developer's machine and fail in CI, so they cannot stop running unnoticed.
 
 **Each of those checks was made to fail once**, by breaking the product in the way it is for, before it was kept: a count written with one word form, a heading 600 wide on a phone, a sum doubled on one page, a menu link to a part that is not there, a tour picture renamed. Twice a new check stayed green on the first attempt (it searched in lower case where the page draws capitals, and it only ever made one of each thing), and was corrected.
