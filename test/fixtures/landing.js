@@ -20,6 +20,19 @@
   };
   try {
     slips("as loaded"); wide("as loaded");
+    // What a visitor's browser has fetched before they scroll or press anything: the page, its scripts, and whatever
+    // picture or frame the browser thought near enough to start on.
+    await sleep(1500);
+    var nav0 = performance.getEntriesByType("navigation")[0], got = performance.getEntriesByType("resource").map(function (e) { return { name: e.name.replace(location.origin, "").split("?")[0], bytes: e.encodedBodySize || e.decodedBodySize || 0 }; });
+    got.unshift({ name: "the page itself", bytes: nav0 ? nav0.encodedBodySize || nav0.decodedBodySize : 0 });
+    got.sort(function (a, b) { return b.bytes - a.bytes; });
+    out.weight = { total: got.reduce(function (t, e) { return t + e.bytes; }, 0), files: got.length, heaviest: got.slice(0, 4).map(function (e) { return e.name + " " + Math.round(e.bytes / 1024) + " KB"; }) };
+    // A picture says how large it is before it arrives (so the page does not jump), and one further down waits to be scrolled to.
+    [].slice.call(document.images).forEach(function (im) {
+      var src = im.getAttribute("src");
+      if (!im.getAttribute("width") || !im.getAttribute("height")) out.findings.push("the picture " + src + " does not say how large it is");
+      if (im.getBoundingClientRect().top > window.innerHeight && im.getAttribute("loading") !== "lazy") out.findings.push("the picture " + src + " is below the first screen and is fetched at once");
+    });
     // 0. what a link to this page is shown with when it is passed on, and the mark in the browser's tab
     var meta = function (sel) { var m = document.head.querySelector(sel); return m ? (m.getAttribute("content") || m.getAttribute("href") || "").trim() : ""; };
     var head = out.head = { title: document.title, description: meta('meta[name="description"]'), ogTitle: meta('meta[property="og:title"]'), ogDescription: meta('meta[property="og:description"]'), image: meta('meta[property="og:image"]'), alt: meta('meta[property="og:image:alt"]'), card: meta('meta[name="twitter:card"]'), icon: meta('link[rel="icon"]'), lang: document.documentElement.lang };
@@ -49,7 +62,9 @@
     }
     // 2. pictures
     var check = function (where) { [].slice.call(document.images).forEach(function (im) { if (im.complete && im.naturalWidth === 0) out.findings.push(where + ": the picture " + im.getAttribute("src") + " did not load"); }); };
-    await need("the pictures", function () { return [].slice.call(document.images).every(function (im) { return im.complete; }); });
+    // A picture further down is fetched when it is scrolled to: each is brought into view, then waited for.
+    for (var pi = 0; pi < document.images.length; pi++) { document.images[pi].scrollIntoView({ block: "center" }); await sleep(150); }
+    await need("the pictures", function () { return [].slice.call(document.images).every(function (im) { return im.complete && im.naturalWidth > 0 || im.complete; }); });
     out.pictures = document.images.length; check("as loaded");
     // 3. the scene at the top: every button, then a new hour
     var acts = [].slice.call(document.querySelectorAll("button.act[data-a]"));

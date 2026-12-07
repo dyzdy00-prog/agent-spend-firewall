@@ -8,10 +8,14 @@
     btns.forEach(function (b, k) { b.classList.toggle("on", k === n); b.setAttribute("aria-pressed", k === n ? "true" : "false"); });
     img.src = "shots/" + btns[n].dataset.shot + ".jpg"; img.alt = btns[n].dataset.alt;
   }
-  btns.forEach(function (b, k) { b.addEventListener("click", function () { touched = true; show(k); }); });
-  btns.forEach(function (b) { var p = new Image(); p.src = "shots/" + b.dataset.shot + ".jpg"; });
+  // The other pictures (2 MB together) are fetched when the tour comes near the screen or is pressed, not with the page;
+  // and the tour turns its own pages only while someone can see it.
+  var warmed = false, seen = !("IntersectionObserver" in window);
+  function warm() { if (warmed) return; warmed = true; btns.forEach(function (b) { var p = new Image(); p.src = "shots/" + b.dataset.shot + ".jpg"; }); }
+  btns.forEach(function (b, k) { b.addEventListener("click", function () { touched = true; warm(); show(k); }); });
+  if (seen) warm(); else new IntersectionObserver(function (es) { seen = es[es.length - 1].isIntersecting; if (seen) warm(); }, { rootMargin: "400px 0px" }).observe(tour);
   if (!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches))
-    setInterval(function () { if (!touched && !document.hidden) show((i + 1) % btns.length); }, 4500);
+    setInterval(function () { if (!touched && !document.hidden && seen) show((i + 1) % btns.length); }, 4500);
   window.__asfTour = { show: show };
 
   // Sections rise into place as they are scrolled to; big numbers count up once.

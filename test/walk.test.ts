@@ -144,7 +144,9 @@ const SHEET = { width: 688, height: 1017 };
 
 async function walk(browser: string, url: string, phone: boolean | number = false, fixture = "walk.js", sheet = false, calm = false): Promise<Walk> {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "asf-walk-"));
-  const chrome = spawn(browser, ["--headless=new", "--no-sandbox", "--disable-gpu", "--no-first-run", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--window-size=1400,1500", "about:blank"], { stdio: "ignore" });
+  // The three --disable-…background… switches: a headless page counts as a window nobody is looking at, and the browser
+  // may slow or stop the timers of such a page. A walk waits on timers; one in sixty or so stood still for good.
+  const chrome = spawn(browser, ["--headless=new", "--no-sandbox", "--disable-gpu", "--no-first-run", "--disable-background-timer-throttling", "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--window-size=1400,1500", "about:blank"], { stdio: "ignore" });
   try {
     // Chrome writes the port it chose into its profile. The loops are guards against hanging, not statements about speed.
     let debugPort = 0;
@@ -400,7 +402,7 @@ it("the tour's pictures are of the console as it is built now", async (t) => {
 });
 
 // The landing page, as a visitor meets it: every link, picture and button (test/fixtures/landing.js).
-interface Landing { head?: { title: string; description: string; image: string; imageSize?: string; icon: string }; calm?: boolean; motionsSeen?: number; tabStops?: number; skip?: string; targets?: number; smallestTarget?: number; textsFitted?: number; sample?: { text: string; to: string } | null; focused?: number; faintestRing?: number; busier?: string; textsMeasured?: number; leastContrast?: number; findings: string[]; errors: string[]; repoPaths: string[]; pressed: number; pictures: number; links: number; parts?: number; width?: number; threw?: string }
+interface Landing { weight?: { total: number; files: number; heaviest: string[] }; head?: { title: string; description: string; image: string; imageSize?: string; icon: string }; calm?: boolean; motionsSeen?: number; tabStops?: number; skip?: string; targets?: number; smallestTarget?: number; textsFitted?: number; sample?: { text: string; to: string } | null; focused?: number; faintestRing?: number; busier?: string; textsMeasured?: number; leastContrast?: number; findings: string[]; errors: string[]; repoPaths: string[]; pressed: number; pictures: number; links: number; parts?: number; width?: number; threw?: string }
 // 320 wide is the smallest phone, and a desktop window zoomed to four times its size.
 for (const phone of [false, true, 320] as const) {
   it(`the landing page${phone === 320 ? " on the narrowest screen" : phone ? " on a phone-sized screen" : ""}: links lead somewhere, pictures load, buttons work, nothing is broken`, async (t) => {
@@ -420,6 +422,11 @@ for (const phone of [false, true, 320] as const) {
       for (const rel of out.repoPaths) assert.ok(fs.existsSync(path.join(ROOT, decodeURIComponent(rel))), `the page links to ${rel}, which is not in the repository`);
       assert.match(out.busier ?? "", /twelve agents and over twenty sellers/, "the landing page does not lead to the busier demo");
       ringsSeen(out, 15, t);
+      t.diagnostic(`before a visitor scrolls: ${JSON.stringify(out.weight)}`);
+      // Measured at 145 KB in 9 files. The tour's pictures alone are 2 MB: fetched with the page, they would be paid for
+      // by everyone who never scrolls that far. Twice the measured weight leaves room to write, not room for a picture.
+      assert.ok(out.weight && out.weight.total > 50_000, `the weight of the page was not measured: ${JSON.stringify(out.weight)}`);
+      assert.ok(out.weight.total <= 300_000, `the landing page fetches ${Math.round(out.weight.total / 1024)} KB before a visitor scrolls (300 KB is the most): ${out.weight.heaviest.join(", ")}`);
       assert.equal(out.head?.imageSize, "1200x630", "the picture a link to the page is shown with");
       if (phone) fingerSized(out, 40, t);
       // The report to take away: the page says how many pages it has, and the file has that many.
