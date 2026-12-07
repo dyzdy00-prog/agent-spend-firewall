@@ -22,6 +22,7 @@
   window.__colour = { rgba: rgba, over: over, lum: lum, behind: behind };   // focus.js measures rings with the same rule
   var faintSeen = {};
   window.__faint = function (name, out) {
+    window.__at = "whatever follows the checks of “" + name + "”";      // for a walk that stands still: test/walk.test.ts asks where
     out.textsMeasured = out.textsMeasured || 0;
     [].slice.call(document.body.querySelectorAll("*")).forEach(function (el) {
       if (el instanceof SVGElement || el.closest("svg") || el.closest("[disabled]") || /^(SCRIPT|STYLE|OPTION)$/.test(el.tagName)) return;

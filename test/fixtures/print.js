@@ -5,7 +5,7 @@
   var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
   window.addEventListener("error", function (e) { out.errors.push(String(e.message).slice(0, 200)); });
   // Waits for something to be there. The limit is a guard against hanging, not a statement about speed.
-  var need = async function (what, get) { for (var i = 0; i < 600; i++) { var v = get(); if (v) return v; await sleep(50); } throw new Error("never appeared: " + what); };
+  var need = async function (what, get) { window.__at = what; for (var i = 0; i < 600; i++) { var v = get(); if (v) return v; await sleep(50); } throw new Error("never appeared: " + what); };
   var shown = function (el) { return !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden"; };
   var SLIP = /[^\n]*(\bundefined\b|\bNaN\b|\[object Object\]|Invalid Date|\bnull\b|\bInfinity\b)[^\n]*/gi;
   try {

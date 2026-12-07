@@ -8,7 +8,7 @@
   window.addEventListener("error", function (e) { out.errors.push(String(e.message).slice(0, 200)); });
   window.addEventListener("unhandledrejection", function (e) { out.errors.push("rejection: " + String((e.reason && e.reason.message) || e.reason).slice(0, 200)); });
   // Waits for something to be there. The limit is a guard against hanging, not a statement about speed.
-  var need = async function (what, get) { for (var i = 0; i < 600; i++) { var v = get(); if (v) return v; await sleep(50); } throw new Error("never appeared: " + what); };
+  var need = async function (what, get) { window.__at = what; for (var i = 0; i < 600; i++) { var v = get(); if (v) return v; await sleep(50); } throw new Error("never appeared: " + what); };
   var SLIP = /[^\n]*(\bundefined\b|\bNaN\b|\[object Object\]|Invalid Date|\bnull\b|\bInfinity\b)[^\n]*/gi;
   var shown = function (el) { return el.getClientRects().length > 0; };
   var said = function (el) { return (el.innerText || "").replace(/\s+/g, " ").trim(); };

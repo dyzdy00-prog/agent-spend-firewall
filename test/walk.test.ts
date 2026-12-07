@@ -142,6 +142,10 @@ const sheetsOf = (bytes: Buffer): number => (bytes.toString("latin1").match(/\/T
 // What is left of an A4 sheet at the browser's 96 to the inch once the page's own margins (14 mm a side) are taken off.
 const SHEET = { width: 688, height: 1017 };
 
+// How long one question to the browser may go unanswered. A guard against hanging, not a statement about speed;
+// ASF_WALK_GUARD_MS shortens it for whoever wants to see what a walk that stood still says.
+const GUARD_MS = Number(process.env.ASF_WALK_GUARD_MS) || 600_000;
+
 async function walk(browser: string, url: string, phone: boolean | number = false, fixture = "walk.js", sheet = false, calm = false): Promise<Walk> {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "asf-walk-"));
   // The three --disable-…background… switches: a headless page counts as a window nobody is looking at, and the browser
@@ -183,12 +187,23 @@ async function walk(browser: string, url: string, phone: boolean | number = fals
     const left = new Promise<never>((_, j) => { gone = j; });
     left.catch(() => { /* reported by whoever was waiting */ });
     ws.onclose = () => gone?.(new Error(`the browser closed in the middle of the walk of ${url}`));
-    const guard = <T>(what: string, p: Promise<T>): Promise<T> => {
+    const guard = <T>(what: string, p: Promise<T>, ms = GUARD_MS): Promise<T> => {
       let timer: NodeJS.Timeout | undefined;
-      const late = new Promise<never>((_, j) => { timer = setTimeout(() => j(new Error(`${what} did not answer in ten minutes: ${url}`)), 600_000); });
+      const late = new Promise<never>((_, j) => { timer = setTimeout(() => j(new Error(`${what} did not answer in ${ms === 600_000 ? "ten minutes" : ms + " ms"}: ${url}`)), ms); });
       return Promise.race([p, left, late]).finally(() => clearTimeout(timer));
     };
-    const cdp = (method: string, params: Record<string, unknown> = {}) => guard(method, new Promise<any>((r) => { const id = ++n; waiting.set(id, r); ws.send(JSON.stringify({ id, method, params })); }));
+    const cdp = (method: string, params: Record<string, unknown> = {}, ms = GUARD_MS) => guard(method, new Promise<any>((r) => { const id = ++n; waiting.set(id, r); ws.send(JSON.stringify({ id, method, params })); }), ms);
+    // A walk that stood still says where: the last thing it was waiting for, whether the page still answers at all,
+    // whether it counts as hidden, and whether its timers still run. Each question gets ten seconds of its own.
+    const ask = async (expression: string, awaitPromise = false): Promise<string> => {
+      try { const a = await cdp("Runtime.evaluate", { expression, awaitPromise, returnByValue: true }, 10_000); return String(a.result?.result?.value); } catch { return "no answer"; }
+    };
+    const where = async (): Promise<string> => {
+      const at = await ask("String(window.__at || 'nothing yet') + ', page ' + document.visibilityState + (document.hasFocus() ? ', has the focus' : ', without the focus')");
+      if (at === "no answer") return "the page no longer answers anything";
+      const timers = await ask("new Promise(function (r) { setTimeout(function () { r('run'); }, 100); })", true);
+      return `it was waiting for: ${at}; its timers ${timers === "run" ? "still run" : "have stopped"}`;
+    };
     await cdp("Page.enable");
     // A phone: 375 wide, touch, the narrow layout. The walk then also measures every screen against that width.
     if (phone) await cdp("Emulation.setDeviceMetricsOverride", { width: phone === true ? 375 : phone, height: 812, deviceScaleFactor: 2, mobile: true });
@@ -207,7 +222,8 @@ async function walk(browser: string, url: string, phone: boolean | number = fals
     // contrast.js first: the measure of text against its background, which both walks use.
     // names.js too: whether every control has a name a screen reader can say.
     const script = ["contrast.js", "names.js", "focus.js", fixture].map((f) => fs.readFileSync(path.join(ROOT, "test", "fixtures", f), "utf8")).join("\n");
-    const answer = await cdp("Runtime.evaluate", { expression: (phone ? `window.__PHONE = ${phone};\n` : "") + script, awaitPromise: true, returnByValue: true });
+    const answer = await cdp("Runtime.evaluate", { expression: (phone ? `window.__PHONE = ${phone};\n` : "") + script, awaitPromise: true, returnByValue: true })
+      .catch(async (e: Error) => { throw / did not answer in /.test(e.message) ? new Error(`the walk stood still (${await where()}): ${url}`) : e; });
     // The sheet for real: the PDF the browser makes of the page as the walk left it, on A4 with the page's own margins.
     let pdf: { pages: number; bytes: number } | undefined;
     if (sheet) {

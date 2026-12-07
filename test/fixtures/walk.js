@@ -9,7 +9,7 @@
   var MADE = "the walk made this one fail";
   window.addEventListener("unhandledrejection", function (e) { var m = String((e.reason && e.reason.message) || e.reason); if (m !== MADE) out.errors.push("rejection: " + m.slice(0, 200)); });
   // Waits for something to be there. The limit is a guard against hanging, not a statement about speed.
-  var need = async function (what, get) { for (var i = 0; i < 600; i++) { var v = get(); if (v) return v; await sleep(50); } throw new Error("never appeared: " + what); };
+  var need = async function (what, get) { window.__at = what; for (var i = 0; i < 600; i++) { var v = get(); if (v) return v; await sleep(50); } throw new Error("never appeared: " + what); };
   // Any letter case: a card's small heading is drawn in capitals, and innerText gives "2 UNDEFINED".
   var SLIP = /[^\n]*(\bundefined\b|\bNaN\b|\[object Object\]|Invalid Date|\bnull\b|\bInfinity\b)[^\n]*/gi;
   var look = function (name) {

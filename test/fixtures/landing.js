@@ -7,7 +7,7 @@
   window.addEventListener("error", function (e) { out.errors.push(String(e.message || (e.target && (e.target.src || e.target.href)) || "error").slice(0, 200)); }, true);
   window.addEventListener("unhandledrejection", function (e) { out.errors.push("rejection: " + String((e.reason && e.reason.message) || e.reason).slice(0, 200)); });
   // Waits for something to be there. The limit is a guard against hanging, not a statement about speed.
-  var need = async function (what, get) { for (var i = 0; i < 600; i++) { var v = get(); if (v) return v; await sleep(50); } throw new Error("never appeared: " + what); };
+  var need = async function (what, get) { window.__at = what; for (var i = 0; i < 600; i++) { var v = get(); if (v) return v; await sleep(50); } throw new Error("never appeared: " + what); };
   var SLIP = /[^\n]*(\bundefined\b|\bNaN\b|\[object Object\]|Invalid Date|\bnull\b|\bInfinity\b)[^\n]*/gi;
   // The page quotes such words where it describes what its own tests look for: those boxes say so and are left out.
   var readable = function () { var t = document.body.innerText; [].slice.call(document.querySelectorAll("[data-quotes-slips]")).forEach(function (el) { t = t.split(el.innerText).join(""); }); return t; };
