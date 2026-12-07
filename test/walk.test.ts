@@ -269,6 +269,24 @@ it("the demo console, walked end to end, shows the owner no programming slip", a
   } finally { server.close(); }
 });
 
+// What a new owner sees before any agent has asked for anything (test/fixtures/empty.js).
+interface Empty { screens: string[]; findings: string[]; errors: string[]; pages: Array<{ name: string; cards: number; hints: number; words: number }>; threw?: string; focused?: number; faintestRing?: number; textsFitted?: number; tabStops?: number; skip?: string }
+it("the demo console with nothing in it: every page says something a new owner can use", async (t) => {
+  const browser = browserOr(t);
+  if (browser === null) return;
+  const server = serveDocs();
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    const out = (await walk(browser, `http://127.0.0.1:${(server.address() as AddressInfo).port}/console/index.html?still&empty`, false, "empty.js")) as unknown as Empty;
+    t.diagnostic(`empty console: ${out.pages.map((p) => `${p.name} ${p.cards} cards, ${p.hints} hints, ${p.words} words`).join("; ")}`);
+    assert.equal(out.threw, undefined, `the walk stopped after "${out.screens.at(-1)}": ${out.threw}`);
+    assert.deepEqual(out.findings, [], "in the console with nothing in it");
+    assert.deepEqual(out.errors, [], "script errors in the console");
+    assert.ok(out.pages.length >= 8, `only ${out.pages.length} pages were opened`);
+    for (const p of out.pages) assert.ok(p.words >= 12, `the page ${p.name} says ${p.words} words to an owner who has nothing yet`);
+  } finally { server.close(); }
+});
+
 it("the demo console on the narrowest screen, 320 wide: the same walk, nothing reaches past the edge", async (t) => {
   const browser = browserOr(t);
   if (browser === null) return;
