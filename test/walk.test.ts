@@ -105,7 +105,7 @@ function sameSums(out: Walk): void {
 }
 
 /** Opens `url` in a fresh headless browser, runs the walk in the page and returns what it saw. */
-async function walk(browser: string, url: string, phone = false, fixture = "walk.js"): Promise<Walk> {
+async function walk(browser: string, url: string, phone = false, fixture = "walk.js", sheet = false): Promise<Walk> {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "asf-walk-"));
   const chrome = spawn(browser, ["--headless=new", "--no-sandbox", "--disable-gpu", "--no-first-run", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--window-size=1400,1500", "about:blank"], { stdio: "ignore" });
   try {
@@ -139,6 +139,8 @@ async function walk(browser: string, url: string, phone = false, fixture = "walk
     await cdp("Page.enable");
     // A phone: 375 wide, touch, the narrow layout. The walk then also measures every screen against that width.
     if (phone) await cdp("Emulation.setDeviceMetricsOverride", { width: 375, height: 812, deviceScaleFactor: 2, mobile: true });
+    // A printed sheet: A4 upright at the browser's 96 to the inch, with the page's print rules in force.
+    if (sheet) { await cdp("Emulation.setDeviceMetricsOverride", { width: 794, height: 1123, deviceScaleFactor: 1, mobile: false }); await cdp("Emulation.setEmulatedMedia", { media: "print" }); }
     const onLoad = new Promise<void>((r) => { loaded = r; });
     await cdp("Page.navigate", { url });
     await onLoad;
@@ -232,6 +234,27 @@ it("the demo console in the dark theme: the same walk, and every text stands out
     assert.deepEqual(out.errors, [], "script errors in the console");
     assert.ok(out.screens.length >= 25, `only ${out.screens.length} screens were looked at`);
     assert.ok((out.textsMeasured ?? 0) > 2000, `only ${out.textsMeasured} texts were measured against their background`);
+  } finally { server.close(); }
+});
+
+// "Print it or save it as a PDF to show someone else": the report as it is printed (test/fixtures/print.js), from the dark theme.
+interface Sheet { findings: string[]; errors: string[]; periods: string[]; print?: boolean; theme?: string; width?: number; textsMeasured?: number; leastContrast?: number; threw?: string }
+it("the report as it is printed: nothing of the screen is left, nothing runs off the sheet, every text can be read", async (t) => {
+  const browser = browserOr(t);
+  if (browser === null) return;
+  const server = serveDocs();
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    const out = (await walk(browser, `http://127.0.0.1:${(server.address() as AddressInfo).port}/console/index.html?still&many&theme=dark#report`, false, "print.js", true)) as unknown as Sheet;
+    t.diagnostic(`printed report: ${out.periods.length} periods on a sheet ${out.width} wide, ${out.textsMeasured} texts measured, the faintest ${out.leastContrast} to 1`);
+    assert.equal(out.threw, undefined, `the walk stopped: ${out.threw}`);
+    assert.equal(out.print, true, "the page's print rules were not in force");
+    assert.equal(out.theme, "dark", "the report was not printed from the dark theme");
+    assert.equal(out.width, 794, "the page was not a sheet wide");
+    assert.deepEqual(out.findings, [], "on the printed report");
+    assert.deepEqual(out.errors, [], "script errors in the console");
+    assert.equal(out.periods.length, 3, "not every period was printed");
+    assert.ok((out.textsMeasured ?? 0) > 300, `only ${out.textsMeasured} texts were measured against the paper`);
   } finally { server.close(); }
 });
 

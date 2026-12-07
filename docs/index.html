@@ -928,7 +928,7 @@ PAID $0.01</pre>
   <div class="tool">
     <div class="tl"><div class="n">1</div><h3>The rules, one case at a time</h3><code>npm test</code>
       <p>Every rule that can refuse a payment has its cases written out: the amount exactly at the limit and one step past it, the hour that slides, the seller that swaps its wallet, the payment sent twice. The readers that decode what would be signed are tested on real and on malformed bytes.</p>
-      <p class="fig"><b>692</b> tests, about half a minute. A change that fails one is not merged.</p></div>
+      <p class="fig"><b>693</b> tests, about half a minute. A change that fails one is not merged.</p></div>
     <pre class="tr">tests by what they cover
 the rule engine                      278
 reading the bytes to be signed       155
@@ -939,13 +939,13 @@ alerts and the public catalogs        27
 the three ready-made agents           27
 the tools an agent is given (MCP)     13
 the practice payments                  7
-the browser walks                      7
-                                     692</pre>
+the browser walks                      8
+                                     693</pre>
   </div>
   <div class="tool">
     <div class="tl"><div class="n">2</div><h3>The console, walked by a browser</h3><code>test/walk.test.ts</code>
       <p>A real browser opens the console and does what an owner would: presses every practice button as each agent, opens every page, approves, denies, pauses, changes a rule, blocks two sellers, reads the report at three lengths. Once on the demo console, once in the dark theme, once on a phone-sized screen with more sellers than a table lists by name, once on the console of a real firewall started for the test. This page is walked the same way.</p>
-      <p class="fig"><b>7</b> walks side by side. They look for text no owner should see, text too faint to read, script errors, anything past the edge of a phone, and money that does not add up between pages.</p></div>
+      <p class="fig"><b>8</b> walks side by side. They look for text no owner should see, text too faint to read, script errors, anything past the edge of a phone, and money that does not add up between pages.</p></div>
     <pre class="tr" data-quotes-slips>what a walk requires
 no "undefined", "NaN", "null" on any screen
 no script error
