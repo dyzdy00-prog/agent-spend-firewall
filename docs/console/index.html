@@ -975,8 +975,8 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     return h("div", {}, [h("div", { class: "tapew" }, [svg]), h("div", { class: "legend" }, [h("span", {}, [h("i", {}), "paid"]), h("span", {}, [h("i", { class: "no" }), "refused"]), h("span", {}, [h("i", { class: "cache" }), "from cache"]),
       h("span", {}, [h("i", { class: "und" }), "paid, not delivered"]), h("span", { class: "ax", text: "taller = more money · newest on the right" })])]);
   }
-  function agentRings(st) {
-    return h("div", { class: "ags" }, S.state.agents.map(function (a) {
+  function agentRings(st, list) {
+    return h("div", { class: "ags" }, (list || S.state.agents).map(function (a) {
       var m = st.byAgent[a.id] || { spent: 0, stopped: 0 }, pct = Math.min(100, m.spent / Number(a.budget_usd) * 100), c = 2 * Math.PI * 26;
       var t = sv("text", { x: 32, y: 36.5, "text-anchor": "middle", class: "rt" }); t.textContent = a.revoked ? "off" : Math.round(pct) + "%";
       var ring = sv("svg", { viewBox: "0 0 64 64", class: "ring" + (a.revoked ? " off" : pct >= 100 ? " hot" : "") }, [sv("circle", { cx: 32, cy: 32, r: 26, class: "trk" }),
@@ -1426,7 +1426,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     return h("div", { class: "card", id: slot }, [h("h2", {}, ["This week and the week before", h("span", { text: seller ? "the bill that grew most first" : "the agent that spent most more first" })]),
       h("table", {}, [h("thead", {}, [h("tr", {}, [seller ? "Seller" : "Agent", "Paid, 7 days", "The 7 before", "Change"].map(function (t) { return h("th", { text: t }); }))]),
         h("tbody", {}, shown.slice(0, 50).map(function (x) { return h("tr", {}, [h("td", {}, [lnk(kind, x.name), h("div", {}, [h("small", { class: "why", text: plural(x.asked, "request", "requests") + (W.cut ? "" : ", " + x.wasAsked + " the week before") }), note(x) ? h("small", { class: seller ? "red" : "why", text: note(x) }) : null])]), h("td", { class: "num", text: usd(x.paid) }), h("td", { class: "num", text: W.cut ? "\u2014" : usd(x.wasPaid) }), h("td", { class: "num" }, [ch(x)])]); }))]),
-      h("div", { class: "body" }, [h("small", { class: "why", text: (W.cut ? "The log has more entries than one reading takes, so the earlier week is left out. " : "") + (q && !shown.length ? "No seller of the last two weeks has \u201c" + q + "\u201d in its name. " : "") + (shown.length > 50 ? "The first 50 of " + shown.length + " are shown. " : "") + (seller ? "A seller in red was paid more than the week before; open it to see what it charges and to set a limit under Rules." : "An agent in red paid more than the week before; open it to see where the money went and to change its limits.") })])]);
+      h("div", { class: "body" }, [h("small", { class: "why", text: (W.cut ? "The log has more entries than one reading takes, so the earlier week is left out. " : "") + (q && !shown.length ? "No " + (seller ? "seller" : "agent") + " of the last two weeks has \u201c" + q + "\u201d in its name. " : "") + (shown.length > 50 ? "The first 50 of " + shown.length + " are shown. " : "") + (seller ? "A seller in red was paid more than the week before; open it to see what it charges and to set a limit under Rules." : "An agent in red paid more than the week before; open it to see where the money went and to change its limits.") })])]);
   }
   function reportView() {
     var chips = h("div", { class: "chips noprint" }, REP.map(function (r) { return h("button", { class: "chip" + (S.repDays === r[0] ? " on" : ""), text: r[1], onclick: function () { S.repDays = r[0]; repLoad(); render(); } }); }));
@@ -2399,14 +2399,39 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     agents: function () {
       var since = Date.now() / 1000 - S.state.rules.window_s, stA = stats();
       var spentBy = function (id) { var t = 0; S.log.forEach(function (e) { if (e.agent === id && e.allow && !e.cached && e.ts > since) t += usdOf(e); }); return t; };
+      // Find one by name, and put them in order: with a dozen agents the one near its budget should not have to be found by eye.
+      var n = S.state.agents.length;
+      var box = h("input", { type: "search", id: "agQ", class: "grow", placeholder: "Find an agent by name\u2026", maxlength: "80", value: S.agQ || "", "aria-label": "Find an agent" });
+      var SORTS = [["made", "As they were created"], ["near", "Nearest its budget first"], ["paid", "Paid most first"], ["stopped", "Stopped most first"], ["name", "By name"]];
+      var sort = h("select", { id: "agSort", "aria-label": "Order of the agents" }, SORTS.map(function (x) { var o = h("option", { value: x[0], text: x[1] }); if (x[0] === (S.agSort || "made")) o.selected = true; return o; }));
+      var share = function (a) { return a.revoked ? -1 : spentBy(a.id) / Number(a.budget_usd); }, stoppedOf = function (a) { return (stA.byAgent[a.id] || { stopped: 0 }).stopped; };
+      var by = { near: function (a, b) { return share(b) - share(a); }, paid: function (a, b) { return spentBy(b.id) - spentBy(a.id); }, stopped: function (a, b) { return stoppedOf(b) - stoppedOf(a); }, name: function () { return 0; } };
+      var holdR = h("div"), holdT = h("div"), holdW = h("div"), count = h("span", { class: "why", id: "agCount" });
+      // The lists are swapped in place: rebuilding the page would take the box away from under the cursor.
+      var draw = function () {
+        var q = (S.agQ || "").trim().toLowerCase(), list = S.state.agents.filter(function (a) { return !q || a.id.toLowerCase().indexOf(q) >= 0; }), order = by[S.agSort || "made"];
+        if (order) list = list.slice().sort(function (a, b) { return order(a, b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0); });
+        holdR.textContent = ""; holdR.appendChild(list.length ? agentRings(stA, list) : emptyOf("No agent has \u201c" + (S.agQ || "").trim() + "\u201d in its name."));
+        holdT.textContent = ""; holdT.appendChild(tableOf(list));
+        holdW.textContent = ""; var w = weekTable("agent", q); if (w) holdW.appendChild(w);
+        count.textContent = q ? list.length + " of " + plural(n, "agent", "agents") : "";
+      };
+      box.addEventListener("input", function () { S.agQ = box.value; draw(); });
+      sort.addEventListener("change", function () { S.agSort = sort.value; draw(); });
+      draw();
       return [h("h1", { text: "Agents" }), h("p", { class: "sub", text: "Each agent gets its own token and its own budget. Pause one and nothing is signed for it until you resume; revoke a token and that agent can no longer spend anything, at once." }),
-        h("div", { class: "card" }, [h("h2", { text: "Budgets this hour" }), agentRings(stats())]),
-        h("div", { class: "card" }, [h("h2", { text: "Your agents" }), h("table", {}, [h("thead", {}, [h("tr", {}, ["Agent", "Activity", "Hourly budget", "Spent this hour", "Paid / stopped", "Status", ""].map(function (t) { return h("th", { text: t }); }))]),
-          h("tbody", {}, S.state.agents.map(function (a) { var m = stA.byAgent[a.id] || { paidN: 0, stopped: 0, ev: [] };
+        h("div", { class: "row noprint", style: "margin-bottom:12px" }, [box, sort, count]),
+        h("div", { class: "card" }, [h("h2", { text: "Budgets this hour" }), holdR]),
+        h("div", { class: "card" }, [h("h2", { text: "Your agents" }), holdT]),
+        holdW, wizardCard(), watchesCard(), researcherCard()];
+      function tableOf(list) {
+        if (!list.length) return emptyOf("No agent has \u201c" + (S.agQ || "").trim() + "\u201d in its name.");
+        return h("table", {}, [h("thead", {}, [h("tr", {}, ["Agent", "Activity", "Hourly budget", "Spent this hour", "Paid / stopped", "Status", ""].map(function (t) { return h("th", { text: t }); }))]),
+          h("tbody", {}, list.map(function (a) { var m = stA.byAgent[a.id] || { paidN: 0, stopped: 0, ev: [] };
             return h("tr", {}, [h("td", {}, [lnk("agent", a.id)]), h("td", {}, [spark(m.ev, stA.since, S.state.rules.window_s)]), h("td", { class: "num", text: usd(a.budget_usd) + (a.daily_budget_usd ? " · " + usd(a.daily_budget_usd) + "/day" : "") }), h("td", { class: "num", text: usd(spentBy(a.id)) }), h("td", { class: "num", text: m.paidN + " / " + m.stopped }),
             h("td", {}, [agentTag(a)]),
-            h("td", {}, [a.revoked ? null : pauseBtn(a), a.revoked ? null : h("button", { class: "btn sm red", text: "Revoke", onclick: function () { api.revokeAgent(a.id).then(changed); } })])]); }))])]),
-        weekTable("agent"), wizardCard(), watchesCard(), researcherCard()];
+            h("td", {}, [a.revoked ? null : pauseBtn(a), a.revoked ? null : h("button", { class: "btn sm red", text: "Revoke", onclick: function () { api.revokeAgent(a.id).then(changed); } })])]); }))]);
+      }
     },
     rules: function () {
       var r = S.ruleDraft || (S.ruleDraft = JSON.parse(JSON.stringify(S.state.rules)));

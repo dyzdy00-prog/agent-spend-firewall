@@ -127,6 +127,20 @@
     };
     out.agents = await each("Agents", /^#agent\//);
     out.sellers = await each("Sellers", /^#seller\//);
+    // 4b. the Agents page: find one by name, put them in order
+    await nav("Agents");
+    var agNames = function () { return [].slice.call(cardOf(/^Your agents/i).querySelectorAll("tbody tr")).map(function (r) { return r.cells[0].innerText.trim(); }); };
+    var allAgents = await need("the agents", function () { var l = cardOf(/^Your agents/i) ? agNames() : []; return l.length ? l : null; });
+    var word = allAgents[0].slice(0, 4).toLowerCase();
+    type(await need("the agent box", function () { return document.getElementById("agQ"); }), word);
+    out.agSearch = { said: document.getElementById("agCount").innerText.trim(), rows: agNames().length, expected: allAgents.filter(function (x) { return x.toLowerCase().indexOf(word) >= 0; }).length, total: allAgents.length };
+    look("agents, one found");
+    type(document.getElementById("agQ"), "no-such-agent"); look("agents, none found");
+    out.agNone = document.querySelector("main .empty") ? document.querySelector("main .empty").innerText.trim() : "";
+    type(document.getElementById("agQ"), "");
+    type(document.getElementById("agSort"), "name"); out.agByName = agNames(); look("agents, by name");
+    type(document.getElementById("agSort"), "near"); look("agents, nearest its budget first");
+    type(document.getElementById("agSort"), "made");
     await nav("Agents"); await sleep(300);
     var watch = DEMO ? await need("a watch", function () { return document.querySelector("#watches tr.clk"); }) : document.querySelector("#watches tr.clk");
     if (watch) { watch.click(); await need("a crumb", function () { return document.querySelector("main .crumb"); }); look("a watch"); }

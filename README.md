@@ -195,6 +195,8 @@ A seller’s week: a seller’s page puts what was asked of it and paid to it in
 
 Agents, week on week: the Agents page has the same table for agents — each one’s last 7 days next to the 7 before, the one that spent most more first, with how many of its requests the firewall stopped.
 
+Finding an agent: above the Agents page is a box and an order. Type part of a name and the budgets, the table and the week table keep only the agents with it, and the page says how many of how many it shows; the order puts first the agent nearest its hourly budget, the one that paid most, the one stopped most, or goes by name. With a dozen agents the one about to run out is the first row instead of something to look for.
+
 Finding a seller: the Sellers page has a box that narrows both of its tables to the sellers whose name holds what you type, and an order for this hour's table (most recent, paid most, stopped most, by name).
 
 Sellers, week on week: the Sellers page lists every seller’s last 7 days next to the 7 before them — paid, change, requests, payments not delivered — with the one whose bill grew most first.

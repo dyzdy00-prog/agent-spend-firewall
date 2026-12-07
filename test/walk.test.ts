@@ -38,7 +38,7 @@ function browserOr(t: TestContext): string | null {
 }
 
 interface Period { name: string; sellerRows: number; bySellerRequests: number; paid: number; stopped: number; byAgent: number; bySeller: number; why: number; requests: number }
-interface Walk { lanes?: string[]; csv?: string; sumReadings?: number; theme?: string; textsMeasured?: number; leastContrast?: number; periods?: Period[]; limitsThen?: string; sellerLimitsThen?: string; sums?: Record<string, number>; width?: number; demo: boolean; screens: string[]; findings: string[]; errors: string[]; threw?: string; agents?: number; sellers?: number; changes?: number; refusedValue?: string }
+interface Walk { agSearch?: { said: string; rows: number; expected: number; total: number }; agNone?: string; agByName?: string[]; lanes?: string[]; csv?: string; sumReadings?: number; theme?: string; textsMeasured?: number; leastContrast?: number; periods?: Period[]; limitsThen?: string; sellerLimitsThen?: string; sums?: Record<string, number>; width?: number; demo: boolean; screens: string[]; findings: string[]; errors: string[]; threw?: string; agents?: number; sellers?: number; changes?: number; refusedValue?: string }
 
 /** The same money must read the same on every page that shows it. Compared in cents; counts as they are. */
 /** The report at 24 hours, 7 days and 30 days: each adds up by itself, and a longer one never holds less than a shorter one. */
@@ -91,6 +91,17 @@ function csvAgrees(out: Walk): void {
   const line = rows.find((r) => r[0] === "busiest hour of an agent" && r[1] === shown[1]);
   assert.ok(line, `the CSV has no busiest hour for ${shown[1]}`);
   assert.equal(cents(line[3]), cents(shown[2]), `${shown[1]}'s busiest hour: the CSV says ${line[3]}, the screen $${shown[2]}`);
+}
+
+/** The Agents page finds an agent by name, says how many it found, and puts them in order. */
+function agentsFound(out: Walk): void {
+  const s = out.agSearch;
+  assert.ok(s && s.total >= 1, "the walk did not search the agents");
+  assert.equal(s.rows, s.expected, `searching the agents left ${s.rows} rows, ${s.expected} have the word in their name`);
+  assert.equal(s.said, `${s.expected} of ${s.total} ${s.total === 1 ? "agent" : "agents"}`, "what the page says it found");
+  assert.match(out.agNone ?? "", /^No agent has .no-such-agent. in its name\.$/, "what the page says when no agent is found");
+  assert.deepEqual(out.agByName, [...(out.agByName ?? [])].sort(), "the agents by name are not in order");
+  assert.equal(out.agByName?.length, s.total, "putting the agents in order lost some");
 }
 
 function sameSums(out: Walk): void {
@@ -191,6 +202,7 @@ it("the demo console, walked end to end, shows the owner no programming slip", a
     assert.ok((out.changes ?? 0) >= 5, "the owner's actions did not reach the list of changes");
     assert.equal(out.refusedValue, "Most for a single payment must be a positive amount"); // the field as the page names it, not its config name
     sameSums(out);
+    agentsFound(out);
     limitsOfThen(out);
     csvAgrees(out);
     periodsAgree(out);
@@ -215,6 +227,7 @@ it("the demo console of a busier firm on a phone-sized screen: the same walk, no
     assert.ok((out.agents ?? 0) >= 12, `only ${out.agents} agent pages were opened`);
     assert.ok(out.lanes?.includes("+10 more"), `the picture shows ${JSON.stringify(out.lanes)} and passes over the other agents in silence`);
     sameSums(out);
+    agentsFound(out);
     periodsAgree(out);
     assert.deepEqual(out.errors, [], "script errors in the console");
     assert.ok(out.screens.length >= 25, `only ${out.screens.length} screens were looked at`);
@@ -340,6 +353,7 @@ it("the real console of a practice firewall, walked the same way, shows the owne
     t.diagnostic(`real console sums, steady after ${out.sumReadings} readings: ${JSON.stringify(out.sums)}`);
     t.diagnostic(`real console periods: ${JSON.stringify(out.periods)}`);
     sameSums(out);
+    agentsFound(out);
     limitsOfThen(out);
     csvAgrees(out);
     periodsAgree(out);
