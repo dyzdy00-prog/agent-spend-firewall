@@ -842,8 +842,9 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
   function changed() { load().then(render); }
   // An action that failed and has no words of its own for it: the reason, in a bar at the top of the page.
   function oops(e) { var m = String((e && e.message) || e || "").replace(/\s+/g, " ").trim().slice(0, 200); var was = S.oops; S.oops = m ? (/[.!?]$/.test(m) ? m : m + ".") : "The firewall did not answer."; if (S.state && S.oops !== was) render(); }
-  // While the firewall is not answering, every request of the page's own fails too: the bar that says so speaks for all of them.
-  window.addEventListener("unhandledrejection", function (ev) { if (ev.reason instanceof TypeError && (misses > 0 || !$("lost").hidden)) return; oops(ev.reason); });
+  // A request that never reached the firewall (the browser's own "Failed to fetch", "Load failed", "NetworkError") is a missed
+  // answer like any other: it counts towards the bar that says the firewall is not answering, which speaks for all of them.
+  window.addEventListener("unhandledrejection", function (ev) { var r = ev.reason; if (r instanceof TypeError && /fetch|network|load failed/i.test(r.message)) { missed(); return; } oops(r); });
   function snapshot() { return JSON.stringify([S.state, S.pending, S.log.length, S.log[0] && S.log[0].ts]); }
   function load() {
     var hist = api.runs("?limit=60").then(function (j) { return j.runs; }, function () { return []; });

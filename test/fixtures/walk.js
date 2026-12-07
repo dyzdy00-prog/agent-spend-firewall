@@ -69,7 +69,7 @@
     // The firewall goes quiet while the console is open (the real console only: the demo has no firewall to lose).
     // The page says its numbers are old and from when; when the firewall answers again, it puts that away.
     if (!out.demo) {
-      quiet = true; var ask = window.fetch; window.fetch = function () { return Promise.reject(new TypeError("Failed to fetch")); };
+      quiet = true; Promise.reject(new TypeError("Failed to fetch")); var ask = window.fetch; window.fetch = function () { return Promise.reject(new TypeError("Failed to fetch")); };
       var lost = await need("the bar that says the firewall is not answering", function () { var b = document.getElementById("lost"); return b && !b.hidden ? b : null; });
       out.lost = lost.innerText.replace(/\s+/g, " ").trim(); look("the firewall out of reach");
       // One of the page's own requests failing meanwhile adds no second bar: the first speaks for it.
