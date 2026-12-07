@@ -291,6 +291,7 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 - at 375 wide: a page that scrolls sideways, or anything past the right edge outside a box that scrolls by itself
 - money that disagrees between pages: paid and stopped this hour on the Overview, Agents and Sellers pages; paid in 7 days in the Report, its two tables and both week tables
 - report periods that disagree: each of the three adds up by itself, and a longer one never holds less than a shorter one
+- a table that stops adding up when it is cut short: the phone-sized walk is of a busier firm (`?many` on the demo console, twenty more sellers), so the report's By seller table ends in a line for the rest
 - an agent measured against today's limit where it had another at the time
 - on the landing page: a link to a part of the page, a page of the site or a file of this repository that is not there, a picture that did not load
 

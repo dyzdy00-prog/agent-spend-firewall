@@ -37,7 +37,7 @@ function browserOr(t: TestContext): string | null {
   return null;
 }
 
-interface Period { name: string; paid: number; stopped: number; byAgent: number; bySeller: number; why: number; requests: number }
+interface Period { name: string; sellerRows: number; bySellerRequests: number; paid: number; stopped: number; byAgent: number; bySeller: number; why: number; requests: number }
 interface Walk { periods?: Period[]; limitsThen?: string; sellerLimitsThen?: string; sums?: Record<string, number>; width?: number; demo: boolean; screens: string[]; findings: string[]; errors: string[]; threw?: string; agents?: number; sellers?: number; changes?: number; refusedValue?: string }
 
 /** The same money must read the same on every page that shows it. Compared in cents; counts as they are. */
@@ -49,6 +49,7 @@ function periodsAgree(out: Walk): void {
   for (const x of p) {
     assert.equal(cents(x.byAgent), cents(x.paid), `${x.name}: By agent adds up to ${x.byAgent}, the report says ${x.paid} was paid`);
     assert.equal(cents(x.bySeller), cents(x.paid), `${x.name}: By seller adds up to ${x.bySeller}, the report says ${x.paid} was paid`);
+    assert.equal(x.bySellerRequests, x.requests, `${x.name}: By seller adds up to ${x.bySellerRequests} requests, By agent to ${x.requests}`);
     assert.equal(x.why, x.stopped, `${x.name}: the reasons add up to ${x.why}, the report says ${x.stopped} were stopped`);
   }
   for (let i = 1; i < p.length; i++) {
@@ -167,17 +168,22 @@ it("the demo console, walked end to end, shows the owner no programming slip", a
   } finally { server.close(); }
 });
 
-it("the demo console on a phone-sized screen: the same walk, and nothing reaches past the edge", async (t) => {
+it("the demo console of a busier firm on a phone-sized screen: the same walk, nothing reaches past the edge, the long tables add up", async (t) => {
   const browser = browserOr(t);
   if (browser === null) return;
   const server = serveDocs();
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   try {
-    const out = await walk(browser, `http://127.0.0.1:${(server.address() as AddressInfo).port}/console/index.html?still`, true);
+    const out = await walk(browser, `http://127.0.0.1:${(server.address() as AddressInfo).port}/console/index.html?still&many`, true);
     t.diagnostic(`demo console at 375 wide: ${out.screens.length} screens`);
     assert.equal(out.threw, undefined, `the walk stopped after "${out.screens.at(-1)}": ${out.threw}`);
     assert.equal(out.width, 375, "the browser did not take the phone's width");
     assert.deepEqual(out.findings, [], "on a phone-sized screen");
+    // This walk is of a busier firm (?many): more sellers than the report lists by name, so its table ends in a line for the rest.
+    t.diagnostic(`demo console at 375 wide periods: ${JSON.stringify(out.periods)}`);
+    assert.equal(out.periods?.[2]?.sellerRows, 16, "the report did not have more sellers than it lists by name");
+    sameSums(out);
+    periodsAgree(out);
     assert.deepEqual(out.errors, [], "script errors in the console");
     assert.ok(out.screens.length >= 25, `only ${out.screens.length} screens were looked at`);
   } finally { server.close(); }

@@ -392,6 +392,15 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
       });
       skew = 0;
     }
+    // ?many: a busier firm, twenty more sellers paid once each over the last days, for seeing the console with long lists.
+    // Not part of the default demo, whose numbers the tour's pictures show.
+    function seedMany() {
+      for (var i = 1; i <= 20; i++) {
+        skew = ((1 + i % 5) * 1440 + 37 * i) * 60;
+        entry({ agent: i % 3 ? "research" : "shopper", host: "seller" + (i < 10 ? "0" : "") + i + ".example", atoms: 10000 + 1000 * (i % 4), payee: "0x" + ("0000000000000000000000000000000000000000" + (4096 + i).toString(16)).slice(-40) }, { allow: true, delivered: true, tx: "demo" });
+      }
+      skew = 0;
+    }
     function policy() {
       var ag = {}; agents.forEach(function (a) { if (!a.revoked) { ag[a.id] = { budget_usd: a.budget_usd }; if (a.cap_usd) ag[a.id].cap_usd = a.cap_usd; if (a.daily_budget_usd) ag[a.id].daily_budget_usd = a.daily_budget_usd; if (a.weekly_budget_usd) ag[a.id].weekly_budget_usd = a.weekly_budget_usd; if (a.monthly_budget_usd) ag[a.id].monthly_budget_usd = a.monthly_budget_usd; if (a.seller_daily_budget_usd) ag[a.id].seller_daily_budget_usd = a.seller_daily_budget_usd; if (a.hosts) ag[a.id].hosts = a.hosts; } });
       var payees = {}; if (rules.known_hosts_only) Object.keys(pins).forEach(function (hn) { payees[hn] = { evm: [pins[hn]] }; });
@@ -645,7 +654,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     function dayOf(id) { var t = 0n, since = now() - 86400; spends.forEach(function (x) { if (x.ts > since && (!id || x.agent === id)) t += x.u; }); return (Number(t) / 1e6).toFixed(2); }
     function state() { return { seller_rules: JSON.parse(JSON.stringify(sellerRules)), paused: paused, spent_day_usd: dayOf(), templates: [{ id: "researcher", name: "Researcher", about: "Buys notes on a topic from paid sources and returns them with a receipt." }, { id: "shopper", name: "Shopper", about: "Compares sellers of one thing and buys the cheapest that delivers." }, { id: "watcher", name: "Watcher", about: "Buys the same answer again each run and says whether it changed." }], persisted: false, addresses: { evm: "0x00000000000000000000000000000000000a6e47", svm: "" }, networks: [NET], rules: JSON.parse(JSON.stringify(rules)), agents: agents.map(function (a) { return Object.assign({}, a, { spent_day_usd: dayOf(a.id) }); }), pending: pending.length, alerts: alerts }; }
     return {
-      demo: true, act: act, seedWeek: seedWeek,
+      demo: true, act: act, seedWeek: seedWeek, seedMany: seedMany,
       history: function (since) { return Promise.resolve({ entries: hist.filter(function (e) { return e.ts > since; }), truncated: false }); },
       seed: seed,
       state: function () { return Promise.resolve(state()); },
@@ -1452,8 +1461,12 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
         h("tbody", {}, held.slice(0, 15).map(function (x) { return limRow(x, h("span", {}, [lnk("seller", x.id), (S.state.seller_rules || {})[x.id] ? h("div", {}, [h("small", { class: "why", text: "has a rule of its own" })]) : null])); }))]),
       h("div", { class: "body" }, [h("small", { class: "why", text: "The most each seller was paid in any one " + winName + " and in any 24 hours of the period, against the limit it was held to at that moment: its own where it had one, otherwise the limit for every seller. A seller near 100% took nearly all it was allowed; raise its own limit on its page, or leave it." })])]) : null;
     var hosts = Object.keys(R.bySeller).sort(function (x, y) { return R.bySeller[y].paid - R.bySeller[x].paid || R.bySeller[y].asked - R.bySeller[x].asked; }), more = Math.max(0, hosts.length - 15);
+    // Past 15 sellers the rest are one line: the table must still add up to what the report says was paid.
+    var others = hosts.slice(15).reduce(function (t, hn) { var g = R.bySeller[hn]; ["asked", "paid", "paidN", "undN", "stoppedN", "cachedN"].forEach(function (k) { t[k] += g[k]; }); return t; }, { asked: 0, paid: 0, paidN: 0, undN: 0, stoppedN: 0, cachedN: 0 });
+    var sellerRow = function (name, g, cls) { return h("tr", {}, [h("td", { class: cls || "", text: name }), h("td", { class: "num", text: String(g.asked) }), h("td", { class: "num", text: usd(g.paid) + " · " + g.paidN }), h("td", { class: "num", text: g.undN ? String(g.undN) : "—" }), h("td", { class: "num", text: g.stoppedN ? String(g.stoppedN) : "—" }), h("td", { class: "num", text: String(g.cachedN) })]); };
     var sellers = h("div", { class: "card" }, [h("h2", {}, ["By seller", more ? h("span", { text: "top 15 of " + hosts.length }) : null]), h("table", {}, [th(["Seller", "Requests", "Paid", "Not delivered", "Stopped", "From cache"]),
-      h("tbody", {}, hosts.slice(0, 15).map(function (hn) { var g = R.bySeller[hn]; return h("tr", {}, [h("td", { text: hn }), h("td", { class: "num", text: String(g.asked) }), h("td", { class: "num", text: usd(g.paid) + " · " + g.paidN }), h("td", { class: "num", text: g.undN ? String(g.undN) : "—" }), h("td", { class: "num", text: g.stoppedN ? String(g.stoppedN) : "—" }), h("td", { class: "num", text: String(g.cachedN) })]); }))])]);
+      h("tbody", {}, hosts.slice(0, 15).map(function (hn) { return sellerRow(hn, R.bySeller[hn]); }).concat(more ? [sellerRow(plural(more, "other seller", "other sellers"), others, "why")] : []))]),
+      more ? h("div", { class: "body" }, [h("small", { class: "why", text: "The 15 that were paid most, and the rest in one line, so the table adds up to what was paid. The CSV has every seller." })]) : null]);
     var top = R.top.length ? h("div", { class: "card" }, [h("h2", { text: "Largest stopped requests" }), h("table", {}, [th(["When", "Agent", "Seller", "Asked for", "Why"]),
       h("tbody", {}, R.top.map(function (e) { return h("tr", {}, [h("td", { class: "num", text: stampOf(e.ts) }), h("td", { text: e.agent }), h("td", { text: e.host }), h("td", { class: "num", text: usd(usdOf(e)) }), h("td", { text: whyOf(e) || e.code || "" })]); }))])]) : null;
     // The five largest payments that were signed: where most of the money went, one line each.
@@ -2662,7 +2675,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
   if (views[hp[0]]) { S.tab = hp[0]; if (S.tab === "report") setTimeout(repLoad, 0); if (hp[1]) { try { S.focus = decodeURIComponent(hp[1]); } catch (e) {} } if ((S.tab === "agent" || S.tab === "seller") && !S.focus) S.tab = S.tab + "s"; if (S.tab === "watch" && !S.focus) S.tab = "agents"; }
   api = DEMO ? demoApi() : httpApi();
   if (km && !DEMO) api.setToken(km[1]);
-  if (DEMO && !/[?&]empty\b/.test(location.search)) { api.seedWeek(); api.seed(); if (TOUR) api.tourRules(); }
+  if (DEMO && !/[?&]empty\b/.test(location.search)) { api.seedWeek(); if (/[?&]many\b/.test(location.search)) api.seedMany(); api.seed(); if (TOUR) api.tourRules(); }
   if (DEMO && !TOUR) { auto.on = !reduce && !/[?&]still\b/.test(location.search); setInterval(autoStep, 3000); }
   boot();
   // typed or pasted addresses, and links opened in the same tab

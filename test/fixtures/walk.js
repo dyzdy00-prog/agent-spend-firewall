@@ -95,7 +95,8 @@
       // The same report read at each length: a longer period holds the shorter one, and each adds up by itself.
       var on = document.querySelector(".chips .chip.on");
       periods.push({ name: on ? on.innerText.trim() : "?", paid: usdIn(tile(/^Paid\s/i)), stopped: Number((/^Stopped\s+([0-9]+)/i.exec(tile(/^Stopped/i).replace(/\n/g, " ")) || [0, 0])[1]),
-        byAgent: column(cardOf(/^By agent/i), 2, usdIn), bySeller: column(cardOf(/^By seller/i), 2, usdIn),
+        byAgent: column(cardOf(/^By agent/i), 2, usdIn), bySeller: column(cardOf(/^By seller/i), 2, usdIn), sellerRows: cardOf(/^By seller/i).querySelectorAll("tbody tr").length,
+        bySellerRequests: column(cardOf(/^By seller/i), 1, function (t) { return Number((/^\s*([0-9]+)/.exec(t) || [0, 0])[1]); }),
         why: column(document.getElementById("repWhy"), 1, function (t) { return Number((/^\s*([0-9]+)/.exec(t) || [0, 0])[1]); }),
         requests: column(cardOf(/^By agent/i), 1, function (t) { return Number((/^\s*([0-9]+)/.exec(t) || [0, 0])[1]); }) });
     }
