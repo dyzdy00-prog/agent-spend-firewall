@@ -69,6 +69,8 @@ input[type=text],input[type=password],select{border:1px solid var(--mute);border
 .receipt{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;margin:14px 0}
 .receipt .tile{padding:10px 12px}.receipt .tile .v{font-size:24px}
 .reading{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 14px}.reading p{margin:6px 0 8px;white-space:pre-wrap}
+/* Where the keyboard is: one ring, the same on every button, link, box and row. */
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}.money:focus-within{outline:2px solid var(--ink);outline-offset:2px}.money input:focus-visible{outline:none}tr.clk:focus-visible{outline-offset:-2px}
 tr.clk{cursor:pointer}tr.clk:hover td{background:var(--bg)}.hist td:nth-child(2){min-width:150px}
 .notes{margin:0;padding:0;list-style:none}.notes li,.reading p,#run td:nth-child(3){overflow-wrap:anywhere}#run td:nth-child(2){min-width:150px}#run td:nth-child(3){min-width:96px}.notes li{padding:10px 0;border-top:1px solid var(--line)}.notes li small{color:var(--mute)}
 @media (max-width:720px){.picks{grid-template-columns:1fr}}
@@ -2713,6 +2715,12 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     alKind: "Kind of alert channel", alUrl: "Address of the alert channel"
   };
   function nameControls(root) {
+    // A row that opens a page on a click is reached with the Tab key too, and opened with Enter.
+    [].slice.call(root.querySelectorAll("tr.clk")).forEach(function (tr) {
+      if (tr.hasAttribute("tabindex")) return;
+      tr.setAttribute("tabindex", "0"); tr.setAttribute("role", "link");
+      tr.addEventListener("keydown", function (ev) { if (ev.target === tr && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); tr.click(); } });
+    });
     var said = function (el) { return el ? (el.textContent || "").replace(/\s+/g, " ").trim() : ""; };
     [].slice.call(root.querySelectorAll("input, select, textarea")).forEach(function (el) {
       if (el.type === "hidden" || el.type === "checkbox" || el.type === "radio" || el.getAttribute("aria-label") || el.getAttribute("aria-labelledby") || el.closest("label")) return;

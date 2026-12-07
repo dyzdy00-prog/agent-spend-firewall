@@ -217,6 +217,8 @@ Keys: `1`–`8` open the eight pages, `/` goes to the activity search, `d` switc
 
 Dark theme: a Dark / Light button in the console's top bar, remembered in the browser. Printing the report stays light.
 
+Keyboard: every button, link, box and menu shows the same ring when the Tab key reaches it, the money boxes included; a table row that opens a page on a click (a watch) is reached with Tab and opened with Enter.
+
 The report on paper: 14 mm margins; a table longer than a sheet goes on to the next one between its rows, under its heading again; charts, notes and the cards without a table are kept whole.
 
 Connect: the console's Connect page shows the Claude Code command, an MCP config and two plain HTTP requests with the paths of this machine filled in (after `npm start`), each with a Copy button, and a table of when each agent last asked and what happened, so you can see the first request arrive.
@@ -299,6 +301,7 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 - a table that stops adding up when it is cut short: the phone-sized walk is of a busier firm (`?many` on the demo console, twenty more sellers), so the report's By seller table ends in a line for the rest
 - an agent measured against today's limit where it had another at the time
 - a button, link, box or menu a screen reader would have no name for, on any screen of the console and on the landing page (a grey hint inside a box does not count as a name)
+- the keyboard's focus (`test/fixtures/focus.js`, in every walk): it is put on every kind of button, link, box, menu and row on every screen, and each must show a ring that stands out 3 to 1 from what is behind it; anything a mouse can press that the Tab key cannot reach is a finding; the walk opens a watch's row with Enter instead of a click
 - the printed report (the page's print rules on what is left of an A4 sheet inside its 14 mm margins, from the dark theme, at all three periods): the menu, the buttons or the practice panel left on the sheet, the report's own heading missing, anything running off the sheet, a sheet that is not light, text too faint to read, a text its own box cuts short, a card or a table row that could be cut in two between sheets, a table that would not repeat its heading on the next sheet, any colour that differs between printing from the dark theme and from the light one
 - the PDF itself: the browser makes it from the busier demo's 30-day report, and it must have as many sheets as the report is long, one more at most
 - on the landing page: a link to a part of the page, a page of the site or a file of this repository that is not there, a picture that did not load

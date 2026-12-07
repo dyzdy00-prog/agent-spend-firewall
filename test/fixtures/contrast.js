@@ -19,6 +19,7 @@
     while (layers.length) bg = over(layers.pop(), bg);
     return { bg: bg, op: op };
   };
+  window.__colour = { rgba: rgba, over: over, lum: lum, behind: behind };   // focus.js measures rings with the same rule
   var faintSeen = {};
   window.__faint = function (name, out) {
     out.textsMeasured = out.textsMeasured || 0;

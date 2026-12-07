@@ -18,7 +18,7 @@
     if (window.__PHONE) { out.width = window.innerWidth; wide(name); }
     faint(name);
   };
-  var faint = function (name) { window.__faint(name, out); window.__named(name, out); };
+  var faint = function (name) { window.__faint(name, out); window.__named(name, out); window.__focused(name, out); };
   // On a phone-sized screen nothing may reach past the right edge unless it sits in a box that scrolls sideways by itself.
   var wide = function (name) {
     var w = window.innerWidth, page = document.documentElement.scrollWidth;
@@ -144,7 +144,8 @@
     type(document.getElementById("agSort"), "made");
     await nav("Agents"); await sleep(300);
     var watch = DEMO ? await need("a watch", function () { return document.querySelector("#watches tr.clk"); }) : document.querySelector("#watches tr.clk");
-    if (watch) { watch.click(); await need("a crumb", function () { return document.querySelector("main .crumb"); }); look("a watch"); }
+    // The row is opened the way someone without a mouse opens it: the focus on it, then Enter.
+    if (watch) { watch.focus(); out.rowByKey = document.activeElement === watch; watch.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })); await need("a crumb", function () { return document.querySelector("main .crumb"); }); look("a watch"); }
     // 5. what the owner does
     await nav("Approvals"); await sleep(300);
     if (DEMO) (await btn(/^Approve$/)).click(); else out.approved = maybe(/^Approve$/, "main");

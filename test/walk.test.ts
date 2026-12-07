@@ -38,7 +38,7 @@ function browserOr(t: TestContext): string | null {
 }
 
 interface Period { name: string; sellerRows: number; bySellerRequests: number; paid: number; stopped: number; byAgent: number; bySeller: number; why: number; requests: number }
-interface Walk { busier?: { text: string; to: string } | null; agSearch?: { said: string; rows: number; expected: number; total: number }; agNone?: string; agByName?: string[]; lanes?: string[]; csv?: string; sumReadings?: number; theme?: string; textsMeasured?: number; leastContrast?: number; periods?: Period[]; limitsThen?: string; sellerLimitsThen?: string; sums?: Record<string, number>; width?: number; demo: boolean; screens: string[]; findings: string[]; errors: string[]; threw?: string; agents?: number; sellers?: number; changes?: number; refusedValue?: string }
+interface Walk { focused?: number; faintestRing?: number; rowByKey?: boolean; busier?: { text: string; to: string } | null; agSearch?: { said: string; rows: number; expected: number; total: number }; agNone?: string; agByName?: string[]; lanes?: string[]; csv?: string; sumReadings?: number; theme?: string; textsMeasured?: number; leastContrast?: number; periods?: Period[]; limitsThen?: string; sellerLimitsThen?: string; sums?: Record<string, number>; width?: number; demo: boolean; screens: string[]; findings: string[]; errors: string[]; threw?: string; agents?: number; sellers?: number; changes?: number; refusedValue?: string }
 
 /** The same money must read the same on every page that shows it. Compared in cents; counts as they are. */
 /** The report at 24 hours, 7 days and 30 days: each adds up by itself, and a longer one never holds less than a shorter one. */
@@ -102,6 +102,13 @@ function agentsFound(out: Walk): void {
   assert.match(out.agNone ?? "", /^No agent has .no-such-agent. in its name\.$/, "what the page says when no agent is found");
   assert.deepEqual(out.agByName, [...(out.agByName ?? [])].sort(), "the agents by name are not in order");
   assert.equal(out.agByName?.length, s.total, "putting the agents in order lost some");
+}
+
+/** Every kind of control was given the keyboard's focus and showed a ring that can be seen. (The findings say which did not.) */
+function ringsSeen(out: { focused?: number; faintestRing?: number }, least: number, t: { diagnostic(m: string): void }): void {
+  t.diagnostic(`the keyboard's focus: put on ${out.focused} controls, the faintest ring ${out.faintestRing} to 1`);
+  assert.ok((out.focused ?? 0) >= least, `the focus was put on only ${out.focused} controls`);
+  assert.ok((out.faintestRing ?? 0) >= 3, `the faintest ring is ${out.faintestRing} to 1`);
 }
 
 function sameSums(out: Walk): void {
@@ -169,9 +176,14 @@ async function walk(browser: string, url: string, phone = false, fixture = "walk
     const onLoad = new Promise<void>((r) => { loaded = r; });
     await cdp("Page.navigate", { url });
     await guard("the page's load", onLoad);
+    // The page is treated as the window in front, and a key is pressed once: a ring around what has the focus
+    // is drawn only in a window that has it, and around a button only for someone who is using the keyboard.
+    await cdp("Emulation.setFocusEmulationEnabled", { enabled: true });
+    await cdp("Input.dispatchKeyEvent", { type: "keyDown", key: "Shift", code: "ShiftLeft", windowsVirtualKeyCode: 16 });
+    await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "Shift", code: "ShiftLeft", windowsVirtualKeyCode: 16 });
     // contrast.js first: the measure of text against its background, which both walks use.
     // names.js too: whether every control has a name a screen reader can say.
-    const script = ["contrast.js", "names.js", fixture].map((f) => fs.readFileSync(path.join(ROOT, "test", "fixtures", f), "utf8")).join("\n");
+    const script = ["contrast.js", "names.js", "focus.js", fixture].map((f) => fs.readFileSync(path.join(ROOT, "test", "fixtures", f), "utf8")).join("\n");
     const answer = await cdp("Runtime.evaluate", { expression: (phone ? "window.__PHONE = true;\n" : "") + script, awaitPromise: true, returnByValue: true });
     // The sheet for real: the PDF the browser makes of the page as the walk left it, on A4 with the page's own margins.
     let pdf: { pages: number; bytes: number } | undefined;
@@ -217,6 +229,7 @@ it("the demo console, walked end to end, shows the owner no programming slip", a
     t.diagnostic(`demo console: ${out.screens.length} screens, ${out.agents} agent pages, ${out.sellers} seller pages, ${out.changes} changes listed`);
     t.diagnostic(`demo console periods: ${JSON.stringify(out.periods)}`);
     assert.equal(out.demo, true);
+    assert.equal(out.rowByKey, true, "the row of a watch did not take the keyboard's focus");
     // The small firm's demo leads to the busier one.
     assert.match(out.busier?.text ?? "", /twelve agents/, "the demo does not lead to the busier firm");
     assert.match(out.busier?.to ?? "", /[?&]many\b/, "where the demo's link to the busier firm leads");
@@ -229,6 +242,7 @@ it("the demo console, walked end to end, shows the owner no programming slip", a
     assert.equal(out.refusedValue, "Most for a single payment must be a positive amount"); // the field as the page names it, not its config name
     sameSums(out);
     agentsFound(out);
+    ringsSeen(out, 150, t);
     limitsOfThen(out);
     csvAgrees(out);
     periodsAgree(out);
@@ -257,6 +271,7 @@ it("the demo console of a busier firm on a phone-sized screen: the same walk, no
     assert.ok(out.lanes?.includes("+10 more"), `the picture shows ${JSON.stringify(out.lanes)} and passes over the other agents in silence`);
     sameSums(out);
     agentsFound(out);
+    ringsSeen(out, 150, t);
     periodsAgree(out);
     assert.deepEqual(out.errors, [], "script errors in the console");
     assert.ok(out.screens.length >= 25, `only ${out.screens.length} screens were looked at`);
@@ -322,7 +337,7 @@ it("the tour's pictures are of the console as it is built now", async (t) => {
 });
 
 // The landing page, as a visitor meets it: every link, picture and button (test/fixtures/landing.js).
-interface Landing { busier?: string; textsMeasured?: number; leastContrast?: number; findings: string[]; errors: string[]; repoPaths: string[]; pressed: number; pictures: number; links: number; parts?: number; width?: number; threw?: string }
+interface Landing { focused?: number; faintestRing?: number; busier?: string; textsMeasured?: number; leastContrast?: number; findings: string[]; errors: string[]; repoPaths: string[]; pressed: number; pictures: number; links: number; parts?: number; width?: number; threw?: string }
 for (const phone of [false, true]) {
   it(`the landing page${phone ? " on a phone-sized screen" : ""}: links lead somewhere, pictures load, buttons work, nothing is broken`, async (t) => {
     const browser = browserOr(t);
@@ -339,6 +354,7 @@ for (const phone of [false, true]) {
       // A link into the repository must name something that is in it.
       for (const rel of out.repoPaths) assert.ok(fs.existsSync(path.join(ROOT, decodeURIComponent(rel))), `the page links to ${rel}, which is not in the repository`);
       assert.match(out.busier ?? "", /twelve agents and over twenty sellers/, "the landing page does not lead to the busier demo");
+      ringsSeen(out, 15, t);
       assert.ok(out.links >= 15 && out.pressed >= 14 && out.pictures >= 2 && (out.parts ?? 0) >= 10, "the walk did not reach the whole page");
       assert.ok((out.textsMeasured ?? 0) > 500, `only ${out.textsMeasured} texts were measured against their background`);
     } finally { server.close(); }
@@ -391,6 +407,7 @@ it("the real console of a practice firewall, walked the same way, shows the owne
     t.diagnostic(`real console periods: ${JSON.stringify(out.periods)}`);
     sameSums(out);
     agentsFound(out);
+    ringsSeen(out, 150, t);
     limitsOfThen(out);
     csvAgrees(out);
     periodsAgree(out);

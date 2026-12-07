@@ -63,6 +63,7 @@
     await sleep(2400);
     window.__faint("once everything is shown", out);
     window.__named("once everything is shown", out);
+    window.__focused("once everything is shown", out);
     if (window.__PHONE) {
       [].slice.call(document.querySelectorAll("section *")).some(function (el) {
         var r = el.getBoundingClientRect();

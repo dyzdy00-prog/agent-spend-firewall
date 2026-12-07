@@ -18,7 +18,8 @@
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--paper);color:var(--text);font:16px/1.55 var(--sans)}
-a{color:var(--ink)}
+a{color:var(--ink)}/* Where the keyboard is: one ring, dark on the paper and light on the dark parts of the page. */
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}.tr :focus-visible,.rec :focus-visible,.term :focus-visible,.gcfg :focus-visible,.inkb :focus-visible{outline-color:#fff}
 .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
 
 .nav{display:flex;align-items:center;justify-content:space-between;padding:20px 0;color:var(--ink)}
@@ -35,7 +36,7 @@ h1 b.no{color:var(--stamp);border-color:var(--stamp)}
 .try{font:600 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin:0 0 10px}
 .acts{display:grid;gap:8px}
 .act{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:baseline;text-align:left;background:transparent;border:1px solid var(--line);border-radius:4px;padding:11px 13px;font:inherit;color:var(--text);cursor:pointer}
-.act:hover,.act:focus-visible{border-color:var(--ink);background:#fff;outline:none}
+.act:hover,.act:focus-visible{border-color:var(--ink);background:#fff}
 .act i{font:600 12px/1 var(--mono);font-style:normal;color:var(--ink)}
 .act small{display:block;color:var(--mute);font-size:13.5px}
 .reset{margin-top:12px;background:none;border:0;padding:0;color:var(--ink);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}
