@@ -11,7 +11,7 @@ import net from "node:net";
 import type { AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
-import { it } from "node:test";
+import { describe, it } from "node:test";
 import type { TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -137,6 +137,9 @@ function serveDocs(): http.Server {
   });
 }
 
+// The five walks do not share anything (each has its own browser, server and, for the real console, its own firewall),
+// so they run side by side: the file takes as long as its slowest walk, not the sum of them.
+describe("walks", { concurrency: true }, () => {
 it("the demo console, walked end to end, shows the owner no programming slip", async (t) => {
   const browser = browserOr(t);
   if (browser === null) return;
@@ -251,4 +254,5 @@ it("the real console of a practice firewall, walked the same way, shows the owne
     if (!gone) fw.kill("SIGKILL");
     for (let i = 0; i < 40; i++) { try { fs.rmSync(dir, { recursive: true, force: true }); break; } catch { await sleep(100); } }
   }
+});
 });
