@@ -67,9 +67,9 @@
     if (window.__PHONE) {
       [].slice.call(document.querySelectorAll("section *")).some(function (el) {
         var r = el.getBoundingClientRect();
-        if (r.width === 0 || r.height === 0 || r.right <= window.innerWidth + 2) return false;
+        if (r.width === 0 || r.height === 0 || r.right <= (window.__PHONE === true ? window.innerWidth : window.__PHONE) + 2) return false;
         for (var q = el.parentElement; q && q !== document.body; q = q.parentElement) { var o = getComputedStyle(q).overflowX; if (o === "auto" || o === "scroll" || o === "hidden") return false; }
-        out.findings.push("reaches past the screen: <" + el.tagName.toLowerCase() + (el.id ? "#" + el.id : "") + (typeof el.className === "string" && el.className ? "." + el.className.split(" ")[0] : "") + "> to " + Math.round(r.right) + " of " + window.innerWidth + ", in #" + ((el.closest("section[id]") || {}).id || "?"));
+        out.findings.push("reaches past the screen: <" + el.tagName.toLowerCase() + (el.id ? "#" + el.id : "") + (typeof el.className === "string" && el.className ? "." + el.className.split(" ")[0] : "") + "> to " + Math.round(r.right) + " of " + (window.__PHONE === true ? window.innerWidth : window.__PHONE) + ", in #" + ((el.closest("section[id]") || {}).id || "?"));
         return out.findings.length > 8;
       });
     }

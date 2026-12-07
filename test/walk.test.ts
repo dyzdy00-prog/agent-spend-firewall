@@ -126,7 +126,7 @@ function sameSums(out: Walk): void {
 // What is left of an A4 sheet at the browser's 96 to the inch once the page's own margins (14 mm a side) are taken off.
 const SHEET = { width: 688, height: 1017 };
 
-async function walk(browser: string, url: string, phone = false, fixture = "walk.js", sheet = false): Promise<Walk> {
+async function walk(browser: string, url: string, phone: boolean | number = false, fixture = "walk.js", sheet = false): Promise<Walk> {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "asf-walk-"));
   const chrome = spawn(browser, ["--headless=new", "--no-sandbox", "--disable-gpu", "--no-first-run", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--window-size=1400,1500", "about:blank"], { stdio: "ignore" });
   try {
@@ -170,7 +170,7 @@ async function walk(browser: string, url: string, phone = false, fixture = "walk
     const cdp = (method: string, params: Record<string, unknown> = {}) => guard(method, new Promise<any>((r) => { const id = ++n; waiting.set(id, r); ws.send(JSON.stringify({ id, method, params })); }));
     await cdp("Page.enable");
     // A phone: 375 wide, touch, the narrow layout. The walk then also measures every screen against that width.
-    if (phone) await cdp("Emulation.setDeviceMetricsOverride", { width: 375, height: 812, deviceScaleFactor: 2, mobile: true });
+    if (phone) await cdp("Emulation.setDeviceMetricsOverride", { width: phone === true ? 375 : phone, height: 812, deviceScaleFactor: 2, mobile: true });
     // A printed sheet: A4 upright at the browser's 96 to the inch, with the page's print rules in force.
     if (sheet) { await cdp("Emulation.setDeviceMetricsOverride", { width: SHEET.width, height: SHEET.height, deviceScaleFactor: 1, mobile: false }); await cdp("Emulation.setEmulatedMedia", { media: "print" }); }
     const onLoad = new Promise<void>((r) => { loaded = r; });
@@ -184,7 +184,7 @@ async function walk(browser: string, url: string, phone = false, fixture = "walk
     // contrast.js first: the measure of text against its background, which both walks use.
     // names.js too: whether every control has a name a screen reader can say.
     const script = ["contrast.js", "names.js", "focus.js", fixture].map((f) => fs.readFileSync(path.join(ROOT, "test", "fixtures", f), "utf8")).join("\n");
-    const answer = await cdp("Runtime.evaluate", { expression: (phone ? "window.__PHONE = true;\n" : "") + script, awaitPromise: true, returnByValue: true });
+    const answer = await cdp("Runtime.evaluate", { expression: (phone ? `window.__PHONE = ${phone};\n` : "") + script, awaitPromise: true, returnByValue: true });
     // The sheet for real: the PDF the browser makes of the page as the walk left it, on A4 with the page's own margins.
     let pdf: { pages: number; bytes: number } | undefined;
     if (sheet) {
@@ -246,6 +246,22 @@ it("the demo console, walked end to end, shows the owner no programming slip", a
     limitsOfThen(out);
     csvAgrees(out);
     periodsAgree(out);
+  } finally { server.close(); }
+});
+
+it("the demo console on the narrowest screen, 320 wide: the same walk, nothing reaches past the edge", async (t) => {
+  const browser = browserOr(t);
+  if (browser === null) return;
+  const server = serveDocs();
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    const out = await walk(browser, `http://127.0.0.1:${(server.address() as AddressInfo).port}/console/index.html?still`, 320);
+    t.diagnostic(`demo console at 320 wide: ${out.screens.length} screens`);
+    assert.equal(out.threw, undefined, `the walk stopped after "${out.screens.at(-1)}": ${out.threw}`);
+    assert.equal(out.width, 320, "the browser did not take the width");
+    assert.deepEqual(out.findings, [], "on the narrowest screen");
+    assert.deepEqual(out.errors, [], "script errors in the console");
+    assert.ok(out.screens.length >= 25, `only ${out.screens.length} screens were looked at`);
   } finally { server.close(); }
 });
 
@@ -338,18 +354,19 @@ it("the tour's pictures are of the console as it is built now", async (t) => {
 
 // The landing page, as a visitor meets it: every link, picture and button (test/fixtures/landing.js).
 interface Landing { focused?: number; faintestRing?: number; busier?: string; textsMeasured?: number; leastContrast?: number; findings: string[]; errors: string[]; repoPaths: string[]; pressed: number; pictures: number; links: number; parts?: number; width?: number; threw?: string }
-for (const phone of [false, true]) {
-  it(`the landing page${phone ? " on a phone-sized screen" : ""}: links lead somewhere, pictures load, buttons work, nothing is broken`, async (t) => {
+// 320 wide is the smallest phone, and a desktop window zoomed to four times its size.
+for (const phone of [false, true, 320] as const) {
+  it(`the landing page${phone === 320 ? " on the narrowest screen" : phone ? " on a phone-sized screen" : ""}: links lead somewhere, pictures load, buttons work, nothing is broken`, async (t) => {
     const browser = browserOr(t);
     if (browser === null) return;
     const server = serveDocs();
     await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
     try {
       const out = (await walk(browser, `http://127.0.0.1:${(server.address() as AddressInfo).port}/index.html`, phone, "landing.js")) as unknown as Landing;
-      t.diagnostic(`landing page${phone ? " at 375 wide" : ""}: ${out.links} links, ${out.pictures} pictures, ${out.pressed} buttons pressed, ${out.parts} parts, ${out.textsMeasured} texts measured, the faintest ${out.leastContrast} to 1`);
+      t.diagnostic(`landing page${phone ? ` at ${phone === true ? 375 : phone} wide` : ""}: ${out.links} links, ${out.pictures} pictures, ${out.pressed} buttons pressed, ${out.parts} parts, ${out.textsMeasured} texts measured, the faintest ${out.leastContrast} to 1`);
       assert.equal(out.threw, undefined, `the walk stopped: ${out.threw}`);
-      if (phone) assert.equal(out.width, 375, "the browser did not take the phone's width");
       assert.deepEqual(out.findings, [], "broken on the landing page");
+      if (phone) assert.equal(out.width, phone === true ? 375 : phone, "the page is wider than the screen");
       assert.deepEqual(out.errors, [], "script or loading errors on the landing page");
       // A link into the repository must name something that is in it.
       for (const rel of out.repoPaths) assert.ok(fs.existsSync(path.join(ROOT, decodeURIComponent(rel))), `the page links to ${rel}, which is not in the repository`);
