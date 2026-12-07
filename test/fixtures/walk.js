@@ -142,7 +142,13 @@
     // Two of them: a count that is right for one item and wrong for two is the slip this walk exists for.
     type(await need("the seller box", function () { return document.getElementById("ownHost"); }), "other.example");
     (await btn(/^Block$/)).click(); await need("two blocked sellers", function () { return document.querySelectorAll("#slOwn tbody tr").length >= 2; }); look("two sellers blocked");
+    // An agent's limit is changed after it has paid: the report must still measure its busiest hour against the limit of that hour.
+    await nav("Agents");
+    (await need("an agent's page", function () { return [].slice.call(document.querySelectorAll("main a.lnk")).filter(function (x) { return /^#agent\//.test(x.getAttribute("href")); })[0]; })).click();
+    type(await need("its hourly budget", function () { return document.getElementById("lmBudget"); }), "0.90");
+    (await btn(/^Save limits$/)).click(); await need("saved", function () { var m = document.getElementById("lmMsg"); return m && /Saved/.test(m.innerText); });
     await nav("Report"); await need("the report", function () { return document.getElementById("repChg"); }); look("the report after the changes");
+    out.limitsThen = (await need("the limits card", function () { return document.getElementById("repLim"); })).innerText;
     (await need("the theme button", function () { return buttons().filter(function (x) { return x.innerText.trim() === "Dark"; })[0]; })).click();
     await nav("Overview"); look("Overview, dark");
   } catch (e) {

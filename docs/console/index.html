@@ -422,7 +422,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
       trusted[req.host] = true; lastPaid[pk] = req.atoms;
       return { kind: "paid", delivered: true, text: "PAID " + usd(req.atoms / 1e6) + " on " + NET + "\nupstream status 200\n\n" + (req.body || '{"ok":true}') };
     }
-    var changesD = null, sellerRules = {}, risesD = [];
+    var changesD = null, sellerRules = {}, risesD = [], laterD = [];
     function noteD(list) { api.changes(); list.forEach(function (c) { if (JSON.stringify(c.was) !== JSON.stringify(c.now)) changesD.unshift(Object.assign({ ts: now() }, c)); }); }
     function act(agentId, what) {
       if (what === "raise") {             // one address, asked twice: $0.01, then $0.02
@@ -690,9 +690,11 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
       // For the tour's still pictures only: two sellers with rules of their own, set after the history is seeded so the numbers stay the same.
       tourRules: function () { sellerRules = { "data.example": { budget_usd: null, daily_budget_usd: "0.50", blocked: false }, "reports.example": { budget_usd: null, daily_budget_usd: null, blocked: true } }; },
       changes: function () {
+        var due = laterD.splice(0);
         if (!changesD) changesD = [{ ts: now() - 4 * 86400 - 3600, what: "rule", key: "cap_usd", was: (Number(rules.cap_usd) * 2).toFixed(2), now: rules.cap_usd },
           { ts: now() - 9 * 86400 - 7200, what: "rule", key: "approve_above_usd", was: null, now: rules.approve_above_usd },
           { ts: now() - 12 * 86400, what: "agent", agent: agents[agents.length - 1].id, key: "created", was: null, now: agents[agents.length - 1].budget_usd }].filter(function (c) { return c.now != null; });
+        due.forEach(function (f) { f(); });
         return Promise.resolve({ changes: JSON.parse(JSON.stringify(changesD)) });
       },
       alertSamples: function () { return Promise.resolve({ samples: /*SAMPLES*/[{"when": "A payment waits for you", "text": "Approval needed: research wants to pay $0.04 to data.example. Open the console, Approvals. No answer in 120 s means no payment."}, {"when": "The firewall stopped a payment", "text": "Stopped: research to reports.example, $5.00. CAP: above the per-payment cap."}, {"when": "A seller charged more than last time", "text": "Price went up: data.example/weather charged $0.02, last time $0.01. research paid it. Every change is on the seller's page in the console."}, {"when": "A rule was changed in the console", "text": "Rules changed in the console: Most for a single payment: $0.05 to $0.50. If this was not you, someone else has your admin token."}, {"when": "A seller took the money and sent nothing", "text": "Paid but not delivered: shopper paid $0.01 to flaky.example and got nothing back."}, {"when": "An agent has used 80% of its budget", "text": "Budget warning: shopper has used 80% of its budget, $0.20 of $0.25 in the current window. At 100% its payments stop. Raise it in the console, Agents."}, {"when": "The firewall paused an agent", "text": "Paused: research was refused 5 times in a row, so the firewall paused it. Nothing is signed for it until you resume it in the console, Agents."}, {"when": "A watch crossed your line", "text": "Watch: research, \"river level at the bridge\": level is 4.2, above 4. Open the console, Agents, to read it."}, {"when": "A scheduled run ended", "text": "Scheduled run: research, \"heat pumps\": $0.05 paid, 3 bought, 1 stopped by the firewall. Open the console, Agents, to read it."}, {"when": "Every day", "text": "Last 24 hours: 9 requests. 5 payments, $0.05; 3 stopped; 1 served from cache, $0.01 saved; 1 paid and not delivered. Details: the console, Report."}, {"when": "On Monday", "text": "Last 7 days: 92 requests. 70 payments, $0.79; 15 stopped; 7 served from cache, $0.07 saved; 5 paid and not delivered. The week before: 66 requests, $0.55 paid. Details: the console, Report."}]/*END*/ }); },
@@ -728,7 +730,8 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
         var a = agents.filter(function (x) { return x.id === id; })[0], ok = function (v) { return dec.test(String(v)) && Number(v) > 0; };
         if (!a) return Promise.reject(new Error("unknown agent"));
         var wasA = JSON.parse(JSON.stringify(a));
-        setTimeout(function () { noteD(Object.keys(b).map(function (k) { return { what: "agent", agent: id, key: k, was: wasA[k] == null ? null : wasA[k], now: a[k] == null ? null : a[k] }; })); }, 0);
+        // Written down when the list is next read: by then the fields below have been set, and the reader sees the change at once.
+        laterD.push(function () { noteD(Object.keys(b).map(function (k) { return { what: "agent", agent: id, key: k, was: wasA[k] == null ? null : wasA[k], now: a[k] == null ? null : a[k] }; })); });
         if ("budget_usd" in b && !ok(b.budget_usd)) return Promise.reject(new Error("budget_usd: must be a decimal string greater than 0"));
         if ("daily_budget_usd" in b && b.daily_budget_usd !== null && !ok(b.daily_budget_usd)) return Promise.reject(new Error("daily_budget_usd: must be null or a decimal string greater than 0"));
         if ("budget_usd" in b) a.budget_usd = b.budget_usd;
@@ -1404,19 +1407,32 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
       h("tbody", {}, ags.map(function (id) { var g = R.byAgent[id]; return h("tr", {}, [h("td", { text: id }), h("td", { class: "num", text: String(g.asked) }), h("td", { class: "num", text: usd(g.paid) + " · " + g.paidN }), h("td", { class: "num", text: g.stoppedN ? g.stoppedN + " · " + usd(g.stopped) : "—" }), h("td", { class: "num", text: String(g.cachedN) })]); }))])]);
     // How close each agent came to its own limits in the period: the most it paid in any one budget window and in any 24 hours,
     // against the limits it has today. The windows slide: the busiest hour need not start on the hour.
-    var busiest = function (pays, span) { var best = 0, sum = 0, j = 0, list = pays.slice().sort(function (x, y) { return x[0] - y[0]; }); for (var q = 0; q < list.length; q++) { sum += list[q][1]; while (list[q][0] - list[j][0] >= span) { sum -= list[j][1]; j++; } if (sum > best) best = sum; } return best; };
+    // The limit an agent had at a moment in the past: today's value, walked back through the list of changes.
+    var limitAt = function (x, key, ts) { var v = x[key]; (S.changes || []).forEach(function (c) { if (c.what === "agent" && c.agent === x.id && c.key === key && c.ts > ts) v = c.was; }); return v == null ? null : Number(v); };
+    // The window that came closest to the limit in force when it ended (the largest, where there was no limit).
+    var busiest = function (x, key, pays, span) {
+      var best = { sum: 0, lim: limitAt(x, key, R.to), at: R.to, share: -1 }, sum = 0, j = 0, list = pays.slice().sort(function (p1, p2) { return p1[0] - p2[0]; });
+      for (var q = 0; q < list.length; q++) {
+        sum += list[q][1]; while (list[q][0] - list[j][0] >= span) { sum -= list[j][1]; j++; }
+        var lim = limitAt(x, key, list[q][0]), share = lim ? sum / lim : sum / 1e9;
+        if (share > best.share) best = { sum: sum, lim: lim, at: list[q][0], share: share };
+      }
+      return best;
+    };
     var win = S.state.rules.window_s, live = S.state.agents.filter(function (x) { return !x.revoked && R.byAgent[x.id]; });
-    var close = live.map(function (x) { var g = R.byAgent[x.id], hr = busiest(g.pays, win), dy = busiest(g.pays, 86400), hb = Number(x.budget_usd), db = x.daily_budget_usd == null ? null : Number(x.daily_budget_usd);
-      return { id: x.id, hr: hr, hb: hb, hp: hb > 0 ? hr / hb * 100 : 0, dy: dy, db: db, dp: db ? dy / db * 100 : null, limN: g.limN }; })
+    var close = live.map(function (x) { var g = R.byAgent[x.id], hr = busiest(x, "budget_usd", g.pays, win), dy = busiest(x, "daily_budget_usd", g.pays, 86400);
+      return { id: x.id, hr: hr.sum, hb: hr.lim, hp: hr.lim ? hr.sum / hr.lim * 100 : 0, hNow: Number(x.budget_usd), dy: dy.sum, db: dy.lim, dp: dy.lim ? dy.sum / dy.lim * 100 : null, dNow: x.daily_budget_usd == null ? null : Number(x.daily_budget_usd), limN: g.limN }; })
       .sort(function (x, y) { return Math.max(y.hp, y.dp || 0) - Math.max(x.hp, x.dp || 0) || y.limN - x.limN; });
+    // Says so when the limit of that moment is not today's.
+    var since = function (then, now) { return then === now || (then != null && now != null && Math.abs(then - now) < 1e-9) ? "" : " \u00b7 " + (now == null ? "no limit" : usd(now)) + " now"; };
     var bar = function (pc, text) { return [h("div", { class: "meter" + (pc >= 100 ? " hot" : ""), style: "margin:0 0 4px;max-width:160px" }, [h("i", { style: "width:" + Math.min(100, pc) + "%" })]), h("small", { class: "why", text: text })]; };
     var limits = close.length ? h("div", { class: "card", id: "repLim" }, [h("h2", {}, ["How close each agent came to its limits", h("span", { text: "nearest first" })]),
       h("table", {}, [th(["Agent", "Busiest " + (win === 3600 ? "hour" : "budget window"), "Busiest 24 hours", "Stopped by its own limits"]),
         h("tbody", {}, close.map(function (x) { return h("tr", {}, [h("td", {}, [lnk("agent", x.id)]),
-          h("td", {}, bar(x.hp, usd(x.hr) + " of " + usd(x.hb) + " \u00b7 " + Math.round(x.hp) + "%")),
-          h("td", {}, x.db ? bar(x.dp, usd(x.dy) + " of " + usd(x.db) + " \u00b7 " + Math.round(x.dp) + "%") : [h("div", { class: "num", text: usd(x.dy) }), h("small", { class: "why", text: "no daily limit" })]),
+          h("td", {}, x.hb ? bar(x.hp, usd(x.hr) + " of " + usd(x.hb) + " \u00b7 " + Math.round(x.hp) + "%" + since(x.hb, x.hNow)) : [h("div", { class: "num", text: usd(x.hr) })]),
+          h("td", {}, x.db ? bar(x.dp, usd(x.dy) + " of " + usd(x.db) + " \u00b7 " + Math.round(x.dp) + "%" + since(x.db, x.dNow)) : [h("div", { class: "num", text: usd(x.dy) }), h("small", { class: "why", text: "no daily limit then" + since(null, x.dNow) })]),
           h("td", { class: "num", text: x.limN ? plural(x.limN, "time", "times") : "\u2014" })]); }))]),
-      h("div", { class: "body" }, [h("small", { class: "why", text: "The most each agent paid in any one " + (win === 3600 ? "hour" : "budget window") + " and in any 24 hours of the period, against the limits it has today. An agent near 100% that was never stopped is using what you gave it; one stopped many times needs more room, or is stuck." })])]) : null;
+      h("div", { class: "body" }, [h("small", { class: "why", text: "The most each agent paid in any one " + (win === 3600 ? "hour" : "budget window") + " and in any 24 hours of the period, against the limit it had at that moment (taken from the list of what was changed, which keeps the last 500 changes); a limit that is different today says so. An agent near 100% that was never stopped is using what you gave it; one stopped many times needs more room, or is stuck." })])]) : null;
     var hosts = Object.keys(R.bySeller).sort(function (x, y) { return R.bySeller[y].paid - R.bySeller[x].paid || R.bySeller[y].asked - R.bySeller[x].asked; }), more = Math.max(0, hosts.length - 15);
     var sellers = h("div", { class: "card" }, [h("h2", {}, ["By seller", more ? h("span", { text: "top 15 of " + hosts.length }) : null]), h("table", {}, [th(["Seller", "Requests", "Paid", "Not delivered", "Stopped", "From cache"]),
       h("tbody", {}, hosts.slice(0, 15).map(function (hn) { var g = R.bySeller[hn]; return h("tr", {}, [h("td", { text: hn }), h("td", { class: "num", text: String(g.asked) }), h("td", { class: "num", text: usd(g.paid) + " · " + g.paidN }), h("td", { class: "num", text: g.undN ? String(g.undN) : "—" }), h("td", { class: "num", text: g.stoppedN ? String(g.stoppedN) : "—" }), h("td", { class: "num", text: String(g.cachedN) })]); }))])]);

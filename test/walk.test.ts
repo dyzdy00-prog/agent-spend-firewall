@@ -37,9 +37,14 @@ function browserOr(t: TestContext): string | null {
   return null;
 }
 
-interface Walk { sums?: Record<string, number>; width?: number; demo: boolean; screens: string[]; findings: string[]; errors: string[]; threw?: string; agents?: number; sellers?: number; changes?: number; refusedValue?: string }
+interface Walk { limitsThen?: string; sums?: Record<string, number>; width?: number; demo: boolean; screens: string[]; findings: string[]; errors: string[]; threw?: string; agents?: number; sellers?: number; changes?: number; refusedValue?: string }
 
 /** The same money must read the same on every page that shows it. Compared in cents; counts as they are. */
+/** A limit raised after the payments were made is shown as today's, next to the limit the payments were measured against. */
+function limitsOfThen(out: Walk): void {
+  assert.match(out.limitsThen ?? "", /of \$[0-9.]+ \u00b7 [0-9]+% \u00b7 \$0\.90 now/i, `the report measured an agent against today's limit: ${out.limitsThen}`);
+}
+
 function sameSums(out: Walk): void {
   const s = out.sums;
   assert.ok(s, "the walk did not read the sums");
@@ -130,6 +135,7 @@ it("the demo console, walked end to end, shows the owner no programming slip", a
     assert.ok((out.changes ?? 0) >= 5, "the owner's actions did not reach the list of changes");
     assert.equal(out.refusedValue, "Most for a single payment must be a positive amount"); // the field as the page names it, not its config name
     sameSums(out);
+    limitsOfThen(out);
   } finally { server.close(); }
 });
 
@@ -215,6 +221,7 @@ it("the real console of a practice firewall, walked the same way, shows the owne
     assert.ok(out.refusedValue && !/_usd|\bnull\b/.test(out.refusedValue), `a refused value was told in the firewall's inside words: ${out.refusedValue}`);
     t.diagnostic(`real console sums: ${JSON.stringify(out.sums)}`);
     sameSums(out);
+    limitsOfThen(out);
   } finally {
     fw.kill("SIGINT");
     for (let i = 0; i < 200 && !gone; i++) await sleep(50);
