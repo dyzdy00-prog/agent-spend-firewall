@@ -444,7 +444,7 @@ describe("M8 console", () => {
       const res = await fetch(`${r.base}/app`);
       if (fs.existsSync(file)) {
         assert.equal(res.status, 200);
-        assert.equal(res.headers.get("content-security-policy"), "default-src 'self' 'unsafe-inline'; frame-ancestors 'none'");
+        assert.equal(res.headers.get("content-security-policy"), "default-src 'none'; connect-src 'self'; img-src 'self' data: blob:; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
         assert.match(res.headers.get("content-type") ?? "", /^text\/html/);
         assert.equal(await res.text(), fs.readFileSync(file, "utf8"));
       } else {

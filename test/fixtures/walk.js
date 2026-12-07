@@ -6,6 +6,7 @@
   var out = { screens: [], findings: [], errors: [] };
   var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
   window.addEventListener("error", function (e) { out.errors.push(String(e.message).slice(0, 200)); });
+  // The page keeps to itself: anything its own rules had to stop is told, and so is anything fetched from somewhere else.
   var MADE = "the walk made this one fail";
   window.addEventListener("unhandledrejection", function (e) { var m = String((e.reason && e.reason.message) || e.reason); if (m !== MADE) out.errors.push("rejection: " + m.slice(0, 200)); });
   // Waits for something to be there. The limit is a guard against hanging, not a statement about speed.
@@ -213,5 +214,10 @@
     // What was on the screen when it stopped, for whoever reads the failure.
     out.threw = String(e && e.message || e) + " | buttons: " + buttons(document.querySelector("main")).map(function (x) { return x.innerText.trim().slice(0, 24); }).slice(0, 30).join(", ") + " | " + ((document.querySelector("main .err") || {}).innerText || "");
   }
+  out.rules = (document.querySelector("meta[http-equiv=Content-Security-Policy]") || { content: "" }).content;
+  out.asked = performance.getEntriesByType("resource").length;
+  // window.__stopped is kept by test/walk.test.ts from before the page's first line ran.
+  (window.__stopped || []).slice(0, 10).forEach(function (x) { out.findings.push("the page's own rules stopped it: " + x); });
+  performance.getEntriesByType("resource").forEach(function (e) { if (e.name.indexOf(location.origin + "/") !== 0 && !/^(data|blob):/.test(e.name)) out.findings.push("the console asked somewhere else for " + e.name.slice(0, 100)); });
   return JSON.stringify(out);
 })()

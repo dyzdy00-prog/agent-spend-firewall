@@ -2236,7 +2236,7 @@ export async function startFirewall(cfg: FirewallConfig, opts: FirewallOptions =
           try { html = fs.readFileSync(consoleFile); } catch { return send(res, 404, { error: "console not found" }); }
           res.writeHead(200, {
             "content-type": "text/html; charset=utf-8", "content-length": html.length, "cache-control": "no-store",
-            "content-security-policy": "default-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
+            "content-security-policy": "default-src 'none'; connect-src 'self'; img-src 'self' data: blob:; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
           });
           return void res.end(html);
         }

@@ -38,7 +38,7 @@ function browserOr(t: TestContext): string | null {
 }
 
 interface Period { name: string; sellerRows: number; bySellerRequests: number; paid: number; stopped: number; byAgent: number; bySeller: number; why: number; requests: number }
-interface Walk { calm?: boolean; motionsSeen?: number; oops?: string; oopsGone?: boolean; tabStops?: number; skip?: string; skipped?: boolean; targets?: number; smallestTarget?: number; textsFitted?: number; focused?: number; faintestRing?: number; rowByKey?: boolean; busier?: { text: string; to: string } | null; agSearch?: { said: string; rows: number; expected: number; total: number }; agNone?: string; agByName?: string[]; lanes?: string[]; csv?: string; sumReadings?: number; theme?: string; textsMeasured?: number; leastContrast?: number; periods?: Period[]; limitsThen?: string; sellerLimitsThen?: string; sums?: Record<string, number>; width?: number; demo: boolean; screens: string[]; findings: string[]; errors: string[]; threw?: string; agents?: number; sellers?: number; changes?: number; refusedValue?: string }
+interface Walk { rules?: string; asked?: number; calm?: boolean; motionsSeen?: number; oops?: string; oopsGone?: boolean; tabStops?: number; skip?: string; skipped?: boolean; targets?: number; smallestTarget?: number; textsFitted?: number; focused?: number; faintestRing?: number; rowByKey?: boolean; busier?: { text: string; to: string } | null; agSearch?: { said: string; rows: number; expected: number; total: number }; agNone?: string; agByName?: string[]; lanes?: string[]; csv?: string; sumReadings?: number; theme?: string; textsMeasured?: number; leastContrast?: number; periods?: Period[]; limitsThen?: string; sellerLimitsThen?: string; sums?: Record<string, number>; width?: number; demo: boolean; screens: string[]; findings: string[]; errors: string[]; threw?: string; agents?: number; sellers?: number; changes?: number; refusedValue?: string }
 
 /** The same money must read the same on every page that shows it. Compared in cents; counts as they are. */
 /** The report at 24 hours, 7 days and 30 days: each adds up by itself, and a longer one never holds less than a shorter one. */
@@ -125,6 +125,9 @@ function fingerSized(out: { targets?: number; smallestTarget?: number }, least: 
 }
 
 function sameSums(out: Walk): void {
+  // The console keeps to itself: its own rules name nobody but the firewall that served it (what they stopped, and anything
+  // fetched from elsewhere, is among the findings).
+  assert.match(out.rules ?? "", /default-src 'none'; connect-src 'self';/, "the console does not say whom it may talk to");
   const s = out.sums;
   assert.ok(s, "the walk did not read the sums");
   const cents = (k: string) => Math.round((s[k] ?? NaN) * 100);
@@ -211,6 +214,8 @@ async function walk(browser: string, url: string, phone: boolean | number = fals
     if (sheet) { await cdp("Emulation.setDeviceMetricsOverride", { width: SHEET.width, height: SHEET.height, deviceScaleFactor: 1, mobile: false }); await cdp("Emulation.setEmulatedMedia", { media: "print" }); }
     // Someone who asked their computer for less motion.
     if (calm) await cdp("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+    // From before the page's first line: whatever the page's own rules (its Content-Security-Policy) stop is kept for the walk to tell.
+    await cdp("Page.addScriptToEvaluateOnNewDocument", { source: "window.__stopped = []; document.addEventListener('securitypolicyviolation', function (e) { window.__stopped.push(String(e.blockedURI).slice(0, 80) + ' (' + e.violatedDirective + ')'); });" });
     const onLoad = new Promise<void>((r) => { loaded = r; });
     await cdp("Page.navigate", { url });
     await guard("the page's load", onLoad);
