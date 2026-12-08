@@ -88,6 +88,19 @@
     }
     // 5. the recording of the live run
     var play = document.getElementById("recPlay"); if (play) { play.scrollIntoView({ block: "center" }); play.click(); out.pressed++; await sleep(1500); }
+    // 5b. "Check these transactions on chain now", when the test stands in for the testnet node: once with receipts that
+    // match the recording, and once more with one receipt that names another seller and one question left unanswered.
+    var cb = document.getElementById("chainBtn");
+    if (window.__OUTSIDE && cb) {
+      var lines = function () { return [].slice.call(document.querySelectorAll("#chain .cr .st")).map(function (x) { return x.textContent.trim(); }); };
+      out.chainBefore = lines();
+      for (var round = 0; round < 2; round++) {
+        cb.scrollIntoView({ block: "center" }); cb.click(); out.pressed++;
+        await need("the answer from the chain, round " + (round + 1), function () { return !cb.disabled && /confirmed on chain|Check again/.test(cb.textContent); });
+        out["chain" + (round + 1)] = { button: cb.textContent.trim(), lines: lines() };
+        slips("after the chain was asked, round " + (round + 1)); wide("after the chain was asked, round " + (round + 1));
+      }
+    }
     // 6. every part of the page, top to bottom
     var parts = [].slice.call(document.querySelectorAll("section[id]"));
     out.parts = parts.length;

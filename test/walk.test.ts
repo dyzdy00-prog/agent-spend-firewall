@@ -149,7 +149,7 @@ const SHEET = { width: 688, height: 1017 };
 // ASF_WALK_GUARD_MS shortens it for whoever wants to see what a walk that stood still says.
 const GUARD_MS = Number(process.env.ASF_WALK_GUARD_MS) || 600_000;
 
-async function walk(browser: string, url: string, phone: boolean | number = false, fixture = "walk.js", sheet = false, calm = false, noScript = false, node: Record<string, () => Promise<string>> = {}): Promise<Walk> {
+async function walk(browser: string, url: string, phone: boolean | number = false, fixture = "walk.js", sheet = false, calm = false, noScript = false, node: Record<string, () => Promise<string>> = {}, outside: ((asked: any) => unknown) | null = null): Promise<Walk> {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "asf-walk-"));
   // The three --disable-…background… switches: a headless page counts as a window nobody is looking at, and the browser
   // may slow or stop the timers of such a page. A walk waits on timers; one in sixty or so stood still for good.
@@ -188,6 +188,16 @@ async function walk(browser: string, url: string, phone: boolean | number = fals
         void (job ? job() : Promise.reject(new Error("the test has no such job"))).then((v) => v, (e: Error) => `failed: ${e.message}`)
           .then((v) => ws.send(JSON.stringify({ id: ++n, method: "Runtime.evaluate", params: { expression: `window.__nodeDone(${JSON.stringify(v)})` } })));
       }
+      // A question the page sent to the one outside address it names, which got past the page's own rules: it never leaves this
+      // machine. The test answers in the node's place (null: the node does not answer at all).
+      if (msg.method === "Fetch.requestPaused" && outside) {
+        const q = msg.params.request, cors = [{ name: "access-control-allow-origin", value: "*" }, { name: "access-control-allow-headers", value: "content-type" }];
+        let reply: unknown = null;
+        if (q.method === "POST") { try { reply = outside(JSON.parse(q.postData ?? "null")); } catch { reply = null; } }
+        if (q.method === "OPTIONS") ws.send(JSON.stringify({ id: ++n, method: "Fetch.fulfillRequest", params: { requestId: msg.params.requestId, responseCode: 204, responseHeaders: cors } }));
+        else if (reply === null) ws.send(JSON.stringify({ id: ++n, method: "Fetch.failRequest", params: { requestId: msg.params.requestId, errorReason: "ConnectionRefused" } }));
+        else ws.send(JSON.stringify({ id: ++n, method: "Fetch.fulfillRequest", params: { requestId: msg.params.requestId, responseCode: 200, responseHeaders: [...cors, { name: "content-type", value: "application/json" }], body: Buffer.from(JSON.stringify(reply)).toString("base64") } }));
+      }
       if (msg.id && waiting.has(msg.id)) { waiting.get(msg.id)!(msg); waiting.delete(msg.id); }
     };
     // A browser that went away, or a page that never answers, fails the walk by name instead of leaving the run hanging.
@@ -214,6 +224,7 @@ async function walk(browser: string, url: string, phone: boolean | number = fals
       return `it was waiting for: ${at}; its timers ${timers === "run" ? "still run" : "have stopped"}`;
     };
     await cdp("Page.enable");
+    if (outside) await cdp("Fetch.enable", { patterns: [{ urlPattern: "https://sepolia.base.org/*" }] });
     if (Object.keys(node).length > 0) { await cdp("Runtime.enable"); await cdp("Runtime.addBinding", { name: "__node" }); }
     // A phone: 375 wide, touch, the narrow layout. The walk then also measures every screen against that width.
     if (phone) await cdp("Emulation.setDeviceMetricsOverride", { width: phone === true ? 375 : phone, height: 812, deviceScaleFactor: 2, mobile: true });
@@ -236,7 +247,7 @@ async function walk(browser: string, url: string, phone: boolean | number = fals
     // contrast.js first: the measure of text against its background, which both walks use.
     // names.js too: whether every control has a name a screen reader can say.
     const script = ["contrast.js", "names.js", "focus.js", fixture].map((f) => fs.readFileSync(path.join(ROOT, "test", "fixtures", f), "utf8")).join("\n");
-    const answer = await cdp("Runtime.evaluate", { expression: (phone ? `window.__PHONE = ${phone};\n` : "") + script, awaitPromise: true, returnByValue: true })
+    const answer = await cdp("Runtime.evaluate", { expression: (phone ? `window.__PHONE = ${phone};\n` : "") + (outside ? "window.__OUTSIDE = true;\n" : "") + script, awaitPromise: true, returnByValue: true })
       .catch(async (e: Error) => { throw / did not answer in /.test(e.message) ? new Error(`the walk stood still (${await where()}): ${url}`) : e; });
     // The sheet for real: the PDF the browser makes of the page as the walk left it, on A4 with the page's own margins.
     let pdf: { pages: number; bytes: number } | undefined;
@@ -469,7 +480,30 @@ for (const phone of [false, true, 320] as const) {
     const server = serveDocs();
     await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
     try {
-      const out = (await walk(browser, `http://127.0.0.1:${(server.address() as AddressInfo).port}/index.html`, phone, "landing.js", false, phone === 320)) as unknown as Landing;
+      // The test stands in for the testnet node behind "Check these transactions on chain now": the page's question has to get
+      // past the page's own rules to reach it, and nothing leaves this machine. The first time the button is pressed every
+      // receipt matches the recording; the second time one names another seller and one question gets no answer.
+      const rec: { payer: string; payee: string; lines: Array<{ tx?: string | null; usd6: string }> } = (() => { const w: any = {}; new Function("window", fs.readFileSync(path.join(ROOT, "docs", "run", "data.js"), "utf8"))(w); return w.ASFRun; })();
+      const paid = rec.lines.filter((l) => l.tx);
+      const topic = (a: string) => "0x" + "0".repeat(24) + a.slice(2).toLowerCase();
+      const receipt = (payee: string, usd6: string) => ({ status: "0x1", blockNumber: "0x1e8480", logs: [{ topics: ["0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef", topic(rec.payer), topic(payee)], data: "0x" + BigInt(usd6).toString(16).padStart(64, "0") }] });
+      const questions: string[] = [];
+      const node = (q: any): unknown => {
+        const round = Math.floor(questions.length / paid.length), i = paid.findIndex((l) => l.tx === q?.params?.[0]);
+        questions.push(String(q?.method));
+        if (q?.method !== "eth_getTransactionReceipt" || i < 0) return { jsonrpc: "2.0", id: q?.id ?? null, error: { code: -32601, message: "not a question this page asks" } };
+        if (round > 0 && i === 1) return null;
+        return { jsonrpc: "2.0", id: q.id, result: receipt(round > 0 && i === 0 ? "0x000000000000000000000000000000000000dEaD" : rec.payee, paid[i]!.usd6) };
+      };
+      const out = (await walk(browser, `http://127.0.0.1:${(server.address() as AddressInfo).port}/index.html`, phone, "landing.js", false, phone === 320, false, {}, node)) as unknown as Landing & { chainBefore?: string[]; chain1?: { button: string; lines: string[] }; chain2?: { button: string; lines: string[] } };
+      assert.ok(paid.length >= 3, "the recording has fewer than three settled payments");
+      assert.deepEqual(out.chainBefore, paid.map(() => "not checked yet"), "the transactions before anyone asked");
+      assert.deepEqual(questions, [...paid, ...paid].map(() => "eth_getTransactionReceipt"), "what the page asked the testnet node");
+      assert.equal(out.chain1?.button, `✓ ${paid.length} of ${paid.length} confirmed on chain just now · check again`, "the button after receipts that match");
+      assert.deepEqual(out.chain1?.lines, paid.map((l) => `✓ block 2,000,000 · ${(Number(l.usd6) / 1e6).toFixed(2)} USDC from the firewall's wallet to the seller`), "what each matching receipt is told as");
+      assert.equal(out.chain2?.button, "Check again", "the button after a receipt that does not match");
+      assert.deepEqual(out.chain2?.lines.slice(0, 2), ["receipt does not match — open the link", "public RPC did not answer — open the link instead"], "a receipt naming another seller, and a question left unanswered");
+      assert.ok(out.chain2!.lines.slice(2).every((l) => l.startsWith("✓ block ")), "the other receipts the second time");
       if (phone === 320) assert.equal(out.calm, true, "the browser did not ask for less motion");
       t.diagnostic(`landing page${phone ? ` at ${phone === true ? 375 : phone} wide` : ""}: ${out.links} links, ${out.pictures} pictures, ${out.pressed} buttons pressed, ${out.parts} parts, ${out.textsMeasured} texts measured, the faintest ${out.leastContrast} to 1`);
       assert.equal(out.threw, undefined, `the walk stopped: ${out.threw}`);
