@@ -72,6 +72,25 @@ export function ensureSetup(dir: string, keyDir: string, template: Record<string
   return out;
 }
 
+/**
+ * A new admin token for an existing setup: admin.token is replaced (0600) and the config's adminTokenSha256 with it,
+ * each through a temporary file and a rename. Every other setting stays as it is. The token accepted until now opens nothing
+ * once the firewall is started with this config. Throws if either file cannot be written; the token is not returned.
+ */
+export function replaceAdminToken(s: SetupResult): void {
+  const raw = JSON.parse(fs.readFileSync(s.configPath, "utf8")) as Record<string, unknown>;
+  const token = randomBytes(32).toString("hex");
+  const put = (file: string, text: string) => {
+    const tmp = `${file}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, text, { mode: 0o600 });
+    fs.chmodSync(tmp, 0o600);
+    fs.renameSync(tmp, file);
+  };
+  raw.adminTokenSha256 = sha(token);
+  put(s.adminTokenPath, token + "\n");
+  put(s.configPath, JSON.stringify(raw, null, 2) + "\n");
+}
+
 /** The admin token for the sign-in link, or null when there is no readable private token file. Never throws. */
 export function readAdminToken(file: string): string | null {
   try {

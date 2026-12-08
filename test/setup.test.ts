@@ -7,7 +7,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { parseConfig } from "../src/firewall.ts";
-import { ensureSetup, FIRST_AGENT, readAdminToken } from "../src/setup.ts";
+import { ensureSetup, FIRST_AGENT, readAdminToken, replaceAdminToken } from "../src/setup.ts";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const template = JSON.parse(fs.readFileSync(path.join(ROOT, "bench", "config.example.json"), "utf8")) as Record<string, any>;
@@ -86,5 +86,28 @@ describe("readAdminToken", () => {
     assert.equal(readAdminToken(path.join(dir, "loose")), null);
     fs.writeFileSync(path.join(dir, "odd"), "not hex at all, with spaces", { mode: 0o600 });
     assert.equal(readAdminToken(path.join(dir, "odd")), null);
+  });
+});
+
+describe("replaceAdminToken", () => {
+  it("writes a new token and its hash, keeps both files private, and changes nothing else in the config", () => {
+    const dir = path.join(tmpRoot, "new-token");
+    const s = ensureSetup(dir, path.join(dir, "keys"), template);
+    const before = JSON.parse(fs.readFileSync(s.configPath, "utf8"));
+    const old = fs.readFileSync(s.adminTokenPath, "utf8").trim();
+    before.policy.budget_usd = "0.75"; // something the owner changed since setup
+    fs.writeFileSync(s.configPath, JSON.stringify(before, null, 2) + "\n", { mode: 0o600 });
+    replaceAdminToken(s);
+    const now = readAdminToken(s.adminTokenPath);
+    const after = JSON.parse(fs.readFileSync(s.configPath, "utf8"));
+    assert.ok(now !== null && now !== old, "the token file still holds the old token");
+    assert.match(now, /^[0-9a-f]{64}$/);
+    assert.equal(after.adminTokenSha256, sha(now));
+    assert.notEqual(after.adminTokenSha256, sha(old), "the old token would still be accepted");
+    for (const f of [s.configPath, s.adminTokenPath]) assert.equal(mode(f), 0o600, f);
+    assert.deepEqual({ ...after, adminTokenSha256: "" }, { ...before, adminTokenSha256: "" }, "another setting changed with the token");
+    assert.deepEqual(fs.readdirSync(dir).filter((f) => f.endsWith(".tmp")), [], "a temporary file was left behind");
+    assert.equal(fs.readFileSync(s.agentTokenPath, "utf8").trim().length, 64, "the agent's token was touched");
+    parseConfig(after);
   });
 });

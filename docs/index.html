@@ -948,19 +948,19 @@ PAID $0.01</pre>
   <div class="tool">
     <div class="tl"><div class="n">1</div><h3>The rules, one case at a time</h3><code>npm test</code>
       <p>Every rule that can refuse a payment has its cases written out: the amount exactly at the limit and one step past it, the hour that slides, the seller that swaps its wallet, the payment sent twice. The readers that decode what would be signed are tested on real and on malformed bytes.</p>
-      <p class="fig"><b>698</b> tests, about half a minute. A change that fails one is not merged.</p></div>
+      <p class="fig"><b>699</b> tests, about half a minute. A change that fails one is not merged.</p></div>
     <pre class="tr">tests by what they cover
 the rule engine                      278
 reading the bytes to be signed       155
 the firewall and its owner's API     107
 the guard on internal addresses       32
-the state it keeps, keys, set-up      40
+the state it keeps, keys, set-up      41
 alerts and the public catalogs        27
 the three ready-made agents           27
 the tools an agent is given (MCP)     13
 the practice payments                  7
 the browser walks                     12
-                                     698</pre>
+                                     699</pre>
   </div>
   <div class="tool">
     <div class="tl"><div class="n">2</div><h3>The console, walked by a browser</h3><code>test/walk.test.ts</code>

@@ -3,6 +3,7 @@
 //   npm start -- --practice   also a local practice seller and one run of the demo agent, so the console has real decisions in it
 //   npm start -- --practice --onchain   practice purchases settle on the testnet through the public facilitator (needs test USDC)
 //   npm start -- --no-open    do not open a browser
+//   npm start -- --new-token  replace the admin token first: the old one opens nothing any more
 // Testnets only. Prints no key and no token.
 import { readNotes } from "../agents/reader.ts";
 import { buy, catalogOffers, emptyBrief, research, type Brief } from "../agents/researcher.ts";
@@ -16,11 +17,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expandHome, loadConfig, maxUsd6Of, startFirewall, type FirewallOptions, type RunningFirewall } from "./firewall.ts";
 import { defaultKeyDir, loadOrCreateKeys } from "./keys.ts";
-import { defaultBaseDir, ensureSetup, readAdminToken } from "./setup.ts";
+import { defaultBaseDir, ensureSetup, readAdminToken, replaceAdminToken } from "./setup.ts";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PRACTICE = process.argv.includes("--practice");
 const NO_OPEN = process.argv.includes("--no-open");
+const NEW_TOKEN = process.argv.includes("--new-token");
 const ONCHAIN = process.argv.includes("--onchain");
 // Practice processes: the facilitator on the base port, seven seller hosts after it (the last three are used by the ready-made agents only).
 const PRACTICE_BASE = Number(process.env.ASF_PRACTICE_PORT ?? 4020);
@@ -64,6 +66,11 @@ try {
   const dir = defaultBaseDir();
   const template = JSON.parse(fs.readFileSync(path.join(ROOT, "bench", "config.example.json"), "utf8")) as Record<string, any>;
   const s = ensureSetup(dir, defaultKeyDir(), template);
+  // The owner asked for a new admin token (the old one was seen by someone, or was signed in with on a machine not theirs).
+  if (NEW_TOKEN && !s.created) {
+    replaceAdminToken(s);
+    console.log(`A new admin token was written to ${s.adminTokenPath}. The old one is no longer accepted: a console still open with it puts itself away and asks for the new one.`);
+  }
   const cfg = loadConfig(s.configPath);
   // Another port for this run only (ASF_PORT=8500 npm start). The config file is not changed.
   if (process.env.ASF_PORT !== undefined) {

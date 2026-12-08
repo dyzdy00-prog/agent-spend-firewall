@@ -2712,7 +2712,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     if (halted) { $("mode").textContent = "paused \u00b7 nothing is signed"; $("mode").className = "pill stop"; }
     stop.hidden = TOUR || halted; stop.onclick = function () { setPaused(true); };
     // Leaving: on a computer that is not only the owner's, the token should not stay behind in the browser. (The demo has none.)
-    $("outBtn").hidden = DEMO; $("outBtn").onclick = function () { shutOut("You signed out: this browser no longer holds the admin token, and what was on the screen has been put away. The firewall itself goes on as before. To come back, paste the token again: the one line in the file admin.token in the firewall\u2019s settings folder."); };
+    $("outBtn").hidden = DEMO; $("outBtn").onclick = function () { shutOut("You signed out: this browser no longer holds the admin token, and what was on the screen has been put away. The firewall itself goes on as before, and still accepts that token from anyone who has it: if someone else may have seen it, stop the firewall and start it with npm start -- --new-token, and the old one opens nothing. To come back, paste the token again: the one line in the file admin.token in the firewall\u2019s settings folder."); };
     var halt = halted ? h("div", { class: "halt", id: "halt", role: "status" }, [h("b", { text: "All payments are paused." }),
       h("span", { text: "Nothing is signed for any agent until you resume. Free pages and answers already in the cache still work; scheduled runs are skipped." + (S.pauseMsg ? " " + S.pauseMsg : "") }),
       h("button", { class: "btn solid", id: "resumeBtn", text: "Resume payments", onclick: function () { setPaused(false); } })]) : null;
