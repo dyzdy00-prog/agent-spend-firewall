@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- What this page may do: run its own script files (none written into the page), show its own pictures and its own demo in a frame,
+     and ask one public testnet node about the recorded transactions when the visitor presses the button for it. Nothing else. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://sepolia.base.org; frame-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Agent Spend Firewall — give your AI agent a budget, not your wallet</title>
 <meta name="description" content="A spending limit for AI agents that pay for APIs. The key and the rules stay outside the agent. An MCP server for x402 payments. Try to break it in the browser.">

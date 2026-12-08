@@ -98,6 +98,11 @@
     [].slice.call(document.querySelectorAll(".rv")).forEach(function (el) { el.classList.add("in"); });
     await sleep(2400);
     window.__faint("once everything is shown", out);
+    // The page keeps to itself: what its own rules had to stop (kept by test/walk.test.ts from before its first line), and
+    // anything it fetched from an address that is neither its own nor the one testnet node it names.
+    out.rules = (document.querySelector("meta[http-equiv=Content-Security-Policy]") || { content: "" }).content;
+    (window.__stopped || []).slice(0, 10).forEach(function (x) { out.findings.push("the page's own rules stopped it: " + x); });
+    performance.getEntriesByType("resource").forEach(function (e) { if (e.name.indexOf(location.origin + "/") !== 0 && e.name.indexOf("https://sepolia.base.org") !== 0 && !/^(data|blob):/.test(e.name)) out.findings.push("the page asked somewhere else for " + e.name.slice(0, 100)); });
     window.__named("once everything is shown", out);
     window.__cut("once everything is shown", out);
     window.__focused("once everything is shown", out);
