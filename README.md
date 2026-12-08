@@ -223,6 +223,8 @@ When an action fails: a button whose request did not go through (the firewall is
 
 When the firewall stops answering while the console is open, the page says so after the second missed answer: "The firewall is not answering. Last heard from at …", that what it shows is as it was then, that nothing pressed will reach it, and that if the firewall itself has stopped no agent can pay through it. Before, the page went on showing its last numbers as if they were live. The bar goes away by itself when an answer comes.
 
+Sign out (real console only) puts the screen away and removes the admin token from the browser's session storage; the firewall itself goes on as before, and the token pasted again opens the console. For a computer that is not only the owner's.
+
 A firewall that takes a question in and never answers is treated the same way: the console gives up on a question after eight seconds, asks one at a time instead of piling them up, and shows the same bar after the second one given up.
 
 When the firewall stops accepting the token the console was opened with (it was started again with a new one, or the token was changed), the console puts what was on the screen away, forgets the old token and asks for the new one, saying why. Before, it went on showing the last numbers.
@@ -323,6 +325,7 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 - the real console's walk makes the firewall go quiet (every request fails) and waits for the page to say its numbers are old and from when, checks that a failed request of the page's own adds no second bar meanwhile, then lets the firewall answer again and waits for the bar to be put away
 - the real console's walk ends with the firewall refusing the page's token: the menu and the numbers are gone, the token is no longer kept in the browser, and the owner is told why and where the new one is
 - the same walk then makes the firewall take every question in and never answer, and waits for the same bar, and for it to go once answers come in time again
+- the real console's walk signs out: the menu is gone, the browser no longer holds the token, no refresh brings the console back by itself, and the token pasted again opens it
 - a walk that stands still says where: the last thing the page was waiting for, whether the page still answers, whether it counts as hidden and whether its timers still run (`ASF_WALK_GUARD_MS` shortens the ten-minute guard to see it)
 - nobody is sent a tour picture far bigger than their screen can show: each has a half-size copy (`docs/shots/small/`, made by the same `node scripts/shots.mjs`), and the walk fails when the picture a screen was sent is over 2.2 times as wide as the dots it fills; a phone and an ordinary desktop screen now fetch 888 KB for the whole tour instead of 2 MB
 - what the landing page costs before a visitor scrolls: everything fetched by then is added up (145 KB in 9 files) and may not pass 300 KB; the tour's pictures, 2 MB together, are fetched when the tour comes near the screen or is pressed, every picture below the first screen is marked to load late, and every picture states its size so the page does not jump

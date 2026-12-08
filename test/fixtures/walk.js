@@ -230,6 +230,18 @@
     (await need("the theme button", function () { return document.getElementById("themeBtn"); })).click();
     out.theme = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
     await nav("Overview"); look("Overview, the other theme");
+    // Signing out (the real console only): the screen is put away and the browser no longer holds the token; pasted again, it opens.
+    if (!out.demo) {
+      var held = sessionStorage.getItem("asf-admin");
+      (await need("the Sign out button", function () { var b = document.getElementById("outBtn"); return b && !b.hidden ? b : null; })).click();
+      var again = await need("the token box after signing out", function () { return document.getElementById("loginTok"); });
+      out.signedOut = { said: document.querySelector(".login .sub").innerText.replace(/\s+/g, " ").trim().slice(0, 60), nav: !!document.querySelector("nav"), token: sessionStorage.getItem("asf-admin") === null ? "forgotten" : "kept", button: !document.getElementById("outBtn").hidden };
+      look("signed out");
+      await sleep(2000); out.signedOut.stayed = !!document.getElementById("loginTok");      // no refresh brings the console back by itself
+      again = document.getElementById("loginTok"); again.value = held; document.getElementById("loginGo").click();
+      await need("the console again, after the token was pasted", function () { return document.querySelector("nav"); });
+      out.signedIn = true;
+    }
     // Last, because nothing comes after it: the firewall stops accepting the page's token (the real console only).
     // The numbers are put away, the token is forgotten, and the owner is asked for the new one and told why.
     if (!out.demo) {
