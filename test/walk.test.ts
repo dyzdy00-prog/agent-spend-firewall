@@ -550,6 +550,12 @@ it("the real console of a practice firewall, walked the same way, shows the owne
     assert.deepEqual(out.signedOut, { said: "You signed out: this browser no longer holds the admin token", nav: false, token: "forgotten", button: false, stayed: true }, "what signing out leaves");
     assert.equal(out.signedIn, true, "the token pasted after signing out did not open the console");
     assert.equal(out.lostAlone, true, "a request of the page's own that failed meanwhile put up a second bar");
+    // The firewall's older, read-only page under the rules the server now sends with it: nothing it does is stopped by them.
+    const dash = (await walk(browser, `http://127.0.0.1:${port}/`, false, "dashboard.js")) as unknown as { stopped: string[]; words: number; rows: number; asked: string[]; errors: string[]; findings: string[] };
+    t.diagnostic(`dashboard: ${JSON.stringify(dash)}`);
+    assert.deepEqual(dash.stopped, [], "the dashboard's own rules stopped something it does");
+    assert.deepEqual(dash.errors, [], "script errors in the dashboard");
+    assert.ok(dash.asked.includes("/api/log") && dash.words > 20, `the dashboard did not fill: ${JSON.stringify(dash)}`);
     ringsSeen(out, 150, t);
     limitsOfThen(out);
     csvAgrees(out);

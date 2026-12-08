@@ -2165,8 +2165,16 @@ export async function startFirewall(cfg: FirewallConfig, opts: FirewallOptions =
     res.end(b);
   };
 
+  // What the two pages this server gives a browser may do: talk to this server and to nobody else, sit in no frame.
+  const PAGE_RULES = "default-src 'none'; connect-src 'self'; img-src 'self' data: blob:; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
   const server = http.createServer(async (req, res) => {
     try {
+      // Said with every answer, whatever it is. A browser is not to guess at what an answer is, not to tell another site where
+      // it came from, not to show it in a frame, and not to hand it to a page of another site that asks for it.
+      res.setHeader("x-content-type-options", "nosniff");
+      res.setHeader("referrer-policy", "no-referrer");
+      res.setHeader("x-frame-options", "DENY");
+      res.setHeader("cross-origin-resource-policy", "same-origin");
       // DNS-rebinding guard: only loopback host names are served.
       if (!HOST_HEADER_OK.test(req.headers.host ?? "")) return send(res, 403, { error: "bad host" });
       const url = new URL(req.url ?? "/", "http://127.0.0.1");
@@ -2236,7 +2244,7 @@ export async function startFirewall(cfg: FirewallConfig, opts: FirewallOptions =
           try { html = fs.readFileSync(consoleFile); } catch { return send(res, 404, { error: "console not found" }); }
           res.writeHead(200, {
             "content-type": "text/html; charset=utf-8", "content-length": html.length, "cache-control": "no-store",
-            "content-security-policy": "default-src 'none'; connect-src 'self'; img-src 'self' data: blob:; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+            "content-security-policy": PAGE_RULES,
           });
           return void res.end(html);
         }
@@ -2245,7 +2253,7 @@ export async function startFirewall(cfg: FirewallConfig, opts: FirewallOptions =
       if (req.method === "GET" && url.pathname === "/") {
         let html: Buffer;
         try { html = fs.readFileSync(dashboard); } catch { return send(res, 404, { error: "dashboard not found" }); }
-        res.writeHead(200, { "content-type": "text/html; charset=utf-8", "content-length": html.length, "cache-control": "no-store" });
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8", "content-length": html.length, "cache-control": "no-store", "content-security-policy": PAGE_RULES });
         return void res.end(html);
       }
       return send(res, 404, { error: "not found" });

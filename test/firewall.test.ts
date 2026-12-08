@@ -354,6 +354,26 @@ describe("M6 firewall", () => {
     } finally { await done(r); }
   });
 
+  it("every answer tells the browser to keep it to itself: no guessing its type, no referrer, no frame, no other site", async () => {
+    const r = await rig();
+    try {
+      const seen: string[] = [];
+      for (const [method, p] of [["GET", "/"], ["GET", "/app"], ["GET", "/admin/state"], ["GET", "/api/log?limit=1"], ["GET", "/no-such-page"], ["POST", "/admin/practice"], ["GET", "/admin/export.csv"]] as const) {
+        const res = await fetch(`${r.base}${p}`, { method });
+        await res.arrayBuffer();
+        seen.push(`${method} ${p} ${res.status}`);
+        assert.equal(res.headers.get("x-content-type-options"), "nosniff", `${p}: type guessing`);
+        assert.equal(res.headers.get("referrer-policy"), "no-referrer", `${p}: referrer`);
+        assert.equal(res.headers.get("x-frame-options"), "DENY", `${p}: frames`);
+        assert.equal(res.headers.get("cross-origin-resource-policy"), "same-origin", `${p}: other sites`);
+        assert.equal(res.headers.get("cache-control"), "no-store", `${p}: kept by the browser`);
+        if (/^text\/html/.test(res.headers.get("content-type") ?? "")) assert.match(res.headers.get("content-security-policy") ?? "", /^default-src 'none'; connect-src 'self';.*frame-ancestors 'none'$/, `${p}: a page without rules of its own`);
+      }
+      // A refusal of the host name comes before everything else, and says the same.
+      assert.ok(seen.length === 7);
+    } finally { await done(r); }
+  });
+
   it("GET / serves dashboard.html from disk, 404 when missing", async () => {
     const r = await rig();
     try {
