@@ -31,6 +31,11 @@
     await sleep(3500);      // two of the page's own refreshes
     out.opened = { nav: !!document.querySelector("nav"), bar: !document.getElementById("lost").hidden, box: !!document.getElementById("loginTok"), oops: !!document.querySelector(".halt.oops, #oops:not([hidden])") };
     slips("the console again");
+    // The tries with the old token were counted by the firewall that runs now, and the owner is told on the first page; once seen, it is put away.
+    var card = await need("the note about wrong tokens", function () { return document.getElementById("wrongTok"); });
+    out.wrong = card.innerText.replace(/\s+/g, " ").trim();
+    document.getElementById("wrongSeen").click(); await sleep(200);
+    out.wrongSeen = !document.getElementById("wrongTok"); await sleep(1800); out.wrongStaysSeen = !document.getElementById("wrongTok");
   } catch (e) { out.threw = String(e && e.message || e) + " | " + document.body.innerText.replace(/\s+/g, " ").slice(0, 300); }
   (window.__stopped || []).slice(0, 10).forEach(function (x) { out.findings.push("the page's own rules stopped it: " + x); });
   return JSON.stringify(out);

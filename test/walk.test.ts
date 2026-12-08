@@ -647,7 +647,7 @@ it("the firewall stopped and started again with a new admin token, under a conso
     const out = (await walk(browser, `http://127.0.0.1:${port}/app#k=${first}`, false, "restart.js", false, false, false, {
       "stop the firewall": async () => { await stop(); return "stopped"; },
       "start the firewall with a new token": async () => { await start("--new-token"); second = token(); return second; },
-    })) as unknown as { threw?: string; errors: string[]; findings: string[]; stopped?: string; lost?: string; keptWhileLost?: boolean; shutOut?: string; left?: unknown; oldRefused?: string; oldKept?: boolean; opened?: unknown };
+    })) as unknown as { threw?: string; errors: string[]; findings: string[]; stopped?: string; lost?: string; keptWhileLost?: boolean; shutOut?: string; left?: unknown; oldRefused?: string; oldKept?: boolean; opened?: unknown; wrong?: string; wrongSeen?: boolean; wrongStaysSeen?: boolean };
     assert.equal(out.threw, undefined, `the walk stopped: ${out.threw}`);
     assert.equal(out.stopped, "stopped");
     assert.ok(second !== "" && second !== first, "the firewall came back with the token it had");
@@ -659,6 +659,11 @@ it("the firewall stopped and started again with a new admin token, under a conso
     assert.deepEqual(out.left, { nav: false, token: "forgotten", bar: false, pause: false, out: false }, "what is left of the console once the token is refused");
     assert.match(out.oldRefused ?? "", /^That token was not accepted\./, "what the owner is told when the old token is pasted again");
     assert.deepEqual(out.opened, { nav: true, bar: false, box: false, oops: false }, "the console after the new token was pasted");
+    // The old console's last questions and the old token pasted again: the firewall counted them, and the owner is told.
+    const tries = /^A wrong admin token was tried once\. Since this firewall was started, last at \d/.test(out.wrong ?? "") ? 1 : Number(/^A wrong admin token was tried (\d+) times\. Since this firewall was started, last at \d/.exec(out.wrong ?? "")?.[1] ?? 0);
+    assert.ok(tries >= 1 && tries <= 4, `what the owner is told about the wrong tokens: ${out.wrong}`);
+    t.diagnostic(`after the restart the first page says: "${out.wrong?.slice(0, 120)}…"`);
+    assert.deepEqual([out.wrongSeen, out.wrongStaysSeen], [true, true], "the note about wrong tokens could not be put away, or came back by itself");
     assert.deepEqual(out.findings, [], "text that no owner should see");
     assert.deepEqual(out.errors, [], "script errors in the console");
   } finally {

@@ -1533,7 +1533,13 @@ function makeAdmin(cfg: FirewallConfig, firewall: Firewall, configPath: string |
     const ids = new Set<string>([...Object.keys(policy.agents), ...cfg.revokedAgents, ...Object.values(cfg.agents)]);
     return [...ids].sort();
   };
+  // Tries at the console's API with a token this firewall does not accept, since it started. Every such question is refused;
+  // the count is for the owner, who is the only one who can tell a console left open from someone trying tokens. The same
+  // wrong token again within five seconds is the same try (only its sha256 is kept, to tell).
+  const WRONG_TOKEN_BURST_MS = 5000;
+  let wrongTokens = 0, wrongTokenLast: number | null = null, wrongTokenHash: Buffer | null = null;
   const stateJson = () => ({
+    wrong_admin_tokens: { count: wrongTokens, last_ms: wrongTokenLast },
     persisted: configPath !== undefined,
     connect: connect === undefined ? null : { agent_token_file: connect.agentTokenFile, mcp_path: connect.mcpPath },
     addresses: firewall.addresses,
@@ -1709,7 +1715,15 @@ function makeAdmin(cfg: FirewallConfig, firewall: Firewall, configPath: string |
     if (adminHash === null || header === undefined) return false;
     const m = /^Bearer (.+)$/i.exec(header);
     if (!m) return false;
-    return timingSafeEqual(adminHash, createHash("sha256").update(m[1]!).digest());
+    const digest = createHash("sha256").update(m[1]!).digest();
+    const ok = timingSafeEqual(adminHash, digest);
+    if (!ok) {
+      // One try, not one question: a console asks several things at once, all with the same token.
+      const now = Date.now();
+      if (wrongTokenHash === null || !wrongTokenHash.equals(digest) || wrongTokenLast === null || now - wrongTokenLast > WRONG_TOKEN_BURST_MS) wrongTokens++;
+      wrongTokenHash = digest; wrongTokenLast = now;
+    }
+    return ok;
   };
 
   async function handle(req: http.IncomingMessage, res: http.ServerResponse, url: URL): Promise<void> {

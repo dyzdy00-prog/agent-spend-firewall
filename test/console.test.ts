@@ -132,6 +132,26 @@ async function waitPending(r: Rig, n: number): Promise<any[]> {
 }
 
 describe("M8 console", () => {
+  it("a question with a wrong admin token is refused and counted for the owner; one with no token, or with the right one, is not counted", async () => {
+    const r = await rig();
+    try {
+      const first = (await r.adm("GET", "/admin/state")).json.wrong_admin_tokens;
+      assert.deepEqual(first, { count: 0, last_ms: null });
+      assert.equal((await r.adm("GET", "/admin/state", undefined, null)).status, 401);
+      assert.equal((await fetch(`${r.base}/admin/state`, { headers: { authorization: `Basic ${ADMIN}` } })).status, 401);
+      assert.equal((await r.adm("GET", "/admin/state")).json.wrong_admin_tokens.count, 0, "a question without a token was counted as a wrong one");
+      const before = Date.now();
+      assert.equal((await r.adm("GET", "/admin/state", undefined, "not-the-token")).status, 401);
+      assert.equal((await r.adm("POST", "/admin/pause", { paused: true }, ADMIN + "x")).status, 401);
+      // The same wrong token straight away, as a console's several questions at once: the same try.
+      await Promise.all([1, 2, 3].map(() => r.adm("GET", "/admin/approvals", undefined, ADMIN + "x")));
+      const now = (await r.adm("GET", "/admin/state")).json.wrong_admin_tokens;
+      assert.equal(now.count, 2);
+      assert.ok(now.last_ms >= before && now.last_ms <= Date.now(), `last_ms ${now.last_ms}`);
+      assert.equal((await r.adm("GET", "/admin/state")).json.paused, false, "a wrong token changed something");
+    } finally { await done(r); }
+  });
+
   it("every /admin route is 404 without adminTokenSha256, and with the example placeholder", async () => {
     for (const admin of [false, "placeholder"] as const) {
       const r = await rig({ admin });

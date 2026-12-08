@@ -1560,6 +1560,16 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     try { if (set) localStorage.setItem("asf-" + k, "1"); return localStorage.getItem("asf-" + k) === "1"; }
     catch (e) { if (set) mem[k] = 1; return !!mem[k]; }
   }
+  // Questions that came to the firewall with a token it does not accept. Shown until the owner has seen it, and again when there are more.
+  function wrongCard() {
+    var w = S.state && S.state.wrong_admin_tokens; if (!w || !w.count || !w.last_ms) return null;
+    var seen = 0; try { seen = Number(sessionStorage.getItem("asf-wrong-seen")) || 0; } catch (e) {}
+    if (w.last_ms <= seen) return null;
+    return h("div", { class: "halt", id: "wrongTok", role: "status" }, [
+      h("b", { text: w.count === 1 ? "A wrong admin token was tried once." : "A wrong admin token was tried " + w.count + " times." }),
+      h("span", { text: "Since this firewall was started, last at " + new Date(w.last_ms).toLocaleTimeString() + ". The firewall refused every one. A console left open with an old token counts, and so does a token mistyped here. If it was neither, someone who can reach this address is trying tokens: check who can reach it." }),
+      h("button", { class: "btn", id: "wrongSeen", text: "Seen", onclick: function () { try { sessionStorage.setItem("asf-wrong-seen", String(w.last_ms)); } catch (e) {} render(); } })]);
+  }
   function guide() {
     if (DEMO || flag("guide-off")) return null;
     var steps = [
@@ -2250,8 +2260,8 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     report: reportView,
     overview: function () {
       var st = stats(), r = S.state.rules, pct = Math.min(100, st.spent / Number(r.budget_usd) * 100);
-      if (!DEMO && !S.log.length && !S.pending.length) return [h("h1", { text: "This hour" }), h("p", { class: "sub", text: "What your agents spent, what the firewall stopped, and what is waiting for you." }), guide(), startCard(), watchesCard(true)];
-      return [h("h1", { text: "This hour" }), h("p", { class: "sub", text: "What your agents spent, what the firewall stopped, and what is waiting for you." }), guide(),
+      if (!DEMO && !S.log.length && !S.pending.length) return [h("h1", { text: "This hour" }), h("p", { class: "sub", text: "What your agents spent, what the firewall stopped, and what is waiting for you." }), wrongCard(), guide(), startCard(), watchesCard(true)];
+      return [h("h1", { text: "This hour" }), h("p", { class: "sub", text: "What your agents spent, what the firewall stopped, and what is waiting for you." }), wrongCard(), guide(),
         h("div", { class: "card" }, [h("h2", {}, [h("span", {}, [h("span", { class: "livedot" }), "Live"]), h("span", { text: "one dot per payment request" })]), lane.el]),
         h("div", { class: "tiles" }, [
           h("div", { class: "tile" }, [h("div", { class: "k", text: "Spent" }), num("spent", st.spent, "v"), h("small", { text: "of " + usd(r.budget_usd) + " hourly budget" }), h("div", { class: "meter" + (pct >= 100 ? " hot" : "") }, [h("i", { style: "width:" + pct + "%" })])]),
