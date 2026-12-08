@@ -149,7 +149,7 @@ const SHEET = { width: 688, height: 1017 };
 // ASF_WALK_GUARD_MS shortens it for whoever wants to see what a walk that stood still says.
 const GUARD_MS = Number(process.env.ASF_WALK_GUARD_MS) || 600_000;
 
-async function walk(browser: string, url: string, phone: boolean | number = false, fixture = "walk.js", sheet = false, calm = false, noScript = false): Promise<Walk> {
+async function walk(browser: string, url: string, phone: boolean | number = false, fixture = "walk.js", sheet = false, calm = false, noScript = false, node: Record<string, () => Promise<string>> = {}): Promise<Walk> {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "asf-walk-"));
   // The three --disable-…background… switches: a headless page counts as a window nobody is looking at, and the browser
   // may slow or stop the timers of such a page. A walk waits on timers; one in sixty or so stood still for good.
@@ -182,6 +182,12 @@ async function walk(browser: string, url: string, phone: boolean | number = fals
       if (msg.method === "Page.loadEventFired" && loaded) { loaded(); loaded = null; }
       // A box of the browser's own (alert, confirm, print) stops the page until someone answers it: it is closed and told.
       if (msg.method === "Page.javascriptDialogOpening") { dialogs.push(`${msg.params.type}: ${String(msg.params.message).slice(0, 160)}`); ws.send(JSON.stringify({ id: ++n, method: "Page.handleJavaScriptDialog", params: { accept: true } })); }
+      // The page asked the test to do something outside the browser (stop the firewall, start it again): done, and the page is told.
+      if (msg.method === "Runtime.bindingCalled" && msg.params.name === "__node") {
+        const job = node[String(msg.params.payload)];
+        void (job ? job() : Promise.reject(new Error("the test has no such job"))).then((v) => v, (e: Error) => `failed: ${e.message}`)
+          .then((v) => ws.send(JSON.stringify({ id: ++n, method: "Runtime.evaluate", params: { expression: `window.__nodeDone(${JSON.stringify(v)})` } })));
+      }
       if (msg.id && waiting.has(msg.id)) { waiting.get(msg.id)!(msg); waiting.delete(msg.id); }
     };
     // A browser that went away, or a page that never answers, fails the walk by name instead of leaving the run hanging.
@@ -208,6 +214,7 @@ async function walk(browser: string, url: string, phone: boolean | number = fals
       return `it was waiting for: ${at}; its timers ${timers === "run" ? "still run" : "have stopped"}`;
     };
     await cdp("Page.enable");
+    if (Object.keys(node).length > 0) { await cdp("Runtime.enable"); await cdp("Runtime.addBinding", { name: "__node" }); }
     // A phone: 375 wide, touch, the narrow layout. The walk then also measures every screen against that width.
     if (phone) await cdp("Emulation.setDeviceMetricsOverride", { width: phone === true ? 375 : phone, height: 812, deviceScaleFactor: 2, mobile: true });
     // A printed sheet: A4 upright at the browser's 96 to the inch, with the page's print rules in force.
@@ -566,6 +573,58 @@ it("the real console of a practice firewall, walked the same way, shows the owne
     fw.kill("SIGINT");
     for (let i = 0; i < 200 && !gone; i++) await sleep(50);
     if (!gone) fw.kill("SIGKILL");
+    for (let i = 0; i < 40; i++) { try { fs.rmSync(dir, { recursive: true, force: true }); break; } catch { await sleep(100); } }
+  }
+});
+
+it("the firewall stopped and started again with a new admin token, under a console that stays open: the owner is told each time, the old token opens nothing, the new one does", async (t) => {
+  const browser = browserOr(t);
+  if (browser === null) return;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "asf-walk-restart-"));
+  const port = await freePort();
+  let fw: ReturnType<typeof spawn> | null = null, said = "";
+  const start = async (...more: string[]): Promise<void> => {
+    let gone = false;
+    const p = spawn(process.execPath, ["src/start.ts", "--no-open", ...more], { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, ASF_DIR: dir, ASF_KEY_DIR: path.join(dir, "keys"), ASF_PORT: String(port) } });
+    p.stdout!.on("data", (c) => { said += String(c); });
+    p.stderr!.on("data", (c) => { said += String(c); });
+    p.on("exit", () => { gone = true; });
+    fw = p;
+    // A guard, not a time limit: the firewall answers its own page once it is up.
+    for (let i = 0; i < 2400 && !gone; i++) { try { if ((await fetch(`http://127.0.0.1:${port}/app`)).ok) return; } catch { /* not up yet */ } await sleep(50); }
+    throw new Error(`the firewall did not come up:\n${said.slice(-1500)}`);
+  };
+  const stop = async (): Promise<void> => {
+    const p = fw; fw = null;
+    if (p === null || p.exitCode !== null) return;
+    const left = new Promise<void>((r) => p.on("exit", () => r()));
+    p.kill("SIGINT");
+    await Promise.race([left, sleep(10_000).then(() => { p.kill("SIGKILL"); return left; })]);
+  };
+  const token = () => fs.readFileSync(path.join(dir, "admin.token"), "utf8").trim();
+  try {
+    await start();
+    const first = token();
+    let second = "";
+    const out = (await walk(browser, `http://127.0.0.1:${port}/app#k=${first}`, false, "restart.js", false, false, false, {
+      "stop the firewall": async () => { await stop(); return "stopped"; },
+      "start the firewall with a new token": async () => { await start("--new-token"); second = token(); return second; },
+    })) as unknown as { threw?: string; errors: string[]; findings: string[]; stopped?: string; lost?: string; keptWhileLost?: boolean; shutOut?: string; left?: unknown; oldRefused?: string; oldKept?: boolean; opened?: unknown };
+    assert.equal(out.threw, undefined, `the walk stopped: ${out.threw}`);
+    assert.equal(out.stopped, "stopped");
+    assert.ok(second !== "" && second !== first, "the firewall came back with the token it had");
+    assert.match(said, /A new admin token was written to .*admin\.token\. The old one is no longer accepted/, "what the owner is told at the start");
+    t.diagnostic(`restart under an open console: "${out.lost?.slice(0, 70)}…" then "${out.shutOut?.slice(0, 70)}…"`);
+    assert.match(out.lost ?? "", /^The firewall is not answering\. Last heard from at \d.*no agent can pay through it/, "what the owner is told while the firewall is stopped");
+    assert.equal(out.keptWhileLost, true, "the console was put away while the firewall was only stopped");
+    assert.match(out.shutOut ?? "", /no longer accepts the token this page was opened with.*put away.*admin\.token/, "what the owner is told once the firewall is back with another token");
+    assert.deepEqual(out.left, { nav: false, token: "forgotten", bar: false, pause: false, out: false }, "what is left of the console once the token is refused");
+    assert.match(out.oldRefused ?? "", /^That token was not accepted\./, "what the owner is told when the old token is pasted again");
+    assert.deepEqual(out.opened, { nav: true, bar: false, box: false, oops: false }, "the console after the new token was pasted");
+    assert.deepEqual(out.findings, [], "text that no owner should see");
+    assert.deepEqual(out.errors, [], "script errors in the console");
+  } finally {
+    await stop();
     for (let i = 0; i < 40; i++) { try { fs.rmSync(dir, { recursive: true, force: true }); break; } catch { await sleep(100); } }
   }
 });
