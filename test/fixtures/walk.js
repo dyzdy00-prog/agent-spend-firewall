@@ -223,6 +223,15 @@
     (await need("the theme button", function () { return document.getElementById("themeBtn"); })).click();
     out.theme = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
     await nav("Overview"); look("Overview, the other theme");
+    // Last, because nothing comes after it: the firewall stops accepting the page's token (the real console only).
+    // The numbers are put away, the token is forgotten, and the owner is asked for the new one and told why.
+    if (!out.demo) {
+      var ask2 = window.fetch; window.fetch = function () { return Promise.resolve(new Response(JSON.stringify({ error: "unauthorized" }), { status: 401, headers: { "content-type": "application/json" } })); };
+      var box = await need("the box for the new token", function () { return document.getElementById("loginTok"); });
+      out.shutOut = document.querySelector(".login .sub").innerText.replace(/\s+/g, " ").trim();
+      out.shutOutLeft = { nav: !!document.querySelector("nav"), token: sessionStorage.getItem("asf-admin") === null ? "forgotten" : "kept", pause: !document.getElementById("stopBtn").hidden };
+      look("the token no longer accepted"); window.fetch = ask2;
+    }
   } catch (e) {
     // What was on the screen when it stopped, for whoever reads the failure.
     out.threw = String(e && e.message || e) + " | buttons: " + buttons(document.querySelector("main")).map(function (x) { return x.innerText.trim().slice(0, 24); }).slice(0, 30).join(", ") + " | " + ((document.querySelector("main .err") || {}).innerText || "");

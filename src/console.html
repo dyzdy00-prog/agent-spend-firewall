@@ -317,6 +317,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     }
     return {
       setToken: function (t) { tok = t; try { sessionStorage.setItem("asf-admin", t); } catch (e) {} },
+      forget: function () { tok = null; try { sessionStorage.removeItem("asf-admin"); } catch (e) {} },
       state: function () { return call("GET", "/admin/state"); },
       act: function (agent, what) {
         return call("POST", "/admin/practice", { agent: agent, scenario: what === "loopbuy" ? "loop" : what }).then(function (r) {
@@ -840,7 +841,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
   var S = { tab: "overview", state: null, pending: [], log: [], filter: "all", ruleDraft: null, ruleMsg: null, agentMsg: null, said: null, actAgent: "research", repDays: 7, rep: null, wiz: { tpl: "researcher", id: "", budget: "0.10", daily: "", task: "" }, limDraft: null, limMsg: null, run: null, runAgent: "", runTask: "", runMsg: null, runTpl: "", readerMsg: null, history: [], schedules: [], runEvery: 3600, schedMsg: null };
   function changed() { load().then(render); }
   // An action that failed and has no words of its own for it: the reason, in a bar at the top of the page.
-  function oops(e) { var m = String((e && e.message) || e || "").replace(/\s+/g, " ").trim().slice(0, 200); var was = S.oops; S.oops = m ? (/[.!?]$/.test(m) ? m : m + ".") : "The firewall did not answer."; if (S.state && S.oops !== was) render(); }
+  function oops(e) { if (e && e.message === "auth" && S.state) return shutOut(); var m = String((e && e.message) || e || "").replace(/\s+/g, " ").trim().slice(0, 200); var was = S.oops; S.oops = m ? (/[.!?]$/.test(m) ? m : m + ".") : "The firewall did not answer."; if (S.state && S.oops !== was) render(); }
   // A request that never reached the firewall (the browser's own "Failed to fetch", "Load failed", "NetworkError") is a missed
   // answer like any other: it counts towards the bar that says the firewall is not answering, which speaks for all of them.
   window.addEventListener("unhandledrejection", function (ev) { var r = ev.reason; if (r instanceof TypeError && /fetch|network|load failed/i.test(r.message)) { missed(); return; } oops(r); });
@@ -2791,6 +2792,14 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     bar.appendChild(h("span", { text: "Last heard from at " + new Date(lastHeard).toLocaleTimeString() + ". What this page shows is as it was then, and nothing pressed here will reach it. If the firewall itself has stopped, no agent can pay through it until it is started again. The page keeps asking and puts this away when an answer comes." }));
     bar.hidden = false;
   }
+  // The firewall stopped accepting this page's token while the console was open (it was started again with a new one, or the
+  // token was changed): what was on the screen is put away, the token is forgotten, and the owner is asked for the new one.
+  function shutOut(msg) {
+    clearInterval(timer); timer = null; S.state = null; S.oops = null; if (api.forget) api.forget();
+    var bar = $("lost"); bar.hidden = true; bar.textContent = ""; $("stopBtn").hidden = true;
+    $("mode").textContent = "console"; $("mode").className = "pill";
+    login(msg || "The firewall no longer accepts the token this page was opened with: it was started again with a new one, or the token was changed. What was on the screen has been put away. Paste the token it uses now: the one line in the file admin.token in the firewall\u2019s settings folder.");
+  }
   function boot() {
     load().then(function () {
       heard(); render(); clearInterval(timer);
@@ -2798,7 +2807,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
       var seen = snapshot();
       timer = setInterval(function () {
         var busy = S.tab === "rules" || (document.activeElement && /^(INPUT|SELECT)$/.test(document.activeElement.tagName));
-        load().then(function () { heard(); var now = snapshot(); if (now !== seen && !busy) { seen = now; render(); } }, missed);
+        load().then(function () { heard(); var now = snapshot(); if (now !== seen && !busy) { seen = now; render(); } }, function (e) { if (e && e.message === "auth") shutOut(); else missed(); });
       }, DEMO ? 1000 : 1500);
     }, function (e) {
       if (e.message === "disabled") login("The console is switched off: this firewall's config has no adminTokenSha256. See bench/README.md.");
