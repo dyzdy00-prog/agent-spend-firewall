@@ -311,8 +311,13 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
   // ---- real firewall
   function httpApi() {
     var tok = null; try { tok = sessionStorage.getItem("asf-admin"); } catch (e) {}
+    // A question (GET) the firewall has taken in and not answered within eight seconds is given up: a firewall that hangs is
+    // out of reach just as one that is gone. What the owner presses (POST and the rest) may take as long as a payment takes.
     function call(method, path, body) {
-      return fetch(path, { method: method, headers: Object.assign({ authorization: "Bearer " + (tok || "") }, body ? { "content-type": "application/json" } : {}), body: body ? JSON.stringify(body) : undefined })
+      var ctl = method === "GET" && window.AbortController ? new AbortController() : null, t = null;
+      var slow = new Promise(function (_, j) { if (ctl) t = setTimeout(function () { ctl.abort(); var e = new Error("The firewall took too long to answer"); e.lost = true; j(e); }, 8000); });
+      var asked = fetch(path, { method: method, signal: ctl ? ctl.signal : undefined, headers: Object.assign({ authorization: "Bearer " + (tok || "") }, body ? { "content-type": "application/json" } : {}), body: body ? JSON.stringify(body) : undefined });
+      return Promise.race([asked, slow]).then(function (r) { clearTimeout(t); return r; }, function (e) { clearTimeout(t); throw e; })
         .then(function (r) { if (r.status === 401 || r.status === 404 && path === "/admin/state") { var e = new Error(r.status === 401 ? "auth" : "disabled"); e.code = r.status; throw e; } return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || ("HTTP " + r.status)); return j; }); });
     }
     return {
@@ -844,7 +849,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
   function oops(e) { if (e && e.message === "auth" && S.state) return shutOut(); var m = String((e && e.message) || e || "").replace(/\s+/g, " ").trim().slice(0, 200); var was = S.oops; S.oops = m ? (/[.!?]$/.test(m) ? m : m + ".") : "The firewall did not answer."; if (S.state && S.oops !== was) render(); }
   // A request that never reached the firewall (the browser's own "Failed to fetch", "Load failed", "NetworkError") is a missed
   // answer like any other: it counts towards the bar that says the firewall is not answering, which speaks for all of them.
-  window.addEventListener("unhandledrejection", function (ev) { var r = ev.reason; if (r instanceof TypeError && /fetch|network|load failed/i.test(r.message)) { missed(); return; } oops(r); });
+  window.addEventListener("unhandledrejection", function (ev) { var r = ev.reason; if (r && (r.lost || r.name === "AbortError" || r instanceof TypeError && /fetch|network|load failed/i.test(r.message))) { missed(); return; } oops(r); });
   function snapshot() { return JSON.stringify([S.state, S.pending, S.log.length, S.log[0] && S.log[0].ts]); }
   function load() {
     var hist = api.runs("?limit=60").then(function (j) { return j.runs; }, function () { return []; });
@@ -2805,9 +2810,11 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
       heard(); render(); clearInterval(timer);
       // poll, but rebuild the page only when something changed: a rebuild under the pointer would swallow a click
       var seen = snapshot();
+      var asking = false;      // one question at a time: a firewall that is slow is not asked again before it has answered or been given up on
       timer = setInterval(function () {
+        if (asking) return; asking = true;
         var busy = S.tab === "rules" || (document.activeElement && /^(INPUT|SELECT)$/.test(document.activeElement.tagName));
-        load().then(function () { heard(); var now = snapshot(); if (now !== seen && !busy) { seen = now; render(); } }, function (e) { if (e && e.message === "auth") shutOut(); else missed(); });
+        load().then(function () { asking = false; heard(); var now = snapshot(); if (now !== seen && !busy) { seen = now; render(); } }, function (e) { asking = false; if (e && e.message === "auth") shutOut(); else missed(); });
       }, DEMO ? 1000 : 1500);
     }, function (e) {
       if (e.message === "disabled") login("The console is switched off: this firewall's config has no adminTokenSha256. See bench/README.md.");

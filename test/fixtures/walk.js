@@ -8,7 +8,7 @@
   window.addEventListener("error", function (e) { out.errors.push(String(e.message).slice(0, 200)); });
   // The page keeps to itself: anything its own rules had to stop is told, and so is anything fetched from somewhere else.
   var MADE = "the walk made this one fail", quiet = false;      // quiet: while the walk has the firewall out of reach
-  window.addEventListener("unhandledrejection", function (e) { var m = String((e.reason && e.reason.message) || e.reason); if (m !== MADE && !(quiet && e.reason instanceof TypeError)) out.errors.push("rejection: " + m.slice(0, 200)); });
+  window.addEventListener("unhandledrejection", function (e) { var m = String((e.reason && e.reason.message) || e.reason); if (m !== MADE && !(quiet && (e.reason instanceof TypeError || e.reason && e.reason.lost))) out.errors.push("rejection: " + m.slice(0, 200)); });
   // Waits for something to be there. The limit is a guard against hanging, not a statement about speed.
   var need = async function (what, get) { window.__at = what; for (var i = 0; i < 600; i++) { var v = get(); if (v) return v; await sleep(50); } throw new Error("never appeared: " + what); };
   // Any letter case: a card's small heading is drawn in capitals, and innerText gives "2 UNDEFINED".
@@ -77,7 +77,14 @@
       out.lostAlone = !document.getElementById("oops");
       window.fetch = ask;
       await need("the bar put away once the firewall answers", function () { return document.getElementById("lost").hidden; });
-      out.lostGone = true; await sleep(300); quiet = false;
+      out.lostGone = true; await sleep(300);
+      // The other way of going quiet: the firewall takes the question in and never answers. The page gives up on such a
+      // question and says the same thing.
+      window.fetch = function () { return new Promise(function () {}); };
+      out.hung = (await need("the bar, for a firewall that takes questions and never answers", function () { var b = document.getElementById("lost"); return b && !b.hidden ? b : null; })).innerText.replace(/\s+/g, " ").trim().slice(0, 40);
+      window.fetch = ask;
+      await need("the bar put away once the firewall answers in time", function () { return document.getElementById("lost").hidden; });
+      out.hungGone = true; await sleep(300); quiet = false;
     }
     // The way past the menu: pressed, the keyboard is in the page itself.
     var skip = document.getElementById("skip"); if (skip) { skip.click(); out.skipped = document.activeElement === document.querySelector("main"); document.activeElement.blur(); }
