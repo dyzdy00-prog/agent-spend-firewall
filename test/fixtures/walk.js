@@ -85,6 +85,15 @@
       window.fetch = ask;
       await need("the bar put away once the firewall answers in time", function () { return document.getElementById("lost").hidden; });
       out.hungGone = true; await sleep(300); quiet = false;
+      // Slow, not gone: every answer comes, two and a half seconds late. The page says so quietly, keeps its numbers and no alarm,
+      // and stops saying it once the answers are quick again.
+      window.fetch = function () { var a = arguments; return new Promise(function (r) { setTimeout(function () { r(ask.apply(window, a)); }, 2500); }); };
+      var slowEl = await need("the note that the firewall is answering slowly", function () { var b = document.getElementById("slow"); return b && !b.hidden ? b : null; });
+      out.slow = { said: slowEl.innerText.replace(/\s+/g, " ").trim(), alarm: !document.getElementById("lost").hidden, nav: !!document.querySelector("nav"), role: slowEl.getAttribute("role") };
+      look("the firewall answering slowly");
+      window.fetch = ask;
+      await need("the note put away once the answers are quick", function () { return document.getElementById("slow").hidden; });
+      out.slowGone = true; await sleep(300);
     }
     // The way past the menu: pressed, the keyboard is in the page itself.
     var skip = document.getElementById("skip"); if (skip) { skip.click(); out.skipped = document.activeElement === document.querySelector("main"); document.activeElement.blur(); }
