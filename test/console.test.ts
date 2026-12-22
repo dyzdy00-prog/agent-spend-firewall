@@ -152,6 +152,35 @@ describe("M8 console", () => {
     } finally { await done(r); }
   });
 
+  it("a try with a wrong admin token is told where the owner's alerts go: once, not again for the next try straight after, and not at all when that kind is switched off", async () => {
+    const net = fakeNet();
+    const r = await rig({ notifier: { fetch: net.f } });
+    try {
+      await r.adm("PUT", "/admin/alerts", { kind: "discord", url: HOOK });
+      const told = () => net.texts.filter((t) => t.startsWith("A wrong admin token was tried at the console"));
+      assert.equal((await r.adm("GET", "/admin/state", undefined, "guess-one")).status, 401);
+      await sleep(200);
+      assert.deepEqual(told(), ["A wrong admin token was tried at the console, once since the firewall started. The firewall refused it. A console left open with an old token counts; if it was not that, someone who can reach the console's address is trying tokens."]);
+      // Another token straight after: counted, and the owner is not written to again within the quiet stretch for one kind.
+      assert.equal((await r.adm("GET", "/admin/state", undefined, "guess-two")).status, 401);
+      await sleep(200);
+      assert.equal(told().length, 1);
+      assert.equal((await r.adm("GET", "/admin/state")).json.wrong_admin_tokens.count, 2);
+      const log = (await r.adm("GET", "/admin/alerts/log")).json.log as Array<{ type: string }>;
+      assert.equal(log.filter((x) => x.type === "token").length, 1, "the alert is not in the list of what was sent");
+    } finally { await done(r); }
+    const net2 = fakeNet();
+    const q = await rig({ notifier: { fetch: net2.f } });
+    try {
+      await q.adm("PUT", "/admin/alerts", { kind: "discord", url: HOOK });
+      assert.equal((await q.adm("PUT", "/admin/alerts/muted", ["token"])).status, 200);
+      assert.equal((await q.adm("GET", "/admin/state", undefined, "guess-one")).status, 401);
+      await sleep(200);
+      assert.equal(net2.texts.some((t) => t.startsWith("A wrong admin token")), false, "a kind the owner switched off was sent");
+      assert.equal((await q.adm("GET", "/admin/state")).json.wrong_admin_tokens.count, 1, "switched off as a message, it must still be counted");
+    } finally { await done(q); }
+  });
+
   it("every /admin route is 404 without adminTokenSha256, and with the example placeholder", async () => {
     for (const admin of [false, "placeholder"] as const) {
       const r = await rig({ admin });

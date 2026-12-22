@@ -1720,7 +1720,11 @@ function makeAdmin(cfg: FirewallConfig, firewall: Firewall, configPath: string |
     if (!ok) {
       // One try, not one question: a console asks several things at once, all with the same token.
       const now = Date.now();
-      if (wrongTokenHash === null || !wrongTokenHash.equals(digest) || wrongTokenLast === null || now - wrongTokenLast > WRONG_TOKEN_BURST_MS) wrongTokens++;
+      if (wrongTokenHash === null || !wrongTokenHash.equals(digest) || wrongTokenLast === null || now - wrongTokenLast > WRONG_TOKEN_BURST_MS) {
+        wrongTokens++;
+        // The owner is told where alerts go; the notifier itself keeps repeats of one kind ten minutes apart.
+        firewall.alerts.event({ type: "token", agent: "", count: wrongTokens });
+      }
       wrongTokenHash = digest; wrongTokenLast = now;
     }
     return ok;

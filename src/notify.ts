@@ -19,7 +19,8 @@ export type NotifyEvent =
   | { type: "changed"; agent: string; task: string; detail?: string }
   | { type: "run"; agent: string; task: string; detail: string }
   | { type: "price"; agent: string; host: string; path: string; wasUsd: string; usd: string }
-  | { type: "rules"; agent: string; detail: string };
+  | { type: "rules"; agent: string; detail: string }
+  | { type: "token"; agent: string; count: number };
 
 /** The owner's rules in the words the console uses. A key missing here is told by its config name. */
 export const RULE_WORDS: Record<string, string> = {
@@ -30,7 +31,7 @@ export const RULE_WORDS: Record<string, string> = {
   host_budget_usd: "Most to one seller per hour", host_daily_budget_usd: "Most to one seller per day", approval_timeout_s: "How long a payment waits for you, seconds",
 };
 const AGENT_WORDS: Record<string, string> = { budget_usd: "hourly budget", daily_budget_usd: "daily limit", weekly_budget_usd: "weekly limit", monthly_budget_usd: "monthly limit", seller_daily_budget_usd: "daily limit for one seller", alerts: "its own alert channel" };
-const KIND_WORDS: Record<string, string> = { approval: "payments waiting", refused: "payments stopped", undelivered: "payments not delivered", price: "price rises", budget: "budget warnings", autopause: "agents paused", changed: "watches", run: "scheduled runs", rules: "changed rules" };
+const KIND_WORDS: Record<string, string> = { approval: "payments waiting", refused: "payments stopped", undelivered: "payments not delivered", price: "price rises", budget: "budget warnings", autopause: "agents paused", changed: "watches", run: "scheduled runs", rules: "changed rules", token: "wrong admin tokens" };
 const ALERT_WORDS: Record<string, string> = { channel: "Alert channel", quiet: "Quiet hours", summaries: "Regular summaries", muted: "Kinds of message switched off" };
 /** Pure: one change the owner made, as a few plain words. */
 export function changeWords(c: { what: string; agent?: string; host?: string; key: string; was: unknown; now: unknown }): string {
@@ -67,7 +68,7 @@ export interface NotifyStatus {
   muted: EventKind[];
 }
 export type EventKind = NotifyEvent["type"];
-export const EVENT_KINDS: readonly EventKind[] = ["approval", "refused", "undelivered", "price", "budget", "autopause", "changed", "run", "rules"];
+export const EVENT_KINDS: readonly EventKind[] = ["approval", "refused", "undelivered", "price", "budget", "autopause", "changed", "run", "rules", "token"];
 /** Pure: the owner's list of muted event kinds from outside, in a fixed order, or an error text. */
 export function parseMuted(v: unknown): EventKind[] | { error: string } {
   if (!Array.isArray(v) || v.some((x) => !EVENT_KINDS.includes(x as EventKind)) || new Set(v).size !== v.length) return { error: `muted: a list with any of ${EVENT_KINDS.join(", ")}, each at most once` };
@@ -99,7 +100,7 @@ export function parseQuiet(v: unknown): QuietHours | null | { error: string } {
 /** Pure: the one message sent when the quiet hours end. */
 export function heldText(counts: Record<string, number>): string {
   const names: Record<string, [string, string]> = { approval: ["payment waited for you", "payments waited for you"], refused: ["payment stopped", "payments stopped"],
-    undelivered: ["payment not delivered", "payments not delivered"], budget: ["budget warning", "budget warnings"], autopause: ["agent paused", "agents paused"], changed: ["watch changed", "watches changed"], run: ["scheduled run finished", "scheduled runs finished"], price: ["price rise", "price rises"], rules: ["change to your rules", "changes to your rules"] };
+    undelivered: ["payment not delivered", "payments not delivered"], budget: ["budget warning", "budget warnings"], autopause: ["agent paused", "agents paused"], changed: ["watch changed", "watches changed"], run: ["scheduled run finished", "scheduled runs finished"], price: ["price rise", "price rises"], rules: ["change to your rules", "changes to your rules"], token: ["try with a wrong admin token", "tries with a wrong admin token"] };
   const parts = Object.keys(names).filter((k) => (counts[k] ?? 0) > 0).map((k) => `${counts[k]} ${names[k]![counts[k] === 1 ? 0 : 1]}`);
   return `While alerts were quiet: ${parts.join(", ")}. Open the console, Rules, to read them.`;
 }
@@ -223,6 +224,10 @@ const clean = (s: string, max = 80): string => s.replace(/[\u0000-\u001f\u007f\u
 export function textOf(e: NotifyEvent): string {
   const who = clean(e.agent, 40) || "agent";
   if (e.type === "rules") return `Rules changed in the console: ${clean(e.detail, 300)}. If this was not you, someone else has your admin token.`;
+  if (e.type === "token") {
+    const n = Math.floor(e.count);
+    return `A wrong admin token was tried at the console, ${n === 1 ? "once" : `${n} times`} since the firewall started. The firewall refused it. A console left open with an old token counts; if it was not that, someone who can reach the console's address is trying tokens.`;
+  }
   if (e.type === "budget" && e.daily === true) {
     return `Daily limit warning: ${who} has used ${Math.floor(e.pct)}% of its daily limit, $${clean(e.spentUsd, 20)} of $${clean(e.budgetUsd, 20)} in the last 24 hours. At 100% its payments stop. Raise it in the console, Agents.`;
   }
@@ -271,6 +276,7 @@ export function sampleTexts(): { when: string; text: string }[] {
     { when: "The firewall stopped a payment", text: textOf({ type: "refused", agent: "research", host: "reports.example", usd: "5.00", code: "CAP", reason: "above the per-payment cap" }) },
     { when: "A seller charged more than last time", text: textOf({ type: "price", agent: "research", host: "data.example", path: "/weather", wasUsd: "0.01", usd: "0.02" }) },
     { when: "A rule was changed in the console", text: textOf({ type: "rules", agent: "", detail: changeWords({ what: "rule", key: "cap_usd", was: "0.05", now: "0.50" }) }) },
+    { when: "Someone tried a wrong admin token", text: textOf({ type: "token", agent: "", count: 3 }) },
     { when: "A seller took the money and sent nothing", text: textOf({ type: "undelivered", agent: "shopper", host: "flaky.example", usd: "0.01" }) },
     { when: "An agent has used 80% of its budget", text: textOf({ type: "budget", agent: "shopper", spentUsd: "0.20", budgetUsd: "0.25", pct: 80 }) },
     { when: "The firewall paused an agent", text: textOf({ type: "autopause", agent: "research", count: 5 }) },
@@ -499,7 +505,7 @@ export function createNotifier(file: string, opts: NotifierOptions = {}): Notifi
       try {
         const ts = now();
         if (e.type !== "approval") {
-          const key = [e.type, e.agent, e.type === "budget" ? (e.daily === true ? "day" : "") : e.type === "autopause" ? "" : e.type === "changed" || e.type === "run" ? e.task : e.type === "rules" ? e.detail : e.host, e.type === "refused" ? e.code : e.type === "price" ? e.path : ""].join("\0");
+          const key = [e.type, e.agent, e.type === "budget" ? (e.daily === true ? "day" : "") : e.type === "autopause" || e.type === "token" ? "" : e.type === "changed" || e.type === "run" ? e.task : e.type === "rules" ? e.detail : e.host, e.type === "refused" ? e.code : e.type === "price" ? e.path : ""].join("\0");
           const last = lastByKey.get(key);
           if (last !== undefined && ts - last < REPEAT_QUIET_S) return;
           lastByKey.delete(key);
