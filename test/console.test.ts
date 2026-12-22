@@ -207,7 +207,10 @@ describe("M8 console", () => {
     const r = await rig({ notifier: { fetch: net.f } });
     try {
       await r.adm("PUT", "/admin/alerts", { kind: "discord", url: HOOK });
-      assert.equal((await r.adm("GET", "/admin/state")).json.can_replace_token, true);
+      const st0 = (await r.adm("GET", "/admin/state")).json;
+      assert.equal(st0.can_replace_token, true);
+      assert.equal(st0.admin_token_since_ms, null, "a config that does not say when its token was made was given a time");
+      const t0 = Date.now();
       assert.equal((await r.adm("POST", "/admin/token", undefined, "not-the-token")).status, 401);
       const made = await r.adm("POST", "/admin/token");
       assert.equal(made.status, 200);
@@ -227,6 +230,12 @@ describe("M8 console", () => {
       assert.equal(state.json.wrong_admin_tokens.count, 2);
       const raw = JSON.parse(fs.readFileSync(r.file, "utf8"));
       assert.equal(raw.adminTokenSha256, sha(made.json.token));
+      // when the token now in force was made: in the state, in the config, and still there for a firewall started on that config
+      assert.ok(state.json.admin_token_since_ms >= t0 && state.json.admin_token_since_ms <= Date.now(), `admin_token_since_ms ${state.json.admin_token_since_ms}`);
+      assert.equal(raw.adminTokenSince, state.json.admin_token_since_ms);
+      assert.equal(loadConfig(r.file).adminTokenSince, raw.adminTokenSince);
+      const badFile = path.join(path.dirname(r.file), "bad.json");
+      for (const bad of ["yesterday", -1, 1.5]) { fs.writeFileSync(badFile, JSON.stringify({ ...raw, adminTokenSince: bad })); assert.throws(() => loadConfig(badFile), /adminTokenSince must be a time/, String(bad)); }
       assert.equal(fs.statSync(r.file).mode & 0o777, 0o600);
       const first = (await r.adm("GET", "/admin/changes", undefined, made.json.token)).json.changes[0];
       assert.deepEqual([first.what, first.key], ["token", "admin_token"]);

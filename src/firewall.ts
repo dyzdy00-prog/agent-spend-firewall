@@ -59,6 +59,8 @@ export interface FirewallConfig {
   auto_pause_after?: number;
   /** M8: sha256 hex of the owner's admin token. Absent (or the example placeholder) = console disabled. */
   adminTokenSha256?: string;
+  /** When the admin token now in force was made, in ms since 1970. Written by setup and by every replacement; absent in older configs. */
+  adminTokenSince?: number;
   /** M8: payments whose usd value is above this wait for the owner. Absent = no approvals. */
   approve_above_usd?: string;
   /** M8: seconds a payment waits for the owner (10..3600, default 120). */
@@ -282,6 +284,12 @@ export function parseConfig(raw: unknown): FirewallConfig {
     else if (typeof v === "string" && v.startsWith("REPLACE_WITH")) adminTokenSha256 = undefined; // example placeholder: console disabled
     else bad.push("adminTokenSha256 must be lowercase sha256 hex (64 chars)");
   }
+  let adminTokenSince: number | undefined;
+  if (raw.adminTokenSince !== undefined) {
+    const v = raw.adminTokenSince;
+    if (typeof v === "number" && Number.isSafeInteger(v) && v > 0) adminTokenSince = v;
+    else bad.push("adminTokenSince must be a time in milliseconds since 1970");
+  }
   let approve_above_usd: string | undefined;
   if (raw.approve_above_usd !== undefined) approve_above_usd = dec("approve_above_usd", raw.approve_above_usd);
   let approval_timeout_s = 120;
@@ -302,6 +310,7 @@ export function parseConfig(raw: unknown): FirewallConfig {
   }
   const cfg: FirewallConfig = { listen, keyDir, storePath, logPath, allowPrivateHosts, agents, assets, policy, cache_ttl_s, share_cache, paused, catalogDir, approval_timeout_s, revokedAgents, pausedAgents };
   if (adminTokenSha256 !== undefined) cfg.adminTokenSha256 = adminTokenSha256;
+  if (adminTokenSince !== undefined) cfg.adminTokenSince = adminTokenSince;
   if (approve_above_usd !== undefined) cfg.approve_above_usd = approve_above_usd;
   if (maxRatio !== undefined) cfg.max_price_vs_catalog = maxRatio;
   if (maxJump !== undefined) cfg.max_price_jump = maxJump;
@@ -1568,6 +1577,7 @@ function makeAdmin(cfg: FirewallConfig, firewall: Firewall, configPath: string |
   const stateJson = () => ({
     wrong_admin_tokens: { count: wrongTokens, last_ms: wrongTokenLast, since_ms: wrongSince },
     can_replace_token: configPath !== undefined,
+    admin_token_since_ms: cfg.adminTokenSince ?? null,
     persisted: configPath !== undefined,
     connect: connect === undefined ? null : { agent_token_file: connect.agentTokenFile, mcp_path: connect.mcpPath },
     addresses: firewall.addresses,
@@ -1789,7 +1799,8 @@ function makeAdmin(cfg: FirewallConfig, firewall: Firewall, configPath: string |
       if (configPath === undefined) return reply(res, 409, { error: "this firewall was not started from a config file, so it has nowhere to keep a new token" });
       const token = randomBytes(32).toString("hex");
       const digest = createHash("sha256").update(token).digest();
-      try { persist((raw) => { raw.adminTokenSha256 = digest.toString("hex"); }); }
+      const made = Date.now();
+      try { persist((raw) => { raw.adminTokenSha256 = digest.toString("hex"); raw.adminTokenSince = made; }); }
       catch { return reply(res, 500, { error: "cannot write the config file; nothing changed" }); }
       let file: string | null = null;
       if (connect?.adminTokenFile !== undefined) {
@@ -1803,7 +1814,7 @@ function makeAdmin(cfg: FirewallConfig, firewall: Firewall, configPath: string |
       }
       prevAdminHash = adminHash; replacedAt = Date.now();
       adminHash = digest;
-      cfg.adminTokenSha256 = digest.toString("hex");
+      cfg.adminTokenSha256 = digest.toString("hex"); cfg.adminTokenSince = made;
       noteChanges([{ what: "token", key: "admin_token", was: "the token until now", now: "a new token" }]);
       return reply(res, 200, { token, file });
     }

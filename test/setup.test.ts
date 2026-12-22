@@ -105,7 +105,10 @@ describe("replaceAdminToken", () => {
     assert.equal(after.adminTokenSha256, sha(now));
     assert.notEqual(after.adminTokenSha256, sha(old), "the old token would still be accepted");
     for (const f of [s.configPath, s.adminTokenPath]) assert.equal(mode(f), 0o600, f);
-    assert.deepEqual({ ...after, adminTokenSha256: "" }, { ...before, adminTokenSha256: "" }, "another setting changed with the token");
+    assert.deepEqual({ ...after, adminTokenSha256: "", adminTokenSince: 0 }, { ...before, adminTokenSha256: "", adminTokenSince: 0 }, "another setting changed with the token");
+    // when each token was made is written with it: by the first setup, and again by the replacement
+    assert.ok(Number.isSafeInteger(before.adminTokenSince) && before.adminTokenSince <= Date.now() && before.adminTokenSince > Date.now() - 600_000, `setup wrote adminTokenSince ${before.adminTokenSince}`);
+    assert.ok(after.adminTokenSince >= before.adminTokenSince && after.adminTokenSince <= Date.now(), `the replacement wrote adminTokenSince ${after.adminTokenSince}`);
     assert.deepEqual(fs.readdirSync(dir).filter((f) => f.endsWith(".tmp")), [], "a temporary file was left behind");
     assert.equal(fs.readFileSync(s.agentTokenPath, "utf8").trim().length, 64, "the agent's token was touched");
     parseConfig(after);

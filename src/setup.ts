@@ -58,6 +58,7 @@ export function ensureSetup(dir: string, keyDir: string, template: Record<string
   cfg.storePath = path.join(dir, "state.db");
   cfg.logPath = path.join(dir, "decisions.jsonl");
   cfg.adminTokenSha256 = sha(admin);
+  cfg.adminTokenSince = Date.now();
   cfg.approve_above_usd = "0.03";
   cfg.allowPrivateHosts = [];
   cfg.agents = { [sha(agent)]: FIRST_AGENT };
@@ -87,6 +88,7 @@ export function replaceAdminToken(s: SetupResult): void {
     fs.renameSync(tmp, file);
   };
   raw.adminTokenSha256 = sha(token);
+  raw.adminTokenSince = Date.now();
   put(s.adminTokenPath, token + "\n");
   put(s.configPath, JSON.stringify(raw, null, 2) + "\n");
 }

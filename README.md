@@ -223,6 +223,8 @@ When an action fails: a button whose request did not go through (the firewall is
 
 When the firewall stops answering while the console is open, the page says so after the second missed answer: "The firewall is not answering. Last heard from at …", that what it shows is as it was then, that nothing pressed will reach it, and that if the firewall itself has stopped no agent can pay through it. Before, the page went on showing its last numbers as if they were live. The bar goes away by itself when an answer comes.
 
+Connect also says how long the admin token has been in use ("since 3 Dec, 09:12 (19 days)"): the time is written into the config when setup makes the token and each time it is replaced, from the console or with `--new-token`.
+
 A console whose token was replaced from another console is told exactly that: the firewall answers the token it accepted until then with the time it was replaced, and the page says "The admin token was replaced at …", what to do if it was the owner, and what to do if it was not. Any other wrong token is told nothing.
 
 The demo console shows these too: its side panel has three buttons under "When the firewall has trouble" that put the pretend firewall out of reach for eight seconds, make it slow for twelve, or ask it with a wrong admin token, so a visitor sees what the console says in each case without having to break anything.
@@ -353,6 +355,7 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 - `SECURITY.md` says only things the code still does: the option, the file, the buttons and the alert it names are looked up in the source (`test/setup.test.ts`)
 - the restart walk also replaces the token from outside the page, as another console would: the page is put away, says when the token was replaced and what to do, and opens again with the new one
 - the count of wrong admin tokens comes through a restart: the file holds the same three numbers and no token, a firewall started again on the same files goes on from them, and a file that is not ours is not believed (`test/console.test.ts`)
+- how long the admin token has been in use: written by setup and by each replacement, said in the state and on the Connect page before and after a replacement, and a value that is not a time is refused when the config is read
 - a walk that stands still says where: the last thing the page was waiting for, whether the page still answers, whether it counts as hidden and whether its timers still run (`ASF_WALK_GUARD_MS` shortens the ten-minute guard to see it)
 - nobody is sent a tour picture far bigger than their screen can show: each has a half-size copy (`docs/shots/small/`, made by the same `node scripts/shots.mjs`), and the walk fails when the picture a screen was sent is over 2.2 times as wide as the dots it fills; a phone and an ordinary desktop screen now fetch 888 KB for the whole tour instead of 2 MB
 - what the landing page costs before a visitor scrolls: everything fetched by then is added up (145 KB in 9 files) and may not pass 300 KB; the tour's pictures, 2 MB together, are fetched when the tour comes near the screen or is pressed, every picture below the first screen is marked to load late, and every picture states its size so the page does not jump

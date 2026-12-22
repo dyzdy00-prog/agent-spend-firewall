@@ -653,7 +653,7 @@ it("the firewall stopped and started again with a new admin token, under a conso
       "stop the firewall": async () => { await stop(); return "stopped"; },
       "start the firewall with a new token": async () => { await start("--new-token"); second = token(); return second; },
       "say the token in the file": async () => token(),
-    })) as unknown as { threw?: string; errors: string[]; findings: string[]; stopped?: string; lost?: string; keptWhileLost?: boolean; shutOut?: string; left?: unknown; oldRefused?: string; oldKept?: boolean; opened?: unknown; wrong?: string; wrongSeen?: boolean; wrongStaysSeen?: boolean; replaceAsk?: string; replaced?: string; replacedElsewhere?: string; afterElsewhere?: unknown; replacedHolds?: unknown; afterReplace?: unknown };
+    })) as unknown as { threw?: string; errors: string[]; findings: string[]; stopped?: string; lost?: string; keptWhileLost?: boolean; shutOut?: string; left?: unknown; oldRefused?: string; oldKept?: boolean; opened?: unknown; wrong?: string; wrongSeen?: boolean; wrongStaysSeen?: boolean; replaceAsk?: string; replaced?: string; replacedElsewhere?: string; afterElsewhere?: unknown; tokenAge?: string | null; tokenAgeAfter?: string | null; replacedHolds?: unknown; afterReplace?: unknown };
     assert.equal(out.threw, undefined, `the walk stopped: ${out.threw}`);
     assert.equal(out.stopped, "stopped");
     assert.ok(second !== "" && second !== first, "the firewall came back with the token it had");
@@ -670,6 +670,8 @@ it("the firewall stopped and started again with a new admin token, under a conso
     assert.ok(tries >= 1 && tries <= 4, `what the owner is told about the wrong tokens: ${out.wrong}`);
     t.diagnostic(`after the restart the first page says: "${out.wrong?.slice(0, 120)}…"`);
     assert.deepEqual([out.wrongSeen, out.wrongStaysSeen], [true, true], "the note about wrong tokens could not be put away, or came back by itself");
+    // How long the token has been in use: said before it is replaced and after.
+    for (const [when, text] of [["before", out.tokenAge], ["after", out.tokenAgeAfter]]) assert.match(text ?? "", /^This token has been in use since \d.* today\.$/, `how long the token has been in use, ${when} it was replaced`);
     // The token replaced from the page: asked twice, done, and the page that did it stays in.
     assert.match(out.replaceAsk ?? "", /Replace it now.*Keep the token.*Every other open console will be signed out\.$/, "what the second press says before anything is done");
     assert.match(out.replaced ?? "", /^Replaced\. This page goes on with the new token\. Every other open console is put away .* the one line in .*admin\.token\.$/, "what the owner is told once the token is replaced");
