@@ -6,6 +6,7 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { createHash } from "node:crypto";
+import { DatabaseSync } from "node:sqlite";
 import { decodePaymentSignatureHeader, encodePaymentRequiredHeader, encodePaymentResponseHeader } from "@x402/core/http";
 import type { PaymentPayload, PaymentRequired, PaymentRequirements } from "@x402/core/types";
 import { RULE_WORDS } from "../src/notify.ts";
@@ -243,6 +244,22 @@ describe("M8 console", () => {
       await sleep(200);
       assert.ok(net.texts.includes("Rules changed in the console: the admin token was replaced, and the one before it opens nothing. If this was not you, someone else has your admin token."), net.texts.join(" | "));
       assert.equal(net.texts.join(" ").includes(made.json.token), false, "the token itself was sent in an alert");
+    } finally { await done(r); }
+  });
+
+  it("a payment the firewall cannot write down as not delivered is still told to the agent as paid and not delivered, not as an error", async () => {
+    const r = await rig();
+    try {
+      r.seller.empty.add("/nothing");
+      // The state file loses the table that remembers sellers who took money and sent nothing: every write to it now fails.
+      const db = new DatabaseSync(path.join(path.dirname(r.file), "state.db"));
+      db.exec("DROP TABLE undelivered"); db.close();
+      const got = await r.call(`http://${r.seller.host}/nothing`);
+      assert.equal(got.status, 200, `the agent was answered ${got.status} ${JSON.stringify(got.json).slice(0, 200)}`);
+      assert.equal(got.json.paid?.usd6, "10000", "the agent was not told that it paid");
+      assert.equal(r.paidCount(), 1);
+      const line = readLog(r).at(-1);
+      assert.deepEqual([line.allow, line.delivered, line.sellerError], [true, false, "empty_response"], "the decision log does not say paid and not delivered");
     } finally { await done(r); }
   });
 

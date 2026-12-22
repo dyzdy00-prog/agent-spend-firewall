@@ -300,6 +300,7 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 - A signed but unsettled authorization still counts against the budget until it expires, because the seller could still submit it.
 - Testnet assets only, stablecoins only (USD), `exact` scheme only. No mainnet, no other schemes.
 - Pre-release, not audited. Keys are plain files with mode 0600 under `~/.agent-spend-firewall`. What it is meant to stop, what it is not, how the console protects itself and how to report a problem: [SECURITY.md](SECURITY.md).
+- If the state file cannot be written just after a payment that was not delivered, the agent and the decision log are still told "paid, not delivered"; that one payment is then missing from the count that blocks a seller after several of them.
 - The firewall protects the payment path; it does not judge whether the content bought is useful.
 
 ## How it is tested
@@ -310,7 +311,7 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 |---|---|---|
 | The rule engine: every rule at its limit and one step past it | 278 | `test/policy.test.ts` |
 | Reading the bytes that would be signed (EVM, Solana), real and malformed | 155 | `test/evm.test.ts`, `test/svm.test.ts`, `test/svm-v1.test.ts` |
-| The firewall and its owner's API, against a seller on this machine | 110 | `test/firewall.test.ts`, `test/firewall-svm.test.ts`, `test/console.test.ts` |
+| The firewall and its owner's API, against a seller on this machine | 111 | `test/firewall.test.ts`, `test/firewall-svm.test.ts`, `test/console.test.ts` |
 | The guard on internal addresses | 32 | `test/netguard.test.ts` |
 | State, keys, first-run set-up | 42 | `test/store.test.ts`, `test/keys-signers.test.ts`, `test/setup.test.ts` |
 | Alerts and the public catalogs | 27 | `test/notify.test.ts`, `test/catalog.test.ts` |
@@ -356,6 +357,7 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 - the restart walk also replaces the token from outside the page, as another console would: the page is put away, says when the token was replaced and what to do, and opens again with the new one
 - the count of wrong admin tokens comes through a restart: the file holds the same three numbers and no token, a firewall started again on the same files goes on from them, and a file that is not ours is not believed (`test/console.test.ts`)
 - how long the admin token has been in use: written by setup and by each replacement, said in the state and on the Connect page before and after a replacement, and a value that is not a time is refused when the config is read
+- a payment whose "not delivered" note cannot be written (the test takes that table out of the state file): the agent is answered paid and not delivered, the decision log says the same, and no error is returned for money that has left (`test/console.test.ts`)
 - a walk that stands still says where: the last thing the page was waiting for, whether the page still answers, whether it counts as hidden and whether its timers still run (`ASF_WALK_GUARD_MS` shortens the ten-minute guard to see it)
 - nobody is sent a tour picture far bigger than their screen can show: each has a half-size copy (`docs/shots/small/`, made by the same `node scripts/shots.mjs`), and the walk fails when the picture a screen was sent is over 2.2 times as wide as the dots it fills; a phone and an ordinary desktop screen now fetch 888 KB for the whole tour instead of 2 MB
 - what the landing page costs before a visitor scrolls: everything fetched by then is added up (145 KB in 9 files) and may not pass 300 KB; the tour's pictures, 2 MB together, are fetched when the tour comes near the screen or is pressed, every picture below the first screen is marked to load late, and every picture states its size so the page does not jump

@@ -1149,7 +1149,11 @@ export async function createFirewall(cfg: FirewallConfig, opts: FirewallOptions 
     const empty = second !== undefined && status < 400 && !isRedirect(status) && settled && second.body.trim() === "";
     if (empty && sellerError === undefined) sellerError = "empty_response";
     const delivered = second !== undefined && status < 400 && !isRedirect(status) && settled && !empty;
-    if (!delivered) store.markUndelivered(host, Math.floor(Date.now() / 1000));
+    if (!delivered) {
+      // The money has left by now. If the state file cannot take this note, the agent and the decision log are still told what
+      // happened; only the count toward blocking this seller misses one.
+      try { store.markUndelivered(host, Math.floor(Date.now() / 1000)); } catch { /* told below, in the log and the answer */ }
+    }
     else if (dec && dec.allow) {
       // What the seller has earned: the ordinary cap from now on, and a remembered price for this address.
       try {
