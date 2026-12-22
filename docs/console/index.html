@@ -324,7 +324,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
       var sent = tok;
       var asked = fetch(path, { method: method, signal: ctl ? ctl.signal : undefined, headers: Object.assign({ authorization: "Bearer " + (tok || "") }, body ? { "content-type": "application/json" } : {}), body: body ? JSON.stringify(body) : undefined });
       return Promise.race([asked, slow]).then(function (r) { clearTimeout(t); return r; }, function (e) { clearTimeout(t); throw e; })
-        .then(function (r) { if (r.status === 401 && (swapping || sent !== tok)) { var s = new Error("The token was replaced while this was being asked"); s.lost = true; throw s; } if (r.status === 401 || r.status === 404 && path === "/admin/state") { var e = new Error(r.status === 401 ? "auth" : "disabled"); e.code = r.status; throw e; } return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || ("HTTP " + r.status)); return j; }); });
+        .then(function (r) { if (r.status === 401 && (swapping || sent !== tok)) { var s = new Error("The token was replaced while this was being asked"); s.lost = true; throw s; } if (r.status === 401) return r.json().then(function (j) { return j; }, function () { return {}; }).then(function (j) { var e = new Error("auth"); e.code = 401; if (j && typeof j.replaced_ms === "number") e.replaced = j.replaced_ms; throw e; }); if (r.status === 404 && path === "/admin/state") { var e = new Error("disabled"); e.code = r.status; throw e; } return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || ("HTTP " + r.status)); return j; }); });
     }
     return {
       setToken: function (t) { tok = t; try { sessionStorage.setItem("asf-admin", t); } catch (e) {} },
@@ -863,7 +863,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
   var S = { tab: "overview", state: null, pending: [], log: [], filter: "all", ruleDraft: null, ruleMsg: null, agentMsg: null, said: null, actAgent: "research", repDays: 7, rep: null, wiz: { tpl: "researcher", id: "", budget: "0.10", daily: "", task: "" }, limDraft: null, limMsg: null, run: null, runAgent: "", runTask: "", runMsg: null, runTpl: "", readerMsg: null, history: [], schedules: [], runEvery: 3600, schedMsg: null };
   function changed() { load().then(render); }
   // An action that failed and has no words of its own for it: the reason, in a bar at the top of the page.
-  function oops(e) { if (e && e.message === "auth" && S.state) return shutOut(); var m = String((e && e.message) || e || "").replace(/\s+/g, " ").trim().slice(0, 200); var was = S.oops; S.oops = m ? (/[.!?]$/.test(m) ? m : m + ".") : "The firewall did not answer."; if (S.state && S.oops !== was) render(); }
+  function oops(e) { if (e && e.message === "auth" && S.state) return shutOut(null, e); var m = String((e && e.message) || e || "").replace(/\s+/g, " ").trim().slice(0, 200); var was = S.oops; S.oops = m ? (/[.!?]$/.test(m) ? m : m + ".") : "The firewall did not answer."; if (S.state && S.oops !== was) render(); }
   // A request that never reached the firewall (the browser's own "Failed to fetch", "Load failed", "NetworkError") is a missed
   // answer like any other: it counts towards the bar that says the firewall is not answering, which speaks for all of them.
   window.addEventListener("unhandledrejection", function (ev) { var r = ev.reason; if (r && (r.lost || r.name === "AbortError" || r instanceof TypeError && /fetch|network|load failed/i.test(r.message))) { missed(); return; } oops(r); });
@@ -1598,7 +1598,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     body.push(h("div", { class: "row", style: "margin-top:10px" }, t.ask
       ? [h("button", { class: "btn solid", id: "tokYes", text: "Replace it now", disabled: t.busy ? "disabled" : null, onclick: function () {
             S.tokenStep = { ask: true, busy: true }; render();
-            api.replaceToken().then(function (r) { S.tokenStep = { done: r }; changed(); }, function (e) { if (e && e.message === "auth") return shutOut(); S.tokenStep = { err: (e && e.message) || "the firewall did not answer" }; render(); });
+            api.replaceToken().then(function (r) { S.tokenStep = { done: r }; changed(); }, function (e) { if (e && e.message === "auth") return shutOut(null, e); S.tokenStep = { err: (e && e.message) || "the firewall did not answer" }; render(); });
           } }), h("button", { class: "btn", id: "tokNo", text: "Keep the token", onclick: function () { S.tokenStep = null; render(); } }),
          h("span", { class: "why", text: "Every other open console will be signed out." })]
       : [h("button", { class: "btn", id: "tokGo", text: t.done ? "Replace it again" : "Replace the admin token", onclick: function () { S.tokenStep = { ask: true }; render(); } })]));
@@ -2865,7 +2865,9 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
   }
   // The firewall stopped accepting this page's token while the console was open (it was started again with a new one, or the
   // token was changed): what was on the screen is put away, the token is forgotten, and the owner is asked for the new one.
-  function shutOut(msg) {
+  function shutOut(msg, why) {
+    // The firewall says when the token this page holds is the one that was replaced; then the owner is told that, not left to guess.
+    if (!msg && why && typeof why.replaced === "number") msg = "The admin token was replaced at " + new Date(why.replaced).toLocaleTimeString() + ", from a console of this firewall. This page still held the one before it, which opens nothing now, so what was on the screen has been put away. If it was you, paste the new one: the one line in the file admin.token in the firewall\u2019s settings folder. If it was not you, someone else holds a token to your firewall: sign in, look at Changes, and replace the token again.";
     clearInterval(timer); timer = null; S.state = null; S.oops = null; if (api.forget) api.forget();
     var bar = $("lost"); bar.hidden = true; bar.textContent = ""; slowRuns = 0; $("slow").hidden = true; $("stopBtn").hidden = true; $("outBtn").hidden = true;
     $("mode").textContent = "console"; $("mode").className = "pill";
@@ -2880,7 +2882,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
       timer = setInterval(function () {
         if (asking) return; asking = true; var asked = Date.now();
         var busy = S.tab === "rules" || (document.activeElement && /^(INPUT|SELECT)$/.test(document.activeElement.tagName));
-        load().then(function () { asking = false; heard(); pace(Date.now() - asked); var now = snapshot(); if (now !== seen && !busy) { seen = now; render(); } }, function (e) { asking = false; if (e && e.message === "auth") shutOut(); else missed(); });
+        load().then(function () { asking = false; heard(); pace(Date.now() - asked); var now = snapshot(); if (now !== seen && !busy) { seen = now; render(); } }, function (e) { asking = false; if (e && e.message === "auth") shutOut(null, e); else missed(); });
       }, DEMO ? 1000 : 1500);
     }, function (e) {
       if (e.message === "disabled") login("The console is switched off: this firewall's config has no adminTokenSha256. See bench/README.md.");

@@ -1714,6 +1714,12 @@ function makeAdmin(cfg: FirewallConfig, firewall: Firewall, configPath: string |
     return [head, ...rows].join("\n") + "\n";
   };
 
+  // True when the token asked with is the one this firewall accepted until it was replaced: its holder is told that it was
+  // replaced, and when, instead of a bare refusal. It tells nothing else, and the token opens nothing.
+  const replacedToken = (header: string | undefined): boolean => {
+    const m = header === undefined ? null : /^Bearer (.+)$/i.exec(header);
+    return m !== null && prevAdminHash !== null && timingSafeEqual(prevAdminHash, createHash("sha256").update(m[1]!).digest());
+  };
   const authorized = (header: string | undefined): boolean => {
     if (adminHash === null || header === undefined) return false;
     const m = /^Bearer (.+)$/i.exec(header);
@@ -1738,7 +1744,7 @@ function makeAdmin(cfg: FirewallConfig, firewall: Firewall, configPath: string |
 
   async function handle(req: http.IncomingMessage, res: http.ServerResponse, url: URL): Promise<void> {
     if (adminHash === null) return reply(res, 404, { error: "not found" });
-    if (!authorized(req.headers.authorization)) return reply(res, 401, { error: "unauthorized" });
+    if (!authorized(req.headers.authorization)) return reply(res, 401, replacedToken(req.headers.authorization) ? { error: "unauthorized", replaced_ms: replacedAt } : { error: "unauthorized" });
     const method = req.method ?? "";
     const p = url.pathname;
     const jsonBody = async (): Promise<{ ok: true; value: unknown } | { ok: false }> => {

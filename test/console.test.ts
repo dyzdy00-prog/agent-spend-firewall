@@ -192,11 +192,18 @@ describe("M8 console", () => {
       assert.equal(made.status, 200);
       assert.match(made.json.token, /^[0-9a-f]{64}$/);
       assert.equal(made.json.file, null, "no token file was named to this firewall");
-      assert.equal((await r.adm("GET", "/admin/state")).status, 401, "the old token still opens the console");
+      const before = Date.now();
+      assert.equal((await r.adm("POST", "/admin/token", undefined, "not-the-token")).json.replaced_ms, undefined, "a wrong token that was never this firewall's was told of the replacement");
+      const refused = await r.adm("GET", "/admin/state");
+      assert.equal(refused.status, 401, "the old token still opens the console");
+      // the holder of the replaced token is told that it was replaced and when; any other wrong token is told nothing
+      assert.deepEqual(Object.keys(refused.json).sort(), ["error", "replaced_ms"]);
+      assert.ok(refused.json.replaced_ms >= before - 5000 && refused.json.replaced_ms <= Date.now(), `replaced_ms ${refused.json.replaced_ms}`);
+      assert.deepEqual((await r.adm("GET", "/admin/state", undefined, "f".repeat(64))).json, { error: "unauthorized" });
       const state = await r.adm("GET", "/admin/state", undefined, made.json.token);
       assert.equal(state.status, 200);
-      // one wrong try before the change; the old token just after it is refused and not counted
-      assert.equal(state.json.wrong_admin_tokens.count, 1);
+      // wrong tries: one token before and after the change (one try, asked twice within moments), and another wrong token; the old token just after the change is refused and not counted
+      assert.equal(state.json.wrong_admin_tokens.count, 2);
       const raw = JSON.parse(fs.readFileSync(r.file, "utf8"));
       assert.equal(raw.adminTokenSha256, sha(made.json.token));
       assert.equal(fs.statSync(r.file).mode & 0o777, 0o600);

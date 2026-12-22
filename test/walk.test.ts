@@ -653,7 +653,7 @@ it("the firewall stopped and started again with a new admin token, under a conso
       "stop the firewall": async () => { await stop(); return "stopped"; },
       "start the firewall with a new token": async () => { await start("--new-token"); second = token(); return second; },
       "say the token in the file": async () => token(),
-    })) as unknown as { threw?: string; errors: string[]; findings: string[]; stopped?: string; lost?: string; keptWhileLost?: boolean; shutOut?: string; left?: unknown; oldRefused?: string; oldKept?: boolean; opened?: unknown; wrong?: string; wrongSeen?: boolean; wrongStaysSeen?: boolean; replaceAsk?: string; replaced?: string; replacedHolds?: unknown; afterReplace?: unknown };
+    })) as unknown as { threw?: string; errors: string[]; findings: string[]; stopped?: string; lost?: string; keptWhileLost?: boolean; shutOut?: string; left?: unknown; oldRefused?: string; oldKept?: boolean; opened?: unknown; wrong?: string; wrongSeen?: boolean; wrongStaysSeen?: boolean; replaceAsk?: string; replaced?: string; replacedElsewhere?: string; afterElsewhere?: unknown; replacedHolds?: unknown; afterReplace?: unknown };
     assert.equal(out.threw, undefined, `the walk stopped: ${out.threw}`);
     assert.equal(out.stopped, "stopped");
     assert.ok(second !== "" && second !== first, "the firewall came back with the token it had");
@@ -676,6 +676,8 @@ it("the firewall stopped and started again with a new admin token, under a conso
     assert.deepEqual(out.replacedHolds, { other: true, shown: false, sameAsFile: true }, "the token the page holds after replacing it");
     assert.deepEqual(out.afterReplace, { nav: true, box: false, bar: false, guesses: false }, "the page that replaced the token, a few refreshes later");
     assert.notEqual(token(), second, "the token file still holds the token from before");
+    assert.match(out.replacedElsewhere ?? "", /^The admin token was replaced at \d.*from a console of this firewall\. This page still held the one before it.*put away\. If it was you, paste the new one.*admin\.token.*If it was not you, someone else holds a token to your firewall: sign in, look at Changes, and replace the token again\.$/, "what a console is told when another one replaced the token");
+    assert.deepEqual(out.afterElsewhere, { nav: true, guesses: false }, "the console after the token another console made was pasted");
     assert.deepEqual(out.findings, [], "text that no owner should see");
     assert.deepEqual(out.errors, [], "script errors in the console");
   } finally {

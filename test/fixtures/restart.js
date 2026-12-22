@@ -56,6 +56,14 @@
     [].slice.call(document.querySelectorAll("nav a, nav button")).filter(function (x) { return /^Overview$/.test(x.innerText.trim()); })[0].click(); await sleep(300);
     out.afterReplace.guesses = !!document.getElementById("wrongTok");
     slips("after the token was replaced from the page");
+    // The same thing seen from the other side: another console replaces the token, and this page still holds the one before it.
+    // The firewall tells it that the token was replaced and when, and the page tells the owner that, with what to do in either case.
+    var other = await (await fetch("/admin/token", { method: "POST", headers: { authorization: "Bearer " + held } })).json();
+    await need("the box for the token, after another console replaced it", function () { return document.getElementById("loginTok"); });
+    out.replacedElsewhere = said(); slips("the token replaced by another console");
+    document.getElementById("loginTok").value = other.token; document.getElementById("loginGo").click();
+    await need("the console again, with the token the other console made", function () { return document.querySelector("nav"); });
+    await sleep(300); out.afterElsewhere = { nav: !!document.querySelector("nav"), guesses: !!document.getElementById("wrongTok") };
   } catch (e) { out.threw = String(e && e.message || e) + " | " + document.body.innerText.replace(/\s+/g, " ").slice(0, 300); }
   (window.__stopped || []).slice(0, 10).forEach(function (x) { out.findings.push("the page's own rules stopped it: " + x); });
   return JSON.stringify(out);
