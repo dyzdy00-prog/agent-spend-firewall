@@ -853,8 +853,8 @@ PAID $0.01</pre>
     <p class="sub">Whoever opens your console can raise every limit. So the console looks after its own key, tells you when someone tries another, and says plainly when the firewall behind it is slow or gone.</p>
   </div>
   <dl class="facts facts4">
-    <div><dt>One key, replaced in a press</dt><dd>The admin token opens the console. If it got out, replace it under Connect: the old one opens nothing from that moment, and your agents keep working.</dd></div>
-    <div><dt>A wrong key is told</dt><dd>A try with a wrong token is refused, counted, shown on the first page and sent to your alert channel.</dd></div>
+    <div><dt>One key, replaced in a press</dt><dd>The admin token opens the console, and Connect says how long it has been in use. If it got out, replace it there: the old one opens nothing from that moment, your agents keep working, and any console still holding it is told when it was replaced.</dd></div>
+    <div><dt>A wrong key is told</dt><dd>A try with a wrong token is refused, counted, shown on the first page and sent to your alert channel. The count survives a restart.</dd></div>
     <div><dt>Old numbers are called old</dt><dd>When the firewall stops answering or answers slowly, the console says so and since when. It does not show stale numbers as if they were now.</dd></div>
     <div><dt>Try it</dt><dd><a href="console/index.html">Open the demo console</a> and press the three buttons under “When the firewall has trouble”. What is protected and what is not: <a href="https://github.com/dyzdy00-prog/agent-spend-firewall/blob/main/SECURITY.md">SECURITY.md</a>.</dd></div>
   </dl>

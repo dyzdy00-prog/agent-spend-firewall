@@ -16,8 +16,8 @@ An agent that pays more, more often, or to someone other than its owner allowed.
 
 - It opens with the admin token, one line in `admin.token`. The config holds only its sha256.
 - The page keeps the token for the browser tab and nowhere else, and takes it out of the address bar. "Sign out" makes the browser forget it.
-- A token that got out can be replaced: in the console under Connect while the firewall runs, or at start with `npm start -- --new-token`. The old one opens nothing from that moment.
-- A try with a wrong token is refused, counted, shown on the console's first page and, when an alert channel is set, sent to it.
+- A token that got out can be replaced: in the console under Connect while the firewall runs, or at start with `npm start -- --new-token`. The old one opens nothing from that moment. A console that still holds it is told that the token was replaced and when, so a replacement the owner did not make is noticed. Connect also says how long the token in use has been in use.
+- A try with a wrong token is refused, counted, shown on the console's first page and, when an alert channel is set, sent to it. The count is kept in `admin-tries.json` next to the state file (three numbers, never a token), so stopping the firewall does not wipe it.
 - A change to the rules made in the console is listed there under Changes and sent to the alert channel too, so a change the owner did not make is noticed.
 - The page may talk only to the firewall that served it (Content-Security-Policy), cannot be put in a frame, and every answer of the server says so.
 

@@ -124,6 +124,9 @@ describe("SECURITY.md", () => {
     assert.ok(doc.includes('"Sign out"') && src("console.html").includes('>Sign out<'), "the Sign out button");
     assert.ok(doc.includes("under Connect") && src("console.html").includes('"Replace the admin token"'), "the button that replaces the token");
     assert.ok(doc.includes("wrong token") && src("notify.ts").includes("A wrong admin token was tried at the console"), "the alert for a wrong token");
+    assert.ok(doc.includes("told that the token was replaced and when") && src("firewall.ts").includes("replaced_ms: replacedAt") && src("console.html").includes('"The admin token was replaced at "'), "a console told of the replacement");
+    assert.ok(doc.includes("how long the token in use has been in use") && src("console.html").includes('"This token has been in use since "') && src("setup.ts").includes("adminTokenSince"), "the token's age");
+    assert.ok(doc.includes("`admin-tries.json`") && src("firewall.ts").includes('"admin-tries.json"'), "the file that keeps the count of wrong tokens");
     assert.ok(doc.includes("cannot be put in a frame") && src("firewall.ts").includes("frame-ancestors 'none'"), "no frames");
     assert.ok(doc.includes("loopback host names") && src("firewall.ts").includes("DNS-rebinding guard"), "the host-name guard");
     assert.ok(doc.includes('"What is enforced"') && fs.readFileSync(path.join(ROOT, "README.md"), "utf8").includes("## What is enforced"), "the README heading it points to");
