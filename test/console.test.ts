@@ -136,7 +136,7 @@ describe("M8 console", () => {
     const r = await rig();
     try {
       const first = (await r.adm("GET", "/admin/state")).json.wrong_admin_tokens;
-      assert.deepEqual(first, { count: 0, last_ms: null });
+      assert.deepEqual(first, { count: 0, last_ms: null, since_ms: null });
       assert.equal((await r.adm("GET", "/admin/state", undefined, null)).status, 401);
       assert.equal((await fetch(`${r.base}/admin/state`, { headers: { authorization: `Basic ${ADMIN}` } })).status, 401);
       assert.equal((await r.adm("GET", "/admin/state")).json.wrong_admin_tokens.count, 0, "a question without a token was counted as a wrong one");
@@ -149,7 +149,28 @@ describe("M8 console", () => {
       assert.equal(now.count, 2);
       assert.ok(now.last_ms >= before && now.last_ms <= Date.now(), `last_ms ${now.last_ms}`);
       assert.equal((await r.adm("GET", "/admin/state")).json.paused, false, "a wrong token changed something");
-    } finally { await done(r); }
+      assert.ok(now.since_ms >= before && now.since_ms <= now.last_ms, `since_ms ${now.since_ms}`);
+
+      // Stopped and started again on the same files: the count, its start and its last time are as they were, and it goes on from there.
+      const kept = path.join(path.dirname(r.file), "admin-tries.json");
+      await r.fw.close();
+      assert.deepEqual(JSON.parse(fs.readFileSync(kept, "utf8")), now);
+      assert.equal(fs.statSync(kept).mode & 0o777, 0o600);
+      assert.equal(fs.readFileSync(kept, "utf8").includes("not-the-token"), false, "a token that was tried was written down");
+      const again = await startFirewall(loadConfig(r.file), { configPath: r.file });
+      try {
+        const adm2 = async (token: string) => (await (await fetch(`http://127.0.0.1:${again.port}/admin/state`, { headers: { authorization: `Bearer ${token}` } })).json()) as any;
+        assert.deepEqual((await adm2(ADMIN)).wrong_admin_tokens, now, "the count did not come through the restart");
+        await adm2("another-wrong-one");
+        const more = (await adm2(ADMIN)).wrong_admin_tokens;
+        assert.deepEqual([more.count, more.since_ms], [3, now.since_ms]);
+      } finally { await again.close(); }
+      // A file that is not ours is not believed.
+      fs.writeFileSync(kept, '{"count":"many","last_ms":1,"since_ms":1}');
+      const third = await startFirewall(loadConfig(r.file), { configPath: r.file });
+      try { assert.deepEqual(((await (await fetch(`http://127.0.0.1:${third.port}/admin/state`, { headers: { authorization: `Bearer ${ADMIN}` } })).json()) as any).wrong_admin_tokens, { count: 0, last_ms: null, since_ms: null }); }
+      finally { await third.close(); }
+    } finally { await r.fw.close().catch(() => {}); await r.seller.close(); }
   });
 
   it("a try with a wrong admin token is told where the owner's alerts go: once, not again for the next try straight after, and not at all when that kind is switched off", async () => {
@@ -160,7 +181,7 @@ describe("M8 console", () => {
       const told = () => net.texts.filter((t) => t.startsWith("A wrong admin token was tried at the console"));
       assert.equal((await r.adm("GET", "/admin/state", undefined, "guess-one")).status, 401);
       await sleep(200);
-      assert.deepEqual(told(), ["A wrong admin token was tried at the console, once since the firewall started. The firewall refused it. A console left open with an old token counts; if it was not that, someone who can reach the console's address is trying tokens."]);
+      assert.deepEqual(told(), ["A wrong admin token was tried at the console, for the first time. The firewall refused it. A console left open with an old token counts; if it was not that, someone who can reach the console's address is trying tokens."]);
       // Another token straight after: counted, and the owner is not written to again within the quiet stretch for one kind.
       assert.equal((await r.adm("GET", "/admin/state", undefined, "guess-two")).status, 401);
       await sleep(200);

@@ -1539,9 +1539,34 @@ function makeAdmin(cfg: FirewallConfig, firewall: Firewall, configPath: string |
   const WRONG_TOKEN_BURST_MS = 5000;
   const REPLACED_GRACE_MS = 10_000;
   let prevAdminHash: Buffer | null = null, replacedAt = 0;
-  let wrongTokens = 0, wrongTokenLast: number | null = null, wrongTokenHash: Buffer | null = null;
+  let wrongTokens = 0, wrongTokenLast: number | null = null, wrongTokenHash: Buffer | null = null, wrongSince: number | null = null;
+  // The count of wrong tokens is kept next to the state file, so stopping the firewall does not wipe what the owner has not
+  // seen yet. Three numbers, never a token. Written at most once in TRIES_SAVE_MS however many tries come, and when closing.
+  const triesFile = path.join(path.dirname(cfg.storePath), "admin-tries.json");
+  try {
+    const j = JSON.parse(fs.readFileSync(triesFile, "utf8")) as Record<string, unknown>;
+    if (Number.isSafeInteger(j["count"]) && (j["count"] as number) > 0 && Number.isFinite(j["last_ms"]) && Number.isFinite(j["since_ms"])) {
+      wrongTokens = j["count"] as number; wrongTokenLast = j["last_ms"] as number; wrongSince = j["since_ms"] as number;
+    }
+  } catch { /* no file yet, or not one of ours: count from nothing */ }
+  const TRIES_SAVE_MS = 5000;
+  let triesSaved = 0, triesTimer: NodeJS.Timeout | null = null, triesDirty = false;
+  const saveTries = () => {
+    if (triesTimer !== null) { clearTimeout(triesTimer); triesTimer = null; }
+    if (!triesDirty) return;
+    triesDirty = false; triesSaved = Date.now();
+    const tmp = `${triesFile}.${process.pid}.tmp`;
+    try { fs.writeFileSync(tmp, JSON.stringify({ count: wrongTokens, last_ms: wrongTokenLast, since_ms: wrongSince }) + "\n", { mode: 0o600 }); fs.renameSync(tmp, triesFile); }
+    catch { try { fs.rmSync(tmp, { force: true }); } catch { /* ignore */ } }
+  };
+  const keepTries = () => {
+    triesDirty = true;
+    if (triesTimer !== null) return;
+    const wait = triesSaved + TRIES_SAVE_MS - Date.now();
+    if (wait <= 0) saveTries(); else { triesTimer = setTimeout(saveTries, wait); triesTimer.unref(); }
+  };
   const stateJson = () => ({
-    wrong_admin_tokens: { count: wrongTokens, last_ms: wrongTokenLast },
+    wrong_admin_tokens: { count: wrongTokens, last_ms: wrongTokenLast, since_ms: wrongSince },
     can_replace_token: configPath !== undefined,
     persisted: configPath !== undefined,
     connect: connect === undefined ? null : { agent_token_file: connect.agentTokenFile, mcp_path: connect.mcpPath },
@@ -1737,7 +1762,8 @@ function makeAdmin(cfg: FirewallConfig, firewall: Firewall, configPath: string |
         // The owner is told where alerts go; the notifier itself keeps repeats of one kind ten minutes apart.
         firewall.alerts.event({ type: "token", agent: "", count: wrongTokens });
       }
-      wrongTokenHash = digest; wrongTokenLast = now;
+      wrongTokenHash = digest; wrongTokenLast = now; wrongSince ??= now;
+      keepTries();
     }
     return ok;
   };
@@ -2194,7 +2220,7 @@ function makeAdmin(cfg: FirewallConfig, firewall: Firewall, configPath: string |
     }
     return reply(res, 404, { error: "not found" });
   }
-  return { handle, tick };
+  return { handle, tick, flush: saveTries };
 }
 
 const HOST_HEADER_OK = /^(127(\.\d{1,3}){3}|localhost|\[::1\])(:\d+)?$/i;
@@ -2334,7 +2360,7 @@ export async function startFirewall(cfg: FirewallConfig, opts: FirewallOptions =
     close: () => new Promise<void>((resolve) => {
       clearInterval(scheduleTimer);
       server.closeAllConnections();
-      server.close(() => { firewall.close(); resolve(); });
+      server.close(() => { admin.flush(); firewall.close(); resolve(); });
     }),
   };
 }

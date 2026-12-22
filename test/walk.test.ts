@@ -300,7 +300,7 @@ it("the demo console, walked end to end, shows the owner no programming slip", a
     // The side panel's trouble buttons: what a visitor is shown for a firewall out of reach, a slow one, and a wrong admin token.
     assert.match(out.demoLost ?? "", /^The firewall is not answering\. Last heard from at \d/, "the demo's bar for a firewall out of reach");
     assert.match(out.demoSlow ?? "", /^The firewall is answering slowly: its last answer took [2-5] seconds\./, "the demo's note for a slow firewall");
-    assert.match(out.demoWrong ?? "", /^A wrong admin token was tried once\. Since this firewall was started, last at \d/, "the demo's note about a wrong token");
+    assert.match(out.demoWrong ?? "", /^A wrong admin token was tried once\. Counted since \d.* today, last at \d/, "the demo's note about a wrong token");
     assert.equal(out.demoWrongSeen, true, "the demo's note about a wrong token could not be put away");
     assert.match(out.busier?.to ?? "", /[?&]many\b/, "where the demo's link to the busier firm leads");
     assert.equal(out.threw, undefined, `the walk stopped after "${out.screens.at(-1)}": ${out.threw}`);
@@ -666,7 +666,7 @@ it("the firewall stopped and started again with a new admin token, under a conso
     assert.match(out.oldRefused ?? "", /^That token was not accepted\./, "what the owner is told when the old token is pasted again");
     assert.deepEqual(out.opened, { nav: true, bar: false, box: false, oops: false }, "the console after the new token was pasted");
     // The old console's last questions and the old token pasted again: the firewall counted them, and the owner is told.
-    const tries = /^A wrong admin token was tried once\. Since this firewall was started, last at \d/.test(out.wrong ?? "") ? 1 : Number(/^A wrong admin token was tried (\d+) times\. Since this firewall was started, last at \d/.exec(out.wrong ?? "")?.[1] ?? 0);
+    const tries = /^A wrong admin token was tried once\. Counted since \d.* today, last at \d/.test(out.wrong ?? "") ? 1 : Number(/^A wrong admin token was tried (\d+) times\. Counted since \d.* today, last at \d/.exec(out.wrong ?? "")?.[1] ?? 0);
     assert.ok(tries >= 1 && tries <= 4, `what the owner is told about the wrong tokens: ${out.wrong}`);
     t.diagnostic(`after the restart the first page says: "${out.wrong?.slice(0, 120)}…"`);
     assert.deepEqual([out.wrongSeen, out.wrongStaysSeen], [true, true], "the note about wrong tokens could not be put away, or came back by itself");

@@ -154,7 +154,7 @@ describe("owner alerts", () => {
     assert.match(list[0]!.text, /^Approval needed: research wants to pay \$0\.04 to data\.example\./);
     assert.equal(list[2]!.text, "Price went up: data.example/weather charged $0.02, last time $0.01. research paid it. Every change is on the seller's page in the console.");
     assert.equal(list[3]!.text, "Rules changed in the console: Most for a single payment: $0.05 to $0.50. If this was not you, someone else has your admin token.");
-    assert.equal(list[4]!.text, "A wrong admin token was tried at the console, 3 times since the firewall started. The firewall refused it. A console left open with an old token counts; if it was not that, someone who can reach the console's address is trying tokens.");
+    assert.equal(list[4]!.text, "A wrong admin token was tried at the console, 3 times so far. The firewall refused it. A console left open with an old token counts; if it was not that, someone who can reach the console's address is trying tokens.");
     assert.match(list[11]!.text, /^Last 7 days: 92 requests\. .* The week before: 66 requests, \$0\.55 paid\./);
     const page = fs.readFileSync(new URL("../src/console.html", import.meta.url), "utf8");
     const copy = /\/\*SAMPLES\*\/(.*?)\/\*END\*\//.exec(page);

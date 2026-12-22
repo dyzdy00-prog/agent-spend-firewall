@@ -227,7 +227,7 @@ export function textOf(e: NotifyEvent): string {
   if (e.type === "rules") return `Rules changed in the console: ${clean(e.detail, 300)}. If this was not you, someone else has your admin token.`;
   if (e.type === "token") {
     const n = Math.floor(e.count);
-    return `A wrong admin token was tried at the console, ${n === 1 ? "once" : `${n} times`} since the firewall started. The firewall refused it. A console left open with an old token counts; if it was not that, someone who can reach the console's address is trying tokens.`;
+    return `A wrong admin token was tried at the console, ${n === 1 ? "for the first time" : `${n} times so far`}. The firewall refused it. A console left open with an old token counts; if it was not that, someone who can reach the console's address is trying tokens.`;
   }
   if (e.type === "budget" && e.daily === true) {
     return `Daily limit warning: ${who} has used ${Math.floor(e.pct)}% of its daily limit, $${clean(e.spentUsd, 20)} of $${clean(e.budgetUsd, 20)} in the last 24 hours. At 100% its payments stop. Raise it in the console, Agents.`;
