@@ -111,3 +111,20 @@ describe("replaceAdminToken", () => {
     parseConfig(after);
   });
 });
+
+describe("SECURITY.md", () => {
+  it("says only things the code still does: the option, the files, the words on the page and in the alert", () => {
+    const doc = fs.readFileSync(path.join(ROOT, "SECURITY.md"), "utf8");
+    const src = (f: string) => fs.readFileSync(path.join(ROOT, "src", f), "utf8");
+    assert.ok(doc.includes("npm start -- --new-token") && src("start.ts").includes('"--new-token"'), "the option to replace the token");
+    assert.ok(doc.includes("`admin.token`") && src("setup.ts").includes('"admin.token"'), "the token file");
+    assert.ok(doc.includes('"Sign out"') && src("console.html").includes('>Sign out<'), "the Sign out button");
+    assert.ok(doc.includes("under Connect") && src("console.html").includes('"Replace the admin token"'), "the button that replaces the token");
+    assert.ok(doc.includes("wrong token") && src("notify.ts").includes("A wrong admin token was tried at the console"), "the alert for a wrong token");
+    assert.ok(doc.includes("cannot be put in a frame") && src("firewall.ts").includes("frame-ancestors 'none'"), "no frames");
+    assert.ok(doc.includes("loopback host names") && src("firewall.ts").includes("DNS-rebinding guard"), "the host-name guard");
+    assert.ok(doc.includes('"What is enforced"') && fs.readFileSync(path.join(ROOT, "README.md"), "utf8").includes("## What is enforced"), "the README heading it points to");
+    for (const m of doc.matchAll(/`((?:src|test|docs|bench)\/[^`]*)`/g)) assert.ok(fs.existsSync(path.join(ROOT, m[1]!)), `SECURITY.md names ${m[1]}, which is not in the repository`);
+  });
+});
+

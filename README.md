@@ -295,7 +295,7 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 - Solana devnet settles through our own facilitator (`bench/facilitator.ts`); the public test facilitator fails there on RPC limits. The public devnet RPC is rate-limited per IP, so pace calls or use your own endpoint.
 - A signed but unsettled authorization still counts against the budget until it expires, because the seller could still submit it.
 - Testnet assets only, stablecoins only (USD), `exact` scheme only. No mainnet, no other schemes.
-- Pre-release, not audited. Keys are plain files with mode 0600 under `~/.agent-spend-firewall`.
+- Pre-release, not audited. Keys are plain files with mode 0600 under `~/.agent-spend-firewall`. What it is meant to stop, what it is not, how the console protects itself and how to report a problem: [SECURITY.md](SECURITY.md).
 - The firewall protects the payment path; it does not judge whether the content bought is useful.
 
 ## How it is tested
@@ -308,7 +308,7 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 | Reading the bytes that would be signed (EVM, Solana), real and malformed | 155 | `test/evm.test.ts`, `test/svm.test.ts`, `test/svm-v1.test.ts` |
 | The firewall and its owner's API, against a seller on this machine | 110 | `test/firewall.test.ts`, `test/firewall-svm.test.ts`, `test/console.test.ts` |
 | The guard on internal addresses | 32 | `test/netguard.test.ts` |
-| State, keys, first-run set-up | 41 | `test/store.test.ts`, `test/keys-signers.test.ts`, `test/setup.test.ts` |
+| State, keys, first-run set-up | 42 | `test/store.test.ts`, `test/keys-signers.test.ts`, `test/setup.test.ts` |
 | Alerts and the public catalogs | 27 | `test/notify.test.ts`, `test/catalog.test.ts` |
 | The three ready-made agents and the optional Reader | 27 | `test/researcher.test.ts`, `test/shopper.test.ts`, `test/watcher.test.ts`, `test/reader.test.ts` |
 | The MCP server an agent talks to | 13 | `test/mcp.test.ts` |
@@ -348,6 +348,7 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 - the alert for a wrong admin token: sent once, not again for the next try straight after, listed among the alerts sent, not sent when that kind is switched off and still counted (`test/console.test.ts`)
 - the admin token replaced while the firewall runs: the old one is refused at once, the config holds the new hash, the token is in neither the list of changes nor the alert (`test/console.test.ts`); in the real console the page that replaced it stays open, holds the line that is in the file, and its own last questions with the old token (held back on purpose) neither sign it out nor count as guesses
 - the demo's trouble buttons, in every walk of the demo console: the bar for a firewall out of reach comes and goes, the note for a slow one comes and goes, the note about a wrong token appears on the first page and Seen puts it away
+- `SECURITY.md` says only things the code still does: the option, the file, the buttons and the alert it names are looked up in the source (`test/setup.test.ts`)
 - a walk that stands still says where: the last thing the page was waiting for, whether the page still answers, whether it counts as hidden and whether its timers still run (`ASF_WALK_GUARD_MS` shortens the ten-minute guard to see it)
 - nobody is sent a tour picture far bigger than their screen can show: each has a half-size copy (`docs/shots/small/`, made by the same `node scripts/shots.mjs`), and the walk fails when the picture a screen was sent is over 2.2 times as wide as the dots it fills; a phone and an ordinary desktop screen now fetch 888 KB for the whole tour instead of 2 MB
 - what the landing page costs before a visitor scrolls: everything fetched by then is added up (145 KB in 9 files) and may not pass 300 KB; the tour's pictures, 2 MB together, are fetched when the tour comes near the screen or is pressed, every picture below the first screen is marked to load late, and every picture states its size so the page does not jump
