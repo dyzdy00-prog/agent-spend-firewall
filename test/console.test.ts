@@ -181,6 +181,34 @@ describe("M8 console", () => {
     } finally { await done(q); }
   });
 
+  it("the admin token replaced while the firewall runs: the old one opens nothing at once, the new one does, the config holds its hash, and the owner's own last questions are not counted as guesses", async () => {
+    const net = fakeNet();
+    const r = await rig({ notifier: { fetch: net.f } });
+    try {
+      await r.adm("PUT", "/admin/alerts", { kind: "discord", url: HOOK });
+      assert.equal((await r.adm("GET", "/admin/state")).json.can_replace_token, true);
+      assert.equal((await r.adm("POST", "/admin/token", undefined, "not-the-token")).status, 401);
+      const made = await r.adm("POST", "/admin/token");
+      assert.equal(made.status, 200);
+      assert.match(made.json.token, /^[0-9a-f]{64}$/);
+      assert.equal(made.json.file, null, "no token file was named to this firewall");
+      assert.equal((await r.adm("GET", "/admin/state")).status, 401, "the old token still opens the console");
+      const state = await r.adm("GET", "/admin/state", undefined, made.json.token);
+      assert.equal(state.status, 200);
+      // one wrong try before the change; the old token just after it is refused and not counted
+      assert.equal(state.json.wrong_admin_tokens.count, 1);
+      const raw = JSON.parse(fs.readFileSync(r.file, "utf8"));
+      assert.equal(raw.adminTokenSha256, sha(made.json.token));
+      assert.equal(fs.statSync(r.file).mode & 0o777, 0o600);
+      const first = (await r.adm("GET", "/admin/changes", undefined, made.json.token)).json.changes[0];
+      assert.deepEqual([first.what, first.key], ["token", "admin_token"]);
+      assert.equal(JSON.stringify(first).includes(made.json.token), false, "the token itself was written into the list of changes");
+      await sleep(200);
+      assert.ok(net.texts.includes("Rules changed in the console: the admin token was replaced, and the one before it opens nothing. If this was not you, someone else has your admin token."), net.texts.join(" | "));
+      assert.equal(net.texts.join(" ").includes(made.json.token), false, "the token itself was sent in an alert");
+    } finally { await done(r); }
+  });
+
   it("every /admin route is 404 without adminTokenSha256, and with the example placeholder", async () => {
     for (const admin of [false, "placeholder"] as const) {
       const r = await rig({ admin });

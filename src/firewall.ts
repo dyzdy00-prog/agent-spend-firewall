@@ -464,7 +464,7 @@ export interface FirewallOptions {
    */
   practice?: PracticeScenarios;
   /** Where the first agent's token file and the MCP server are on this machine, so the console's Connect page can show commands that work as they are. */
-  connect?: { agentTokenFile: string; mcpPath: string };
+  connect?: { agentTokenFile: string; mcpPath: string; adminTokenFile?: string };
   /** Ready-made agents the console can run as one of the owner's agents. Absent = `POST /admin/runs` is 404. */
   templates?: AgentTemplates;
   /** Where the Reader's model key lives. Default: `anthropic.key` next to the state file, else ANTHROPIC_API_KEY. */
@@ -1368,7 +1368,7 @@ const AGENT_HOST = /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?(:[0-9]{1,5})?$/;
 const MAX_AGENT_HOSTS = 50;
 const MAX_SELLER_RULES = 200;
 const CHANGES_KEEP = 500;
-interface Change { ts: number; what: "rule" | "pause" | "agent" | "seller" | "alerts"; agent?: string; host?: string; key: string; was: unknown; now: unknown }
+interface Change { ts: number; what: "agent" | "pause" | "alerts" | "seller" | "rule" | "token"; agent?: string; host?: string; key: string; was: unknown; now: unknown }
 const OPTIONAL_LIMITS = ["daily_budget_usd", "weekly_budget_usd", "monthly_budget_usd", "host_budget_usd", "host_daily_budget_usd"] as const;
 const RULE_KEYS = ["cap_usd", "budget_usd", "window_s", "approve_above_usd", "block_after_undelivered", "known_hosts_only", "max_price_vs_catalog", "cache_ttl_s", "new_seller_cap_usd", "max_price_jump", "auto_pause_after", "share_cache", "daily_budget_usd", "weekly_budget_usd", "monthly_budget_usd", "host_budget_usd", "host_daily_budget_usd", "approval_timeout_s"] as const;
 
@@ -1486,7 +1486,7 @@ function makeAdmin(cfg: FirewallConfig, firewall: Firewall, configPath: string |
     try { fs.appendFileSync(runsFile, runLine(run) + "\n", { mode: 0o600 }); } catch { /* history is a convenience: the decision log is the record */ }
   };
   const policy = cfg.policy;
-  const adminHash = cfg.adminTokenSha256 === undefined ? null : Buffer.from(cfg.adminTokenSha256, "hex");
+  let adminHash = cfg.adminTokenSha256 === undefined ? null : Buffer.from(cfg.adminTokenSha256, "hex");
   const reply = (res: http.ServerResponse, status: number, obj: unknown) => {
     const b = JSON.stringify(obj);
     res.writeHead(status, { "content-type": "application/json", "content-length": Buffer.byteLength(b), "cache-control": "no-store" });
@@ -1537,9 +1537,12 @@ function makeAdmin(cfg: FirewallConfig, firewall: Firewall, configPath: string |
   // the count is for the owner, who is the only one who can tell a console left open from someone trying tokens. The same
   // wrong token again within five seconds is the same try (only its sha256 is kept, to tell).
   const WRONG_TOKEN_BURST_MS = 5000;
+  const REPLACED_GRACE_MS = 10_000;
+  let prevAdminHash: Buffer | null = null, replacedAt = 0;
   let wrongTokens = 0, wrongTokenLast: number | null = null, wrongTokenHash: Buffer | null = null;
   const stateJson = () => ({
     wrong_admin_tokens: { count: wrongTokens, last_ms: wrongTokenLast },
+    can_replace_token: configPath !== undefined,
     persisted: configPath !== undefined,
     connect: connect === undefined ? null : { agent_token_file: connect.agentTokenFile, mcp_path: connect.mcpPath },
     addresses: firewall.addresses,
@@ -1717,6 +1720,9 @@ function makeAdmin(cfg: FirewallConfig, firewall: Firewall, configPath: string |
     if (!m) return false;
     const digest = createHash("sha256").update(m[1]!).digest();
     const ok = timingSafeEqual(adminHash, digest);
+    // The token that was replaced a moment ago, from this owner's own page or another console of theirs still asking:
+    // refused like any other, and not counted as someone trying tokens.
+    if (!ok && prevAdminHash !== null && Date.now() - replacedAt < REPLACED_GRACE_MS && timingSafeEqual(prevAdminHash, digest)) return false;
     if (!ok) {
       // One try, not one question: a console asks several things at once, all with the same token.
       const now = Date.now();
@@ -1743,6 +1749,32 @@ function makeAdmin(cfg: FirewallConfig, firewall: Firewall, configPath: string |
 
     if (p === "/admin/state" && method === "GET") return reply(res, 200, stateJson());
     if (p === "/admin/changes" && method === "GET") return reply(res, 200, { changes: [...changeLog].reverse() });
+
+    // A new admin token while the firewall runs. The config gets the new hash first; then the token file, when the firewall was
+    // told where it is. From this answer on the old token opens nothing: every other open console is turned away at its next
+    // question. The token itself is in this one answer and nowhere else the firewall keeps.
+    if (p === "/admin/token" && method === "POST") {
+      if (configPath === undefined) return reply(res, 409, { error: "this firewall was not started from a config file, so it has nowhere to keep a new token" });
+      const token = randomBytes(32).toString("hex");
+      const digest = createHash("sha256").update(token).digest();
+      try { persist((raw) => { raw.adminTokenSha256 = digest.toString("hex"); }); }
+      catch { return reply(res, 500, { error: "cannot write the config file; nothing changed" }); }
+      let file: string | null = null;
+      if (connect?.adminTokenFile !== undefined) {
+        try {
+          const tmp = `${connect.adminTokenFile}.${process.pid}.tmp`;
+          fs.writeFileSync(tmp, token + "\n", { mode: 0o600 });
+          fs.chmodSync(tmp, 0o600);
+          fs.renameSync(tmp, connect.adminTokenFile);
+          file = connect.adminTokenFile;
+        } catch { file = null; /* the answer carries the token; the page shows it to be kept by hand */ }
+      }
+      prevAdminHash = adminHash; replacedAt = Date.now();
+      adminHash = digest;
+      cfg.adminTokenSha256 = digest.toString("hex");
+      noteChanges([{ what: "token", key: "admin_token", was: "the token until now", now: "a new token" }]);
+      return reply(res, 200, { token, file });
+    }
 
     if (p === "/admin/pause" && method === "PUT") {
       const b = await jsonBody(); if (!b.ok) return;

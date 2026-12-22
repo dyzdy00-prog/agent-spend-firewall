@@ -37,6 +37,7 @@ const ALERT_WORDS: Record<string, string> = { channel: "Alert channel", quiet: "
 export function changeWords(c: { what: string; agent?: string; host?: string; key: string; was: unknown; now: unknown }): string {
   const val = (v: unknown): string => v === null || v === undefined ? "off" : v === true ? "on" : v === false ? "off" : Array.isArray(v) ? (v.length > 0 ? v.map((x) => (c.what === "alerts" && c.key === "muted" ? KIND_WORDS[String(x)] ?? String(x) : String(x))).join(", ") : "none") : /_usd$/.test(c.key) ? `$${String(v)}` : String(v);
   const who = clean(c.agent ?? "", 40), host = clean(c.host ?? "", 80);
+  if (c.what === "token") return "the admin token was replaced, and the one before it opens nothing";
   if (c.what === "pause") return c.now === true ? "all payments paused" : "payments resumed";
   if (c.what === "alerts") return `${ALERT_WORDS[c.key] ?? c.key}: ${val(c.was)} to ${val(c.now)}`;
   if (c.what === "seller") return c.key === "blocked" ? `seller ${host} ${c.now === true ? "blocked" : "unblocked"}` : `${host}, its own ${c.key === "budget_usd" ? "hourly" : "daily"} limit: ${val(c.was)} to ${val(c.now)}`;

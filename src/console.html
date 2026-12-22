@@ -314,14 +314,16 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
   // ---- real firewall
   function httpApi() {
     var tok = null; try { tok = sessionStorage.getItem("asf-admin"); } catch (e) {}
+    var swapping = false;      // while the token is being replaced from this page: its other questions are refused for a moment, and that is not a sign-out
     // A question (GET) the firewall has taken in and not answered within eight seconds is given up: a firewall that hangs is
     // out of reach just as one that is gone. What the owner presses (POST and the rest) may take as long as a payment takes.
     function call(method, path, body) {
       var ctl = method === "GET" && window.AbortController ? new AbortController() : null, t = null;
       var slow = new Promise(function (_, j) { if (ctl) t = setTimeout(function () { ctl.abort(); var e = new Error("The firewall took too long to answer"); e.lost = true; j(e); }, 8000); });
+      var sent = tok;
       var asked = fetch(path, { method: method, signal: ctl ? ctl.signal : undefined, headers: Object.assign({ authorization: "Bearer " + (tok || "") }, body ? { "content-type": "application/json" } : {}), body: body ? JSON.stringify(body) : undefined });
       return Promise.race([asked, slow]).then(function (r) { clearTimeout(t); return r; }, function (e) { clearTimeout(t); throw e; })
-        .then(function (r) { if (r.status === 401 || r.status === 404 && path === "/admin/state") { var e = new Error(r.status === 401 ? "auth" : "disabled"); e.code = r.status; throw e; } return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || ("HTTP " + r.status)); return j; }); });
+        .then(function (r) { if (r.status === 401 && (swapping || sent !== tok)) { var s = new Error("The token was replaced while this was being asked"); s.lost = true; throw s; } if (r.status === 401 || r.status === 404 && path === "/admin/state") { var e = new Error(r.status === 401 ? "auth" : "disabled"); e.code = r.status; throw e; } return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || ("HTTP " + r.status)); return j; }); });
     }
     return {
       setToken: function (t) { tok = t; try { sessionStorage.setItem("asf-admin", t); } catch (e) {} },
@@ -354,6 +356,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
       setAgentAlerts: function (id, t) { return call("PUT", "/admin/agents/" + encodeURIComponent(id) + "/alerts", t); },
       summaryAlerts: function (period) { return call("POST", "/admin/alerts/summary" + (period ? "?period=" + (period === true ? "week" : period) : "")); },
       createAgent: function (a) { return call("POST", "/admin/agents", a); },
+      replaceToken: function () { swapping = true; return call("POST", "/admin/token").then(function (j) { swapping = false; tok = j.token; try { sessionStorage.setItem("asf-admin", j.token); } catch (e) {} return { file: j.file, token: j.file ? null : j.token }; }, function (e) { swapping = false; throw e; }); },
       updateAgent: function (id, b) { return call("PUT", "/admin/agents/" + encodeURIComponent(id), b); },
       startRun: function (b) { return call("POST", "/admin/runs", b); },
       runs: function (q) { return call("GET", "/admin/runs" + (q || "")); },
@@ -688,7 +691,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
       return Promise.resolve(JSON.parse(JSON.stringify(run)));
     }
     function dayOf(id) { var t = 0n, since = now() - 86400; spends.forEach(function (x) { if (x.ts > since && (!id || x.agent === id)) t += x.u; }); return (Number(t) / 1e6).toFixed(2); }
-    function state() { return { seller_rules: JSON.parse(JSON.stringify(sellerRules)), paused: paused, spent_day_usd: dayOf(), templates: [{ id: "researcher", name: "Researcher", about: "Buys notes on a topic from paid sources and returns them with a receipt." }, { id: "shopper", name: "Shopper", about: "Compares sellers of one thing and buys the cheapest that delivers." }, { id: "watcher", name: "Watcher", about: "Buys the same answer again each run and says whether it changed." }], persisted: false, addresses: { evm: "0x00000000000000000000000000000000000a6e47", svm: "" }, networks: [NET], rules: JSON.parse(JSON.stringify(rules)), agents: agents.map(function (a) { return Object.assign({}, a, { spent_day_usd: dayOf(a.id) }); }), pending: pending.length, alerts: alerts }; }
+    function state() { return { can_replace_token: true, wrong_admin_tokens: { count: 0, last_ms: null }, seller_rules: JSON.parse(JSON.stringify(sellerRules)), paused: paused, spent_day_usd: dayOf(), templates: [{ id: "researcher", name: "Researcher", about: "Buys notes on a topic from paid sources and returns them with a receipt." }, { id: "shopper", name: "Shopper", about: "Compares sellers of one thing and buys the cheapest that delivers." }, { id: "watcher", name: "Watcher", about: "Buys the same answer again each run and says whether it changed." }], persisted: false, addresses: { evm: "0x00000000000000000000000000000000000a6e47", svm: "" }, networks: [NET], rules: JSON.parse(JSON.stringify(rules)), agents: agents.map(function (a) { return Object.assign({}, a, { spent_day_usd: dayOf(a.id) }); }), pending: pending.length, alerts: alerts }; }
     return {
       demo: true, act: act, seedWeek: seedWeek, seedMany: seedMany,
       history: function (since) { return Promise.resolve({ entries: hist.filter(function (e) { return e.ts > since; }), truncated: false }); },
@@ -759,6 +762,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
         return Promise.resolve(Object.assign(state(), { refused_waiting: was.length }));
       },
       putRules: function (p) { var n = Object.assign({}, rules, p), e = validate(n); if (e) return Promise.reject(new Error(e)); noteD(Object.keys(p).map(function (k) { return { what: "rule", key: k, was: rules[k] == null ? null : rules[k], now: n[k] == null ? null : n[k] }; })); rules = n; return Promise.resolve(state()); },
+      replaceToken: function () { noteD([{ what: "token", key: "admin_token", was: "the token until now", now: "a new token" }]); return Promise.resolve({ file: "~/.agent-spend-firewall/admin.token", token: null }); },
       createAgent: function (a) {
         if (!/^[a-z0-9-]{1,40}$/.test(a.id)) return Promise.reject(new Error("id: 1–40 characters, a–z, 0–9 or -"));
         if (agents.some(function (x) { return x.id === a.id; })) return Promise.reject(new Error("an agent with this id already exists"));
@@ -1192,6 +1196,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
   }
   function changeText(c) {
     var val = function (v) { return v === null || v === undefined ? "off" : v === true ? "on" : v === false ? "off" : Array.isArray(v) ? (v.length ? v.map(function (x) { return c.what === "alerts" && c.key === "muted" ? KIND_WORDS[x] || x : x; }).join(", ") : "none") : /_usd$/.test(c.key) ? usd(v) : String(v); };
+    if (c.what === "token") return "Admin token replaced: the one before it opens nothing";
     if (c.what === "pause") return c.now ? "All payments paused" : "Payments resumed";
     if (c.what === "alerts") return ({ channel: "Alert channel", quiet: "Quiet hours", summaries: "Regular summaries", muted: "Kinds of message switched off" }[c.key] || c.key) + ": " + val(c.was) + " \u2192 " + val(c.now);
     if (c.what === "seller") return c.key === "blocked" ? "Seller " + c.host + (c.now ? " blocked" : " unblocked") : c.host + ": its own " + (c.key === "budget_usd" ? "hourly" : "daily") + " limit " + val(c.was) + " \u2192 " + val(c.now);
@@ -1569,6 +1574,25 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
       h("b", { text: w.count === 1 ? "A wrong admin token was tried once." : "A wrong admin token was tried " + w.count + " times." }),
       h("span", { text: "Since this firewall was started, last at " + new Date(w.last_ms).toLocaleTimeString() + ". The firewall refused every one. A console left open with an old token counts, and so does a token mistyped here. If it was neither, someone who can reach this address is trying tokens: check who can reach it." }),
       h("button", { class: "btn", id: "wrongSeen", text: "Seen", onclick: function () { try { sessionStorage.setItem("asf-wrong-seen", String(w.last_ms)); } catch (e) {} render(); } })]);
+  }
+  // The owner's own key to this page, replaced while the firewall runs. Two presses: the second one says what it does to every
+  // other open console. This page goes on with the new token; where the firewall could not write its file, the token is shown once.
+  function tokenCard() {
+    if (!S.state || !S.state.can_replace_token) return null;
+    var t = S.tokenStep || {};
+    var body = [h("p", { class: "why", text: "The admin token is what opens this console. If someone else may have seen it (it was pasted into a chat, or used on a machine that is not yours), replace it: the firewall keeps running, your agents are not touched, and the old token opens nothing from that moment." })];
+    if (t.done) {
+      body.push(h("p", { class: "okmsg", id: "tokDone", role: "status", text: t.done.file ? "Replaced. This page goes on with the new token. Every other open console is put away at its next refresh and asks for it: it is the one line in " + t.done.file + "." : "Replaced. This page goes on with the new token. The firewall could not write its token file, so keep this line somewhere safe now: it is not shown again." }));
+      if (t.done.token) body.push(h("input", { id: "tokNew", type: "text", readonly: "readonly", value: t.done.token, "aria-label": "The new admin token", style: "width:100%;font-family:var(--mono)" }));
+    } else if (t.err) body.push(h("p", { class: "err", id: "tokErr", role: "alert", text: "Not replaced: " + t.err }));
+    body.push(h("div", { class: "row", style: "margin-top:10px" }, t.ask
+      ? [h("button", { class: "btn solid", id: "tokYes", text: "Replace it now", disabled: t.busy ? "disabled" : null, onclick: function () {
+            S.tokenStep = { ask: true, busy: true }; render();
+            api.replaceToken().then(function (r) { S.tokenStep = { done: r }; changed(); }, function (e) { if (e && e.message === "auth") return shutOut(); S.tokenStep = { err: (e && e.message) || "the firewall did not answer" }; render(); });
+          } }), h("button", { class: "btn", id: "tokNo", text: "Keep the token", onclick: function () { S.tokenStep = null; render(); } }),
+         h("span", { class: "why", text: "Every other open console will be signed out." })]
+      : [h("button", { class: "btn", id: "tokGo", text: t.done ? "Replace it again" : "Replace the admin token", onclick: function () { S.tokenStep = { ask: true }; render(); } })]));
+    return h("div", { class: "card", id: "tokCard" }, [h("h2", {}, ["The admin token", h("span", { text: "your own key to this console" })]), h("div", { class: "body" }, body)]);
   }
   function guide() {
     if (DEMO || flag("guide-off")) return null;
@@ -2667,6 +2691,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
           h("p", { class: "why", text: "Ask it: “How much can you spend right now?” It should answer with the most one payment can be. Then ask it to buy something small from a paid API." }),
           h("p", { class: "why", text: "For another agent, create it under Agents, save its token to a file of its own and put that file’s path in place of the one above." })])]),
         seen,
+        tokenCard(),
         h("div", { class: "card" }, [h("h2", { text: "The firewall's wallet" }), h("div", { class: "body" }, [h("p", { class: "why", text: "Fund this address with what you are willing to let agents spend. Testnets only for now." }), h("pre", { text: S.state.addresses.evm + (S.state.addresses.svm ? "\n" + S.state.addresses.svm : "") })])])];
     }
   };

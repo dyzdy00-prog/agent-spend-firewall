@@ -36,6 +36,26 @@
     out.wrong = card.innerText.replace(/\s+/g, " ").trim();
     document.getElementById("wrongSeen").click(); await sleep(200);
     out.wrongSeen = !document.getElementById("wrongTok"); await sleep(1800); out.wrongStaysSeen = !document.getElementById("wrongTok");
+    // The token replaced from the page itself, while the firewall runs: two presses, the page stays open with the new one,
+    // the file on disk holds the same line, and the page's own last questions with the old one are not told as guesses.
+    [].slice.call(document.querySelectorAll("nav a, nav button")).filter(function (x) { return /^Connect$/.test(x.innerText.trim()); })[0].click();
+    (await need("the button that replaces the token", function () { return document.getElementById("tokGo"); })).click();
+    var yes = await need("the second press", function () { return document.getElementById("tokYes"); });
+    out.replaceAsk = document.getElementById("tokCard").innerText.replace(/\s+/g, " ").trim().slice(-120);
+    // The hard moment, made on purpose: one refresh of the page's own is held back, so its questions reach the firewall with
+    // the old token just after the new one is in force. They are refused; that must not sign this page out, nor count as guessing.
+    var real = window.fetch, heldBack = 0;
+    window.fetch = function (u, o) { if (o && o.method === "GET") { heldBack++; var a = arguments; return new Promise(function (r) { setTimeout(function () { r(real.apply(window, a)); }, 2500); }); } return real.apply(window, arguments); };
+    await need("a refresh of the page's own, held back", function () { return heldBack >= 6; });
+    var before = sessionStorage.getItem("asf-admin"); yes = document.getElementById("tokYes"); yes.click(); window.fetch = real; out.heldBack = heldBack;
+    out.replaced = (await need("the word that it was replaced", function () { return document.getElementById("tokDone"); })).innerText.replace(/\s+/g, " ").trim();
+    var held = sessionStorage.getItem("asf-admin");
+    out.replacedHolds = { other: held !== before && held !== fresh, shown: !!document.getElementById("tokNew"), sameAsFile: (await node("say the token in the file")) === held };
+    await sleep(4000);      // more than two refreshes with the new token
+    out.afterReplace = { nav: !!document.querySelector("nav"), box: !!document.getElementById("loginTok"), bar: !document.getElementById("lost").hidden };
+    [].slice.call(document.querySelectorAll("nav a, nav button")).filter(function (x) { return /^Overview$/.test(x.innerText.trim()); })[0].click(); await sleep(300);
+    out.afterReplace.guesses = !!document.getElementById("wrongTok");
+    slips("after the token was replaced from the page");
   } catch (e) { out.threw = String(e && e.message || e) + " | " + document.body.innerText.replace(/\s+/g, " ").slice(0, 300); }
   (window.__stopped || []).slice(0, 10).forEach(function (x) { out.findings.push("the page's own rules stopped it: " + x); });
   return JSON.stringify(out);
