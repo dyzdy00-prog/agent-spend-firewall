@@ -66,7 +66,24 @@
     var bar = await need("the bar that says an action failed", function () { return document.getElementById("oops"); });
     out.oops = bar.innerText.replace(/\s+/g, " ").trim(); look("an action that did not go through");
     document.getElementById("oopsOk").click(); await sleep(200); out.oopsGone = !document.getElementById("oops");
-    // The firewall goes quiet while the console is open (the real console only: the demo has no firewall to lose).
+    // The demo's own trouble buttons: the pretend firewall out of reach, then slow, then asked with a wrong admin token.
+    // A visitor sees what the console does about each; each goes away by itself or at a press.
+    if (DEMO) {
+      var shown = function (id) { return function () { var b = document.getElementById(id); return b && !b.hidden ? b : null; }; };
+      var words = function (el) { return el.innerText.replace(/\s+/g, " ").trim(); };
+      quiet = true;
+      document.getElementById("tr-gone").click();
+      out.demoLost = words(await need("the demo's bar for a firewall out of reach", shown("lost"))); look("demo: the firewall out of reach");
+      await need("the demo's bar put away", function () { return document.getElementById("lost").hidden; });
+      document.getElementById("tr-slow").click();
+      out.demoSlow = words(await need("the demo's note for a slow firewall", shown("slow"))); look("demo: the firewall slow");
+      await need("the demo's note put away", function () { return document.getElementById("slow").hidden; });
+      quiet = false;
+      document.getElementById("tr-token").click();
+      out.demoWrong = words(await need("the demo's note about a wrong token", function () { return document.getElementById("wrongTok"); })); look("demo: a wrong admin token");
+      document.getElementById("wrongSeen").click(); await sleep(200); out.demoWrongSeen = !document.getElementById("wrongTok");
+    }
+    // The firewall goes quiet while the console is open (the real console only: the demo has no firewall to lose by itself).
     // The page says its numbers are old and from when; when the firewall answers again, it puts that away.
     if (!out.demo) {
       quiet = true; Promise.reject(new TypeError("Failed to fetch")); var ask = window.fetch; window.fetch = function () { return Promise.reject(new TypeError("Failed to fetch")); };

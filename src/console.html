@@ -691,12 +691,21 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
       return Promise.resolve(JSON.parse(JSON.stringify(run)));
     }
     function dayOf(id) { var t = 0n, since = now() - 86400; spends.forEach(function (x) { if (x.ts > since && (!id || x.agent === id)) t += x.u; }); return (Number(t) / 1e6).toFixed(2); }
-    function state() { return { can_replace_token: true, wrong_admin_tokens: { count: 0, last_ms: null }, seller_rules: JSON.parse(JSON.stringify(sellerRules)), paused: paused, spent_day_usd: dayOf(), templates: [{ id: "researcher", name: "Researcher", about: "Buys notes on a topic from paid sources and returns them with a receipt." }, { id: "shopper", name: "Shopper", about: "Compares sellers of one thing and buys the cheapest that delivers." }, { id: "watcher", name: "Watcher", about: "Buys the same answer again each run and says whether it changed." }], persisted: false, addresses: { evm: "0x00000000000000000000000000000000000a6e47", svm: "" }, networks: [NET], rules: JSON.parse(JSON.stringify(rules)), agents: agents.map(function (a) { return Object.assign({}, a, { spent_day_usd: dayOf(a.id) }); }), pending: pending.length, alerts: alerts }; }
+    // The demo's pretend firewall can be given trouble from the side panel, so a visitor sees what the console does about it:
+    // out of reach for a while, slow for a while, or asked with a wrong admin token.
+    var goneUntil = 0, slowUntil = 0, wrongD = { count: 0, last_ms: null };
+    function state() { return { can_replace_token: true, wrong_admin_tokens: { count: wrongD.count, last_ms: wrongD.last_ms }, seller_rules: JSON.parse(JSON.stringify(sellerRules)), paused: paused, spent_day_usd: dayOf(), templates: [{ id: "researcher", name: "Researcher", about: "Buys notes on a topic from paid sources and returns them with a receipt." }, { id: "shopper", name: "Shopper", about: "Compares sellers of one thing and buys the cheapest that delivers." }, { id: "watcher", name: "Watcher", about: "Buys the same answer again each run and says whether it changed." }], persisted: false, addresses: { evm: "0x00000000000000000000000000000000000a6e47", svm: "" }, networks: [NET], rules: JSON.parse(JSON.stringify(rules)), agents: agents.map(function (a) { return Object.assign({}, a, { spent_day_usd: dayOf(a.id) }); }), pending: pending.length, alerts: alerts }; }
     return {
       demo: true, act: act, seedWeek: seedWeek, seedMany: seedMany,
       history: function (since) { return Promise.resolve({ entries: hist.filter(function (e) { return e.ts > since; }), truncated: false }); },
       seed: seed,
-      state: function () { return Promise.resolve(state()); },
+      state: function () {
+        var t = Date.now();
+        if (t < goneUntil) { var e = new Error("The pretend firewall is out of reach"); e.lost = true; return Promise.reject(e); }
+        if (t < slowUntil) return new Promise(function (r) { setTimeout(function () { r(state()); }, 2500); });
+        return Promise.resolve(state());
+      },
+      trouble: function (kind) { var t = Date.now(); if (kind === "gone") goneUntil = t + 8000; else if (kind === "slow") slowUntil = t + 12000; else { wrongD.count++; wrongD.last_ms = t; } },
       setAlerts: function (t) {
         var where = t.kind === "telegram" ? "chat " + t.chat : "";
         if (t.kind !== "telegram") { try { where = new URL(t.url).host; } catch (e) { return Promise.reject(new Error("url: not a URL")); } }
@@ -2729,7 +2738,14 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     var ab = h("button", { class: "autob" + (auto.on ? "" : " off"), onclick: function () { auto.on = !auto.on; render(); } }, [h("span", { class: "livedot" }), auto.on ? "Autopilot on · agents act by themselves" : "Autopilot off · press to let agents run"]);
     return h("aside", {}, [h("h3", { text: DEMO ? "Demo · play the agent" : "Practice · play the agent" }), DEMO ? ab : null, h("p", { text: DEMO ? "This is the real console with a pretend agent. Nothing is paid; the decisions come from the firewall's own policy code." : (S.state.practice_settlement === "simulated" ? "Your firewall and a practice seller on this machine. Each button asks as the chosen agent. Allowed payments are signed for real, then accepted by a practice facilitator: no money moves." : "Your firewall, a practice seller on this machine and the testnet wallet. Each button asks as the chosen agent; allowed payments settle on the testnet.") }), DEMO ? busierLink() : null,
       h("div", { class: "row", style: "margin-bottom:10px" }, [h("span", { class: "why", text: "Act as" }), sel]),
-      h("div", { class: "acts2" }, A.map(function (a) { return h("button", { class: "act", onclick: function () { fire(a[0]); } }, [a[1], h("small", { text: a[2] })]); })), say]);
+      h("div", { class: "acts2" }, A.map(function (a) { return h("button", { class: "act", onclick: function () { fire(a[0]); } }, [a[1], h("small", { text: a[2] })]); })), say,
+      DEMO ? h("h3", { style: "margin-top:18px", text: "When the firewall has trouble" }) : null,
+      DEMO ? h("p", { text: "What the console does when the firewall behind it is not as it should be." }) : null,
+      DEMO ? h("div", { class: "acts2" }, [
+        ["gone", "The firewall stops answering", "For eight seconds.", "It is out of reach now. Look at the top of the page: the console says its numbers are old and from when, and takes that away once the firewall answers again."],
+        ["slow", "The firewall answers slowly", "For twelve seconds.", "Every answer now takes two and a half seconds. After two slow ones the console says so under the header, and stops saying it when the answers are quick again."],
+        ["token", "Someone tries a wrong admin token", "The firewall refuses it.", "Refused, and counted. The first page now tells you, with the time; Seen puts it away until there is another try."]
+      ].map(function (t) { return h("button", { class: "act", id: "tr-" + t[0], onclick: function () { api.trouble(t[0]); S.said = { kind: "", text: t[3] }; if (t[0] === "token") { go("overview"); changed(); } else render(); } }, [t[1], h("small", { text: t[2] })]); })) : null]);
   }
   var auto = { on: false };
   function autoStep() {

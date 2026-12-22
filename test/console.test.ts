@@ -1713,7 +1713,7 @@ describe("M8 console", () => {
       assert.equal((await r.call(u(2), second)).json.paid?.usd6, "10000");
       await sleep(1200); // the one-second budget window is empty again; the day is not
       const stop = await r.call(u(3));
-      assert.deepEqual([stop.json.refused?.code, stop.json.refused?.reason], ["HOST_BUDGET", "seller daily limit reached"]);
+      assert.deepEqual([stop.json.refused?.code, stop.json.refused?.reason], ["HOST_BUDGET", "seller daily limit reached"], `the third payment was answered ${stop.status} ${JSON.stringify(stop.json).slice(0, 300)}`);
       assert.equal(r.paidCount(), 2);
 
       const off = await r.adm("PUT", "/admin/rules", { host_daily_budget_usd: null });
