@@ -129,6 +129,10 @@ describe("SECURITY.md", () => {
     assert.ok(doc.includes("told that the token was replaced and when") && src("firewall.ts").includes("replaced_ms: replacedAt") && src("console.html").includes('"The admin token was replaced at "'), "a console told of the replacement");
     assert.ok(doc.includes("how long the token in use has been in use") && src("console.html").includes('"This token has been in use since "') && src("setup.ts").includes("adminTokenSince"), "the token's age");
     assert.ok(doc.includes("`admin-tries.json`") && src("firewall.ts").includes('"admin-tries.json"'), "the file that keeps the count of wrong tokens");
+    assert.ok(doc.includes("view-only token") && src("firewall.ts").includes("viewerTokenSha256") && src("firewall.ts").includes('if (viewer && method !== "GET") return reply(res, 403'), "the view-only token is refused everything but a question");
+    assert.ok(doc.includes('"You are looking only"') && src("console.html").includes('"You are looking only."'), "what a console opened with the view-only token says");
+    assert.ok(doc.includes("A console left open can sign itself out") && src("console.html").includes('"asf-idle"') && src("console.html").includes('"This page signed itself out: nobody had touched it for "'), "the console that signs itself out");
+    assert.ok(doc.includes("`GET /healthz`") && src("firewall.ts").includes('url.pathname === "/healthz"') && /healthz"\) return send\(res, 200, \{ ok: true, version: VERSION, started_ms: startedMs \}\)/.test(src("firewall.ts")), "what /healthz says, and no more");
     assert.ok(doc.includes("cannot be put in a frame") && src("firewall.ts").includes("frame-ancestors 'none'"), "no frames");
     assert.ok(doc.includes("loopback host names") && src("firewall.ts").includes("DNS-rebinding guard"), "the host-name guard");
     assert.ok(doc.includes('"What is enforced"') && fs.readFileSync(path.join(ROOT, "README.md"), "utf8").includes("## What is enforced"), "the README heading it points to");

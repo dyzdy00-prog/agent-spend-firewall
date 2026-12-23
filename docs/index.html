@@ -155,7 +155,9 @@ h3.try{font:400 26px/1.2 var(--serif);color:var(--ink2);margin:0 0 14px}
 pre.tr{white-space:pre-wrap;word-break:break-word;font-size:12.5px;line-height:1.6}
 pre.tr a{color:var(--tok)}
 .facts4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 22px;border-top:1px solid var(--text);margin-top:10px}
+.facts3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 22px;border-top:1px solid var(--text);margin-top:10px}
 .facts4 div{display:block;border-bottom:0;padding:14px 0 0}
+.facts3 div{display:block;border-bottom:0;padding:14px 0 0}
 .gen{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:36px;border-top:1px solid var(--text);padding-top:26px}
 .gin label{display:block;font-size:15px;margin-bottom:16px}
 .gin select,.gin input{display:block;width:100%;margin-top:6px;font:16px var(--sans);padding:10px 11px;border:1px solid var(--mute);border-radius:3px;background:#fff;color:var(--text)}
@@ -246,6 +248,7 @@ footer{padding:28px 0 48px;color:var(--mute);font-size:13.5px}
 @media (max-width:920px){
   .hero,.tgrid,.two,.recgrid,.tool,.gen,.plans{grid-template-columns:minmax(0,1fr)}
   .facts4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .facts3{grid-template-columns:repeat(2,minmax(0,1fr))}
   .tour{grid-template-columns:minmax(0,1fr);gap:14px}.tnav button{padding:8px 12px}.tnav button b{font-size:18px}
   .three{grid-template-columns:minmax(0,1fr);gap:16px}.frame iframe{height:640px}
   .stage{height:clamp(340px,84vw,500px)}.cap{left:16px;right:16px;top:8px;width:auto;text-align:left;font-size:17px}.bub{font-size:10.5px;padding:5px 8px}
@@ -852,11 +855,13 @@ PAID $0.01</pre>
     <h2>The console is a door too. It is kept shut.</h2>
     <p class="sub">Whoever opens your console can raise every limit. So the console looks after its own key, tells you when someone tries another, and says plainly when the firewall behind it is slow or gone.</p>
   </div>
-  <dl class="facts facts4">
-    <div><dt>One key, replaced in a press</dt><dd>The admin token opens the console, and Connect says how long it has been in use. If it got out, replace it there: the old one opens nothing from that moment, your agents keep working, and any console still holding it is told when it was replaced.</dd></div>
+  <dl class="facts facts3">
+    <div><dt>One key, replaced in a press</dt><dd>The admin token opens the console, and Connect says how long it has been in use. If it got out, replace it there: the old one opens nothing from that moment, your agents keep working, and any console still holding it is told when it was replaced. A console left open can sign itself out.</dd></div>
     <div><dt>A wrong key is told</dt><dd>A try with a wrong token is refused, counted, shown on the first page and sent to your alert channel. The count survives a restart.</dd></div>
+    <div><dt>A second key that only looks</dt><dd>For a teammate or an accountant: a view-only token shows every page and changes nothing. The firewall itself refuses whatever they press. Take it away and they are out at their next question.</dd></div>
+    <div><dt>A pause that ends by itself</dt><dd>Stop every payment, or one agent, with one press, and tell the firewall to resume in 15 minutes or an hour. It does, whether or not you are at the console.</dd></div>
     <div><dt>Old numbers are called old</dt><dd>When the firewall stops answering or answers slowly, the console says so and since when. It does not show stale numbers as if they were now.</dd></div>
-    <div><dt>Try it</dt><dd><a href="console/index.html">Open the demo console</a> and press the three buttons under “When the firewall has trouble”. What is protected and what is not: <a href="https://github.com/dyzdy00-prog/agent-spend-firewall/blob/main/SECURITY.md">SECURITY.md</a>.</dd></div>
+    <div><dt>Try it</dt><dd><a href="console/index.html">Open the demo console</a> and press the four buttons under “When the firewall has trouble”. What is protected and what is not: <a href="https://github.com/dyzdy00-prog/agent-spend-firewall/blob/main/SECURITY.md">SECURITY.md</a>.</dd></div>
   </dl>
 </div></section>
 

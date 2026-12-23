@@ -18,6 +18,9 @@ An agent that pays more, more often, or to someone other than its owner allowed.
 - The page keeps the token for the browser tab and nowhere else, and takes it out of the address bar. "Sign out" makes the browser forget it.
 - A token that got out can be replaced: in the console under Connect while the firewall runs, or at start with `npm start -- --new-token`. The old one opens nothing from that moment. A console that still holds it is told that the token was replaced and when, so a replacement the owner did not make is noticed. Connect also says how long the token in use has been in use.
 - A try with a wrong token is refused, counted, shown on the console's first page and, when an alert channel is set, sent to it. The count is kept in `admin-tries.json` next to the state file (three numbers, never a token), so stopping the firewall does not wipe it.
+- A second, view-only token can be made under Connect for someone who should see and not change. The firewall answers its questions and refuses everything else before reading it; a console opened with it says "You are looking only". It is no agent's token and signs nothing. Replacing it or taking it away shuts its holder out at their next question, and both are listed under Changes.
+- A console left open can sign itself out: under Connect the owner chooses how long this browser may go without a press, a key or a scroll. That is kept in the browser, not in the firewall, so it protects that browser only.
+- `GET /healthz` answers without a token, for monitors: that the firewall is up, its version and when it started. It says nothing about agents, sellers, amounts or whether payments are paused.
 - A change to the rules made in the console is listed there under Changes and sent to the alert channel too, so a change the owner did not make is noticed.
 - The page may talk only to the firewall that served it (Content-Security-Policy), cannot be put in a frame, and every answer of the server says so.
 
