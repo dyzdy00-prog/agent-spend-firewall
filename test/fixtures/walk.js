@@ -284,6 +284,20 @@
       await sleep(4500); out.idle.back = !!document.querySelector("nav");                         // the old time does not sign the owner out again
       localStorage.removeItem("asf-idle");
     }
+    // The token for looking only, on the Connect page: made (shown once), said to be in use, replaced, taken away.
+    {
+      await nav("Connect");
+      (await need("Make a view-only token", function () { var b = document.getElementById("viewMake"); return b && /Make/.test(b.innerText) ? b : null; })).click();
+      var shown = await need("the view-only token, shown once", function () { return document.querySelector(".modal .tok"); });
+      out.viewer = { shown: out.demo ? shown.innerText.slice(0, 20) : /^[0-9a-f]{64}$/.test(shown.innerText.trim()) ? "64 hex" : shown.innerText.slice(0, 20), heading: document.querySelector(".modal h2").innerText };
+      look("the view-only token, shown once");
+      Array.prototype.filter.call(document.querySelectorAll(".modal button"), function (b) { return b.innerText.trim() === "Done"; })[0].click();
+      out.viewer.says = (await need("since when the view-only token is in use", function () { return document.getElementById("viewSays"); })).innerText.slice(0, 39);
+      out.viewer.buttons = [document.getElementById("viewMake").innerText, document.getElementById("viewGone").innerText];
+      look("a view-only token in use");
+      document.getElementById("viewGone").click();
+      await need("the view-only token taken away", function () { var b = document.getElementById("viewMake"); return b && /Make/.test(b.innerText) && !document.getElementById("viewSays"); });
+    }
     // The stop switch with an end: paused, told to resume in 15 minutes, told to stay paused, resumed by hand.
     {
       var haltSays = function () { var t = document.getElementById("haltText"); return t ? t.innerText.replace(/\s+/g, " ").trim().slice(0, 78) : ""; };

@@ -357,6 +357,8 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
       setAgentAlerts: function (id, t) { return call("PUT", "/admin/agents/" + encodeURIComponent(id) + "/alerts", t); },
       summaryAlerts: function (period) { return call("POST", "/admin/alerts/summary" + (period ? "?period=" + (period === true ? "week" : period) : "")); },
       createAgent: function (a) { return call("POST", "/admin/agents", a); },
+      makeViewer: function () { return call("POST", "/admin/viewer"); },
+      dropViewer: function () { return call("DELETE", "/admin/viewer"); },
       replaceToken: function () { swapping = true; return call("POST", "/admin/token").then(function (j) { swapping = false; tok = j.token; try { sessionStorage.setItem("asf-admin", j.token); } catch (e) {} return { file: j.file, token: j.file ? null : j.token }; }, function (e) { swapping = false; throw e; }); },
       updateAgent: function (id, b) { return call("PUT", "/admin/agents/" + encodeURIComponent(id), b); },
       startRun: function (b) { return call("POST", "/admin/runs", b); },
@@ -696,10 +698,10 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     // out of reach for a while, slow for a while, or asked with a wrong admin token.
     var tokenSince = Date.now() - 9 * 86400000 - 3 * 3600000;
     var goneUntil = 0, slowUntil = 0, wrongD = { count: 0, last_ms: null, since_ms: null };
-    var pausedUntil = null;
+    var pausedUntil = null, viewerSince = null;
     function state() { agents.forEach(function (a) { if (a.paused && a.paused_until_ms && Date.now() >= a.paused_until_ms) { a.paused = false; a.paused_until_ms = null; noteD([{ what: "agent", agent: a.id, key: "paused", was: true, now: false }]); } });
       if (paused && pausedUntil && Date.now() >= pausedUntil) { paused = false; pausedUntil = null; noteD([{ what: "pause", key: "paused", was: true, now: false }]); }
-      return { paused_until_ms: paused ? pausedUntil : null, version: "0.1.0", can_replace_token: true, admin_token_since_ms: tokenSince, wrong_admin_tokens: { count: wrongD.count, last_ms: wrongD.last_ms, since_ms: wrongD.since_ms }, seller_rules: JSON.parse(JSON.stringify(sellerRules)), paused: paused, spent_day_usd: dayOf(), templates: [{ id: "researcher", name: "Researcher", about: "Buys notes on a topic from paid sources and returns them with a receipt." }, { id: "shopper", name: "Shopper", about: "Compares sellers of one thing and buys the cheapest that delivers." }, { id: "watcher", name: "Watcher", about: "Buys the same answer again each run and says whether it changed." }], persisted: false, addresses: { evm: "0x00000000000000000000000000000000000a6e47", svm: "" }, networks: [NET], rules: JSON.parse(JSON.stringify(rules)), agents: agents.map(function (a) { return Object.assign({}, a, { spent_day_usd: dayOf(a.id) }); }), pending: pending.length, alerts: alerts }; }
+      return { role: "owner", viewer_token: { set: !!viewerSince, since_ms: viewerSince }, paused_until_ms: paused ? pausedUntil : null, version: "0.1.0", can_replace_token: true, admin_token_since_ms: tokenSince, wrong_admin_tokens: { count: wrongD.count, last_ms: wrongD.last_ms, since_ms: wrongD.since_ms }, seller_rules: JSON.parse(JSON.stringify(sellerRules)), paused: paused, spent_day_usd: dayOf(), templates: [{ id: "researcher", name: "Researcher", about: "Buys notes on a topic from paid sources and returns them with a receipt." }, { id: "shopper", name: "Shopper", about: "Compares sellers of one thing and buys the cheapest that delivers." }, { id: "watcher", name: "Watcher", about: "Buys the same answer again each run and says whether it changed." }], persisted: false, addresses: { evm: "0x00000000000000000000000000000000000a6e47", svm: "" }, networks: [NET], rules: JSON.parse(JSON.stringify(rules)), agents: agents.map(function (a) { return Object.assign({}, a, { spent_day_usd: dayOf(a.id) }); }), pending: pending.length, alerts: alerts }; }
     return {
       demo: true, act: act, seedWeek: seedWeek, seedMany: seedMany,
       history: function (since) { return Promise.resolve({ entries: hist.filter(function (e) { return e.ts > since; }), truncated: false }); },
@@ -776,6 +778,8 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
         return Promise.resolve(Object.assign(state(), { refused_waiting: was.length }));
       },
       putRules: function (p) { var n = Object.assign({}, rules, p), e = validate(n); if (e) return Promise.reject(new Error(e)); noteD(Object.keys(p).map(function (k) { return { what: "rule", key: k, was: rules[k] == null ? null : rules[k], now: n[k] == null ? null : n[k] }; })); rules = n; return Promise.resolve(state()); },
+      makeViewer: function () { noteD([{ what: "token", key: "viewer_token", was: viewerSince ? "the token until now" : false, now: "a new token" }]); viewerSince = Date.now(); return Promise.resolve(Object.assign(state(), { token: "demo-view-only-token: the demo makes no real one" })); },
+      dropViewer: function () { if (viewerSince) noteD([{ what: "token", key: "viewer_token", was: true, now: false }]); viewerSince = null; return Promise.resolve(state()); },
       replaceToken: function () { noteD([{ what: "token", key: "admin_token", was: "the token until now", now: "a new token" }]); return Promise.resolve({ file: "~/.agent-spend-firewall/admin.token", token: null }); },
       createAgent: function (a) {
         if (!/^[a-z0-9-]{1,40}$/.test(a.id)) return Promise.reject(new Error("id: 1–40 characters, a–z, 0–9 or -"));
@@ -1594,6 +1598,18 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
   }
   // The owner's own key to this page, replaced while the firewall runs. Two presses: the second one says what it does to every
   // other open console. This page goes on with the new token; where the firewall could not write its file, the token is shown once.
+  // A second token for someone who should see and not change. Made, replaced and taken away here; shown once when made.
+  function viewerCard() {
+    var v = S.state && S.state.viewer_token; if (!v || !S.state.can_replace_token || S.state.role === "viewer") return null;
+    var fail = function (e) { S.oops = e.message; render(); };
+    var make = function () { api.makeViewer().then(function (r) { tokenModal({ id: "view only", token: r.token }); changed(); }, fail); };
+    return h("div", { class: "card", id: "viewCard" }, [h("h2", { text: "A token for looking only" }), h("div", { class: "body" }, [
+      h("p", { class: "why", text: "For someone who should see what your agents spend and change nothing: a teammate, an accountant. They paste it on this console\u2019s sign-in page and see every page you see. Anything they press that would change the firewall is refused by the firewall itself. It buys nothing and is no agent\u2019s token." }),
+      v.set ? h("p", { id: "viewSays", text: "A view-only token has been in use since " + sinceWords(v.since_ms || Date.now()) + ". Replacing it or taking it away shuts out whoever holds it, at their next question." }) : null,
+      h("div", { class: "row" }, [
+        h("button", { class: "btn" + (v.set ? "" : " solid"), id: "viewMake", text: v.set ? "Replace it" : "Make a view-only token", onclick: make }),
+        v.set ? h("button", { class: "btn", id: "viewGone", text: "Take it away", onclick: function () { api.dropViewer().then(changed, fail); } }) : null])])]);
+  }
   // A console left open keeps the token for as long as the tab lives. The owner can have this browser sign itself out after a
   // time without a touch: a press, a key or a scroll. The choice is this browser's, kept next to the theme; the firewall is not told.
   var IDLE_CHOICES = [[0, "Never"], [15, "15 minutes"], [60, "1 hour"], [480, "8 hours"]];
@@ -2749,6 +2765,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
           h("p", { class: "why", text: "For another agent, create it under Agents, save its token to a file of its own and put that file’s path in place of the one above." })])]),
         seen,
         tokenCard(),
+        viewerCard(),
         idleCard(),
         aboutCard(),
         h("div", { class: "card" }, [h("h2", { text: "The firewall's wallet" }), h("div", { class: "body" }, [h("p", { class: "why", text: "Fund this address with what you are willing to let agents spend. Testnets only for now." }), h("pre", { text: S.state.addresses.evm + (S.state.addresses.svm ? "\n" + S.state.addresses.svm : "") })])])];
