@@ -376,6 +376,18 @@
       await need("the agent resumed", function () { var b = document.getElementById("agPause-" + who); return b && b.innerText.trim() === "Pause"; });
       await nav("Overview"); await sleep(300); out.stopped.gone = !document.getElementById("stoppedCard");
     }
+    // A new agent for one week: created with its end, which the Agents list says under its tag.
+    {
+      await nav("Agents");
+      type(await need("the name of a new agent", function () { return document.getElementById("wzId"); }), "for-a-week");
+      type(document.getElementById("wzFor"), "7");
+      (await btn(/^Create agent$/)).click();
+      await need("the new agent's token", function () { return document.querySelector(".modal .tok"); });
+      Array.prototype.filter.call(document.querySelectorAll(".modal button"), function (b) { return b.innerText.trim() === "Done"; })[0].click();
+      var nr = await need("the new agent's row", function () { return [].slice.call(document.querySelectorAll("main tbody tr")).filter(function (r) { return r.querySelector("#agPause-for-a-week"); })[0]; });
+      out.forAWeek = /ACTIVE\s+until /.test(nr.innerText) ? "active, with an end" : nr.innerText.replace(/\s+/g, " ").slice(0, 120);
+      look("a new agent for one week");
+    }
     // The stop switch with an end: paused, told to resume in 15 minutes, told to stay paused, resumed by hand.
     {
       var haltSays = function () { var t = document.getElementById("haltText"); return t ? t.innerText.replace(/\s+/g, " ").trim().slice(0, 78) : ""; };

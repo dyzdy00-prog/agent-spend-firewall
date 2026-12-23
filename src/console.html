@@ -787,8 +787,9 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
         if (agents.some(function (x) { return x.id === a.id; })) return Promise.reject(new Error("an agent with this id already exists"));
         if (!dec.test(a.budget_usd) || !(Number(a.budget_usd) > 0)) return Promise.reject(new Error("budget must be a positive amount"));
         if (a.daily_budget_usd != null && (!dec.test(a.daily_budget_usd) || !(Number(a.daily_budget_usd) > 0))) return Promise.reject(new Error("daily limit must be a positive amount"));
-        agents.push({ id: a.id, budget_usd: a.budget_usd, cap_usd: null, daily_budget_usd: a.daily_budget_usd || null, revoked: false });
-        noteD([{ what: "agent", agent: a.id, key: "created", was: null, now: a.budget_usd }]);
+        if (a.ends_ms != null && (typeof a.ends_ms !== "number" || a.ends_ms <= Date.now())) return Promise.reject(new Error("ends_ms: null, or a time in the future (milliseconds since 1970), at most five years from now"));
+        agents.push({ id: a.id, budget_usd: a.budget_usd, cap_usd: null, daily_budget_usd: a.daily_budget_usd || null, revoked: false, ends_ms: a.ends_ms || null });
+        noteD([{ what: "agent", agent: a.id, key: "created", was: null, now: a.budget_usd }].concat(a.ends_ms ? [{ what: "agent", agent: a.id, key: "ends_ms", was: null, now: a.ends_ms }] : []));
         var b = new Uint8Array(32); crypto.getRandomValues(b);
         return Promise.resolve({ id: a.id, token: Array.prototype.map.call(b, function (x) { return ("0" + x.toString(16)).slice(-2); }).join("") });
       },
@@ -1705,10 +1706,14 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     dyI.addEventListener("input", function () { w.daily = dyI.value; });
     var taI = h("input", { type: "text", id: "wzTask", class: "grow", placeholder: w.tpl === "watcher" ? "what should it watch? e.g. river level at the bridge" : w.tpl === "shopper" ? "what should it buy? e.g. a city air quality dataset" : "what should it look into? e.g. heat pumps in cold climates", maxlength: "200", value: w.task });
     taI.addEventListener("input", function () { w.task = taI.value; });
+    // For how long the new agent may pay: the same end its page can change later.
+    var forI = h("select", { id: "wzFor", "aria-label": "For how long the new agent may pay" }, [["", "with no end"], ["1", "for one day"], ["7", "for one week"], ["30", "for 30 days"]].map(function (o) { var e = h("option", { value: o[0], text: o[1] }); if ((w.days || "") === o[0]) e.selected = true; return e; }));
+    forI.addEventListener("change", function () { w.days = forI.value; });
     var create = function () {
       var id = w.id.trim(), task = w.task.trim();
       var body = { id: id, budget_usd: w.budget.trim(), cap_usd: null };
       if ((w.daily || "").trim()) body.daily_budget_usd = w.daily.trim();
+      if (Number(w.days) > 0) body.ends_ms = Date.now() + Number(w.days) * 86400000;
       api.createAgent(body).then(function (r) {
         S.agentMsg = null; S.wiz = { tpl: w.tpl, id: "", budget: "0.10", daily: "", task: "" };
         if (res) { S.runAgent = id; S.runTask = task; S.run = null; S.runMsg = null; S.runTpl = w.tpl; }
@@ -1722,7 +1727,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
         pick("watcher", "Watcher", "Ready-made. Buys the same answer again each run and says whether it changed."),
         pick("own", "Your own agent", "A token and a budget for any MCP client: Claude Code or your own code.")])]),
       h("div", {}, [h("p", { class: "why", style: "margin:0 0 8px", text: "2 · Name and limits. It cannot spend more than this, whatever it is told. The daily limit is optional: it stops an agent that runs all day from spending one hourly budget after another." }),
-        h("div", { class: "row" }, [idI, h("div", { class: "money" }, [h("span", { text: "$" }), buI]), h("span", { class: "why", text: "per hour" }), h("div", { class: "money" }, [h("span", { text: "$" }), dyI]), h("span", { class: "why", text: "per day" })])]),
+        h("div", { class: "row" }, [idI, h("div", { class: "money" }, [h("span", { text: "$" }), buI]), h("span", { class: "why", text: "per hour" }), h("div", { class: "money" }, [h("span", { text: "$" }), dyI]), h("span", { class: "why", text: "per day" }), forI])]),
       res ? h("div", {}, [h("p", { class: "why", style: "margin:0 0 8px", text: "3 · Its first task (you can change it before the run)." }), h("div", { class: "row" }, [taI])]) : null,
       h("div", { class: "row" }, [h("button", { class: "btn solid", text: "Create agent", onclick: create }), h("span", { class: "err", text: S.agentMsg || "" })])])])]);
   }

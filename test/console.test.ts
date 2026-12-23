@@ -2385,4 +2385,28 @@ describe("M8 console", () => {
       assert.deepEqual([(await limits()).why, (await limits()).resumesMs], [`this agent was allowed to pay until ${new Date(end).toISOString()}: ask the owner for more time`, null]);
     } finally { await done(r); }
   });
+
+  it("an agent created for a while: its end is set with it, kept in the config, in the list of changes, and it is refused once the time has come", async () => {
+    const r = await rig();
+    try {
+      for (const bad of [Date.now() - 5, "next week", Date.now() + 6 * 366 * 86_400_000]) {
+        assert.equal((await r.adm("POST", "/admin/agents", { id: "trial", budget_usd: "1", cap_usd: null, ends_ms: bad })).status, 400, String(bad));
+      }
+      assert.equal(((await r.adm("GET", "/admin/state")).json.agents as any[]).some((a) => a.id === "trial"), false, "a refused agent was created");
+      const end = Date.now() + 400;
+      const made = await r.adm("POST", "/admin/agents", { id: "trial", budget_usd: "1", cap_usd: null, ends_ms: end });
+      assert.equal(made.status, 201);
+      const a = ((await r.adm("GET", "/admin/state")).json.agents as any[]).find((x) => x.id === "trial");
+      assert.deepEqual([a.ends_ms, a.ended], [end, false]);
+      assert.deepEqual(JSON.parse(fs.readFileSync(r.file, "utf8")).agentEnds, { trial: end });
+      const ch = ((await r.adm("GET", "/admin/changes")).json.changes as any[]).filter((c) => c.agent === "trial").map((c) => [c.key, c.now]).sort();
+      assert.deepEqual(ch, [["created", "1"], ["ends_ms", end]]);
+      assert.equal((await r.call(`http://${r.seller.host}/t1`, made.json.token)).json.paid?.usd6, "10000");
+      while (Date.now() < end) await sleep(20);
+      assert.equal(((await r.call(`http://${r.seller.host}/t2`, made.json.token)).json as any).refused?.code, "PAUSED");
+      // Without an end, as before.
+      assert.equal((await r.adm("POST", "/admin/agents", { id: "staying", budget_usd: "1", cap_usd: null })).status, 201);
+      assert.equal(((await r.adm("GET", "/admin/state")).json.agents as any[]).find((x) => x.id === "staying").ends_ms, null);
+    } finally { await done(r); }
+  });
 });

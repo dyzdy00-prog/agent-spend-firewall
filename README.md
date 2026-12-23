@@ -223,6 +223,8 @@ When an action fails: a button whose request did not go through (the firewall is
 
 When the firewall stops answering while the console is open, the page says so after the second missed answer: "The firewall is not answering. Last heard from at …", that what it shows is as it was then, that nothing pressed will reach it, and that if the firewall itself has stopped no agent can pay through it. Before, the page went on showing its last numbers as if they were live. The bar goes away by itself when an answer comes.
 
+A new agent for a while: the form that creates an agent has **with no end / for one day / for one week / for 30 days**. The agent is created with that end, which its page can change later; over the API it is `ends_ms` in `POST /admin/agents`.
+
 Agents that cannot pay: when an agent is paused, past its end or outside its hours, the first page has a card **Cannot pay right now** with each such agent and the reason (paused until you resume it, paused and resumes at a time, its time ended, outside its hours and from when it pays again). The Agents list says the same under the tag, and shows an agent’s end or hours there when it has them.
 
 What a stopped agent is told: a refusal by a pause with an end says until when (`payments are paused by the owner until 2026-12-24T09:15:00.000Z`). `/report` gives the reason (`limits.why`) and, when the firewall knows it, the moment paying is possible again (`limits.resumesMs`): the end of the pause, or the next start of the agent’s hours. The MCP tool `spend_report` says both in a sentence and tells the agent not to try before then; an agent whose time ended is told to ask the owner and not to keep trying.
@@ -337,7 +339,7 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 |---|---|---|
 | The rule engine: every rule at its limit and one step past it | 278 | `test/policy.test.ts` |
 | Reading the bytes that would be signed (EVM, Solana), real and malformed | 155 | `test/evm.test.ts`, `test/svm.test.ts`, `test/svm-v1.test.ts` |
-| The firewall and its owner's API, against a seller on this machine | 119 | `test/firewall.test.ts`, `test/firewall-svm.test.ts`, `test/console.test.ts` |
+| The firewall and its owner's API, against a seller on this machine | 120 | `test/firewall.test.ts`, `test/firewall-svm.test.ts`, `test/console.test.ts` |
 | The guard on internal addresses | 32 | `test/netguard.test.ts` |
 | State, keys, first-run set-up | 47 | `test/store.test.ts`, `test/keys-signers.test.ts`, `test/setup.test.ts` |
 | Alerts and the public catalogs | 27 | `test/notify.test.ts`, `test/catalog.test.ts` |
@@ -398,6 +400,7 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 - an agent with hours: the edges of a day window and of one through midnight; with hours around the moment of the test it pays, with hours that start two hours later it is refused with its hours and the clock while a second agent pays; malformed hours are refused. In the walks hours are set on an agent’s page, read and taken away
 - a stopped agent is told why and from when: all payments paused without and with an end, its own pause with an end, hours that start two hours later (the moment is the start of its hours), and a time that ended (no moment); the MCP tool’s sentence for a pause with an end and for an ended time
 - agents that cannot pay, in the walks of the demo and the real console: an agent paused for an hour is on the first page with “Paused, resumes at …” and under its tag in the Agents list; resumed, the card is gone
+- an agent created for a while: a past or far-off end is refused and no agent is made; with an end it is in the config and in the list of changes, pays before it and is refused once the time has come. In the walks an agent is created for one week and the Agents list says “until …” under its tag
 - a walk that stands still says where: the last thing the page was waiting for, whether the page still answers, whether it counts as hidden and whether its timers still run (`ASF_WALK_GUARD_MS` shortens the ten-minute guard to see it)
 - nobody is sent a tour picture far bigger than their screen can show: each has a half-size copy (`docs/shots/small/`, made by the same `node scripts/shots.mjs`), and the walk fails when the picture a screen was sent is over 2.2 times as wide as the dots it fills; a phone and an ordinary desktop screen now fetch 888 KB for the whole tour instead of 2 MB
 - what the landing page costs before a visitor scrolls: everything fetched by then is added up (145 KB in 9 files) and may not pass 300 KB; the tour's pictures, 2 MB together, are fetched when the tour comes near the screen or is pressed, every picture below the first screen is marked to load late, and every picture states its size so the page does not jump

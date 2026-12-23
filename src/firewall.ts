@@ -2017,7 +2017,12 @@ const MAX_AGENT_END_MS = 5 * 366 * 86_400_000;
       const b = await jsonBody(); if (!b.ok) return;
       const v = b.value as Record<string, unknown> | null;
       if (typeof v !== "object" || v === null || Array.isArray(v)) return reply(res, 400, { error: "body must be a JSON object" });
-      for (const k of Object.keys(v)) if (!["id", "budget_usd", "cap_usd", "daily_budget_usd"].includes(k)) return reply(res, 400, { error: `${k}: unknown field` });
+      for (const k of Object.keys(v)) if (!["id", "budget_usd", "cap_usd", "daily_budget_usd", "ends_ms"].includes(k)) return reply(res, 400, { error: `${k}: unknown field` });
+      // An agent made for a while: the same end that can be set on its page later.
+      const made = v["ends_ms"] ?? null;
+      if (made !== null && (typeof made !== "number" || !Number.isSafeInteger(made) || made <= Date.now() || made > Date.now() + MAX_AGENT_END_MS)) {
+        return reply(res, 400, { error: "ends_ms: null, or a time in the future (milliseconds since 1970), at most five years from now" });
+      }
       const id = v["id"];
       if (typeof id !== "string" || !AGENT_ID.test(id)) return reply(res, 400, { error: "id: 1-40 characters from a-z, 0-9 and -" });
       const budget = v["budget_usd"];
@@ -2039,12 +2044,14 @@ const MAX_AGENT_END_MS = 5 * 366 * 86_400_000;
           raw.policy = raw.policy ?? {};
           raw.policy.agents = raw.policy.agents ?? {};
           raw.policy.agents[id] = rule;
+          if (made !== null) { raw.agentEnds = typeof raw.agentEnds === "object" && raw.agentEnds !== null ? raw.agentEnds : {}; raw.agentEnds[id] = made; }
         });
       } catch { return reply(res, 500, { error: "cannot write the config file; nothing changed" }); }
+      if (made !== null) cfg.agentEnds[id] = made as number;
       Object.defineProperty(policy.agents, id, { value: rule, enumerable: true, writable: true, configurable: true });
       Object.defineProperty(cfg.agents, hash, { value: id, enumerable: true, writable: true, configurable: true });
       entries.set(`${id}\0${hash}`, Buffer.from(hash, "hex"));
-      noteChanges([{ what: "agent", agent: id, key: "created", was: null, now: budget }]);
+      noteChanges([{ what: "agent", agent: id, key: "created", was: null, now: budget }, ...(made !== null ? [{ what: "agent" as const, agent: id, key: "ends_ms", was: null, now: made }] : [])]);
       return reply(res, 201, { id, token });
     }
 
