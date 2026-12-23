@@ -76,6 +76,8 @@ export interface FirewallConfig {
   pausedAgents: string[];
   /** When the pause of one agent ends by itself: agent id to milliseconds since 1970. Only read for agents in pausedAgents. */
   pausedAgentsUntil: Record<string, number>;
+  /** The end the owner gave an agent: from that time (milliseconds since 1970) nothing is signed for it. */
+  agentEnds: Record<string, number>;
 }
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
@@ -323,13 +325,19 @@ export function parseConfig(raw: unknown): FirewallConfig {
     else pausedAgents.push(...(raw.pausedAgents as string[]));
   }
   if (bad.length) throw new Error(`invalid config: ${bad.join("; ")}`);
+  const agentEnds: Record<string, number> = {};
+  if (raw.agentEnds !== undefined) {
+    const u = raw.agentEnds as unknown;
+    if (typeof u !== "object" || u === null || Array.isArray(u) || !Object.values(u).every((x) => typeof x === "number" && Number.isSafeInteger(x) && x > 0)) throw new Error("invalid config: agentEnds must map agent ids to times in milliseconds since 1970");
+    Object.assign(agentEnds, u);
+  }
   const pausedAgentsUntil: Record<string, number> = {};
   if (raw.pausedAgentsUntil !== undefined) {
     const u = raw.pausedAgentsUntil as unknown;
     if (typeof u !== "object" || u === null || Array.isArray(u) || !Object.values(u).every((x) => typeof x === "number" && Number.isSafeInteger(x) && x > 0)) throw new Error("invalid config: pausedAgentsUntil must map agent ids to times in milliseconds since 1970");
     else for (const [k, x] of Object.entries(u as Record<string, number>)) if (pausedAgents.includes(k)) pausedAgentsUntil[k] = x;
   }
-  const cfg: FirewallConfig = { listen, keyDir, storePath, logPath, allowPrivateHosts, agents, assets, policy, cache_ttl_s, share_cache, paused, catalogDir, approval_timeout_s, revokedAgents, pausedAgents, pausedAgentsUntil };
+  const cfg: FirewallConfig = { listen, keyDir, storePath, logPath, allowPrivateHosts, agents, assets, policy, cache_ttl_s, share_cache, paused, catalogDir, approval_timeout_s, revokedAgents, pausedAgents, pausedAgentsUntil, agentEnds };
   if (adminTokenSha256 !== undefined) cfg.adminTokenSha256 = adminTokenSha256;
   if (raw.viewerTokenSha256 !== undefined) {
     if (typeof raw.viewerTokenSha256 !== "string" || !/^[0-9a-f]{64}$/.test(raw.viewerTokenSha256)) throw new Error("invalid config: viewerTokenSha256 must be lowercase sha256 hex (64 chars)");
@@ -885,7 +893,12 @@ export async function createFirewall(cfg: FirewallConfig, opts: FirewallOptions 
   const PAUSED_REASON = "payments are paused by the owner";
   const AGENT_PAUSED_REASON = "this agent is paused by the owner";
   /** Why nothing may be signed for this agent right now, or null. */
-  const pausedWhy = (agent: string): string | null => (cfg.paused ? PAUSED_REASON : cfg.pausedAgents.includes(agent) ? AGENT_PAUSED_REASON : null);
+  // An agent the owner gave an end to: from that time on it is refused like a paused one, and told until when it was allowed.
+  const endedWhy = (agent: string): string | null => {
+    const t = Object.hasOwn(cfg.agentEnds, agent) ? cfg.agentEnds[agent]! : undefined;
+    return t !== undefined && Date.now() >= t ? `this agent was allowed to pay until ${new Date(t).toISOString()}: ask the owner for more time` : null;
+  };
+  const pausedWhy = (agent: string): string | null => (cfg.paused ? PAUSED_REASON : cfg.pausedAgents.includes(agent) ? AGENT_PAUSED_REASON : endedWhy(agent));
   function setAgentPaused(agent: string, on: boolean): number {
     const i = cfg.pausedAgents.indexOf(agent);
     if (!on) { if (i >= 0) cfg.pausedAgents.splice(i, 1); autoPaused.delete(agent); return 0; }
@@ -1614,6 +1627,8 @@ function makeAdmin(cfg: FirewallConfig, firewall: Firewall, configPath: string |
   const REPLACED_GRACE_MS = 10_000;
 /** The longest a pause can be told to last before it ends by itself: a week. */
 const MAX_PAUSE_MINUTES = 7 * 24 * 60;
+/** The furthest end an agent can be given. */
+const MAX_AGENT_END_MS = 5 * 366 * 86_400_000;
   let prevAdminHash: Buffer | null = null, replacedAt = 0;
   let wrongTokens = 0, wrongTokenLast: number | null = null, wrongTokenHash: Buffer | null = null, wrongSince: number | null = null;
   // The count of wrong tokens is kept next to the state file, so stopping the firewall does not wipe what the owner has not
@@ -1657,7 +1672,7 @@ const MAX_PAUSE_MINUTES = 7 * 24 * 60;
     agents: agentIds().map((id) => {
       const r = Object.hasOwn(policy.agents, id) ? policy.agents[id] : undefined;
       return { id, budget_usd: r?.budget_usd ?? null, cap_usd: r?.cap_usd ?? null, daily_budget_usd: r?.daily_budget_usd ?? null, weekly_budget_usd: r?.weekly_budget_usd ?? null, monthly_budget_usd: r?.monthly_budget_usd ?? null, seller_daily_budget_usd: r?.seller_daily_budget_usd ?? null, hosts: r?.hosts === undefined ? null : [...r.hosts], alerts: firewall.alerts.forAgent(id),
-        spent_day_usd: firewall.spentDay(id), revoked: cfg.revokedAgents.includes(id), paused: cfg.pausedAgents.includes(id), paused_until_ms: cfg.pausedAgents.includes(id) ? cfg.pausedAgentsUntil[id] ?? null : null, auto_paused_after: firewall.autoPausedAfter(id) };
+        spent_day_usd: firewall.spentDay(id), revoked: cfg.revokedAgents.includes(id), paused: cfg.pausedAgents.includes(id), paused_until_ms: cfg.pausedAgents.includes(id) ? cfg.pausedAgentsUntil[id] ?? null : null, ends_ms: Object.hasOwn(cfg.agentEnds, id) ? cfg.agentEnds[id]! : null, ended: Object.hasOwn(cfg.agentEnds, id) && Date.now() >= cfg.agentEnds[id]!, auto_paused_after: firewall.autoPausedAfter(id) };
     }),
     spent_day_usd: firewall.spentDay(),
     seller_rules: Object.fromEntries(Object.entries(policy.sellers ?? {}).map(([hn, r]) => [hn, { budget_usd: r.budget_usd ?? null, daily_budget_usd: r.daily_budget_usd ?? null, blocked: r.blocked === true }])),
@@ -2011,7 +2026,7 @@ const MAX_PAUSE_MINUTES = 7 * 24 * 60;
       const v = b.value as Record<string, unknown> | null;
       if (typeof v !== "object" || v === null || Array.isArray(v)) return reply(res, 400, { error: "body must be a JSON object" });
       const keys = Object.keys(v);
-      for (const k of keys) if (!["budget_usd", "daily_budget_usd", "weekly_budget_usd", "monthly_budget_usd", "seller_daily_budget_usd", "paused", "pause_minutes", "hosts"].includes(k)) return reply(res, 400, { error: `${k}: unknown field` });
+      for (const k of keys) if (!["budget_usd", "daily_budget_usd", "weekly_budget_usd", "monthly_budget_usd", "seller_daily_budget_usd", "paused", "pause_minutes", "ends_ms", "hosts"].includes(k)) return reply(res, 400, { error: `${k}: unknown field` });
       // The sellers this agent may pay: host[:port] as the firewall sees it, or null for any seller the other rules allow.
       let hosts: string[] | null = null;
       if (Object.hasOwn(v, "hosts") && v["hosts"] !== null) {
@@ -2028,6 +2043,11 @@ const MAX_PAUSE_MINUTES = 7 * 24 * 60;
         return reply(res, 400, { error: `pause_minutes: a whole number from 1 to ${MAX_PAUSE_MINUTES}, and only with "paused": true` });
       }
       const agentUntil = typeof pm === "number" ? Date.now() + pm * 60_000 : undefined;
+      // ends_ms: the time from which nothing is signed for this agent; null takes the end away. A new end is in the future.
+      const ends = v["ends_ms"];
+      if (Object.hasOwn(v, "ends_ms") && ends !== null && (typeof ends !== "number" || !Number.isSafeInteger(ends) || ends <= Date.now() || ends > Date.now() + MAX_AGENT_END_MS)) {
+        return reply(res, 400, { error: "ends_ms: null, or a time in the future (milliseconds since 1970), at most five years from now" });
+      }
       if (keys.length === 0) return reply(res, 400, { error: "nothing to change" });
       const amount = (x: unknown): x is string => typeof x === "string" && DEC6.test(x) && toAtoms(x, 6) > 0n;
       if (Object.hasOwn(v, "budget_usd") && !amount(v["budget_usd"])) return reply(res, 400, { error: "budget_usd: must be a decimal string greater than 0" });
@@ -2049,6 +2069,11 @@ const MAX_PAUSE_MINUTES = 7 * 24 * 60;
           raw.policy.agents = raw.policy.agents ?? {};
           const r = typeof raw.policy.agents[id] === "object" && raw.policy.agents[id] !== null ? raw.policy.agents[id] : (raw.policy.agents[id] = {});
           set(r);
+          if (Object.hasOwn(v, "ends_ms")) {
+            const e: Record<string, number> = typeof raw.agentEnds === "object" && raw.agentEnds !== null ? raw.agentEnds : {};
+            if (typeof ends === "number") e[id] = ends; else delete e[id];
+            if (Object.keys(e).length > 0) raw.agentEnds = e; else delete raw.agentEnds;
+          }
           if (Object.hasOwn(v, "paused")) {
             const list: string[] = (Array.isArray(raw.pausedAgents) ? raw.pausedAgents : []).filter((x: unknown) => x !== id);
             if (v["paused"] === true) list.push(id);
@@ -2060,6 +2085,7 @@ const MAX_PAUSE_MINUTES = 7 * 24 * 60;
         });
       } catch { return reply(res, 500, { error: "cannot write the config file; nothing changed" }); }
       if (Object.hasOwn(v, "paused")) { if (agentUntil !== undefined) cfg.pausedAgentsUntil[id] = agentUntil; else delete cfg.pausedAgentsUntil[id]; }
+      if (Object.hasOwn(v, "ends_ms")) { if (typeof ends === "number") cfg.agentEnds[id] = ends; else delete cfg.agentEnds[id]; }
       set(policy.agents[id] as unknown as Record<string, unknown>);
       const refusedWaiting = Object.hasOwn(v, "paused") ? firewall.setAgentPaused(id, v["paused"] === true) : 0;
       { const nowAgent = snap(); noteChanges(keys.filter((k) => k !== "pause_minutes" && !(k === "paused" && wasAgent[k] === nowAgent[k])).map((k) => ({ what: "agent" as const, agent: id, key: k, was: wasAgent[k] ?? null, now: nowAgent[k] ?? null }))); }

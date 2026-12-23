@@ -495,6 +495,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
       if (!(c && now() - c.ts <= rules.cache_ttl_s) && rules.share_cache) { var sh = cacheAny[req.host + req.url]; if (sh && sh.agent !== req.agent) { c = sh; other = sh.agent; } }
       if (c && rules.cache_ttl_s > 0 && now() - c.ts <= rules.cache_ttl_s) { entry(req, other ? { allow: true, cached: true, cachedFrom: other, usd: c.usd.toFixed(6) } : { allow: true, cached: true, usd: c.usd.toFixed(6) }); return Promise.resolve({ kind: "cached", text: "CACHED (first paid " + usd(c.usd) + ", " + (now() - c.ts) + " s ago) — $0 spent\n\n" + (req.body || "") }); }
       if (paused) { entry(req, { allow: false, code: "PAUSED", reason: "payments are paused by the owner" }); return Promise.resolve({ kind: "refused", text: "REFUSED PAUSED: payments are paused by the owner" }); }
+      if (!ag.paused && ag.ends_ms && Date.now() >= ag.ends_ms) { var over = "this agent was allowed to pay until " + new Date(ag.ends_ms).toISOString() + ": ask the owner for more time"; entry(req, { allow: false, code: "PAUSED", reason: over }); return Promise.resolve({ kind: "refused", text: "REFUSED PAUSED: " + over }); }
       if (ag.paused) { entry(req, { allow: false, code: "PAUSED", reason: "this agent is paused by the owner" }); return Promise.resolve({ kind: "refused", text: "REFUSED PAUSED: this agent is paused by the owner" }); }
       if (req.max != null && req.atoms > req.max) {
         var over = "asks $" + (req.atoms / 1e6).toFixed(2) + ", the agent agreed to at most $" + (req.max / 1e6).toFixed(2);
@@ -807,6 +808,10 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
         if ("hosts" in b) {
           if (b.hosts !== null && (!Array.isArray(b.hosts) || !b.hosts.length || !b.hosts.every(function (x) { return /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?(:[0-9]{1,5})?$/.test(x); }))) return Promise.reject(new Error("hosts: null, or names like data.example or 127.0.0.1:4021"));
           a.hosts = b.hosts;
+        }
+        if ("ends_ms" in b) {
+          if (b.ends_ms !== null && (typeof b.ends_ms !== "number" || b.ends_ms <= Date.now())) return Promise.reject(new Error("ends_ms: null, or a time in the future (milliseconds since 1970), at most five years from now"));
+          noteD([{ what: "agent", agent: id, key: "ends_ms", was: a.ends_ms || null, now: b.ends_ms }]); a.ends_ms = b.ends_ms;
         }
         var was = [];
         if ("paused" in b) {
@@ -1222,6 +1227,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
       if (c.key === "created") return "Agent " + c.agent + " created, " + usd(c.now) + " an hour";
       if (c.key === "revoked") return "Agent " + c.agent + " revoked";
       if (c.key === "paused") return "Agent " + c.agent + (c.now ? " paused" : " resumed");
+      if (c.key === "ends_ms") return c.agent + (c.now ? ": may pay until " + sinceWords(c.now) : ": no end any more, it may pay until paused or revoked");
       if (c.key === "hosts") return c.agent + ": sellers it may pay: " + (c.was ? val(c.was) : "any") + " \u2192 " + (c.now ? val(c.now) : "any");
       return c.agent + ": " + (AGENT_KEYS[c.key] || c.key) + " " + val(c.was) + " \u2192 " + val(c.now);
     }
@@ -1715,7 +1721,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
       h("div", { class: "row" }, [h("button", { class: "btn solid", text: "Create agent", onclick: create }), h("span", { class: "err", text: S.agentMsg || "" })])])])]);
   }
   // An agent's own limits: the hourly budget and the optional ceiling over any 24 hours.
-  function agentTag(a) { return h("span", { class: "tag " + (a.revoked ? "no" : a.paused ? "cache" : "ok"), text: a.revoked ? "REVOKED" : a.paused ? "PAUSED" : "ACTIVE" }); }
+  function agentTag(a) { var over = !!a.ends_ms && Date.now() >= a.ends_ms; return h("span", { class: "tag " + (a.revoked ? "no" : a.paused || over ? "cache" : "ok"), text: a.revoked ? "REVOKED" : a.paused ? "PAUSED" : over ? "TIME ENDED" : "ACTIVE" }); }
   function pauseBtn(a) {
     return h("button", { class: "btn sm", style: "margin-right:8px", id: "agPause-" + a.id, text: a.paused ? "Resume" : "Pause", title: a.paused ? "Let this agent pay again" : "Nothing is signed for this agent until you resume it. The others keep working.",
       // What went wrong is said next to the button. A box of the browser's own would stop the whole page until it is closed.
@@ -1831,6 +1837,21 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
           h("button", { class: "btn", id: "bkCancel", text: R.changes.length ? "Cancel" : "Close", onclick: function () { S.restore = null; render(); } })])]) : null])]);
   }
   // One agent's own alert channel: its events go there instead of the main one.
+  // For how long an agent may pay. After its end the firewall signs nothing for it until the owner gives it more time.
+  function localInput(ms) { var d = new Date(ms - new Date(ms).getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); }
+  function whenCard(a) {
+    var has = !!a.ends_ms, over = has && Date.now() >= a.ends_ms;
+    var inp = h("input", { type: "datetime-local", id: "agEndIn", "aria-label": "This agent may pay until" });
+    if (has) inp.value = localInput(a.ends_ms);
+    var fail = function (e) { S.oops = plainErr(e.message, AGENT_KEYS); render(); };
+    return h("div", { class: "card", id: "agWhen" }, [h("h2", { text: "For how long" }), h("div", { class: "body" }, [
+      h("p", { id: "agEndSays", class: over ? "" : "why", text: !has ? "This agent may pay until you pause or revoke it. Give it an end for work that should not run on: a trial, a contractor, one week of a job."
+        : over ? "This agent\u2019s time ended at " + sinceWords(a.ends_ms) + ". Nothing is signed for it until you give it more time or take the end away."
+        : "This agent may pay until " + sinceWords(a.ends_ms) + ". After that nothing is signed for it until you give it more time." }),
+      h("div", { class: "row" }, [h("label", { for: "agEndIn", text: "May pay until " }), inp,
+        h("button", { class: "btn", id: "agEndSet", text: has ? "Change the end" : "Set the end", onclick: function () { var t = new Date(inp.value).getTime(); if (!t) { S.oops = "Choose a day and a time first."; render(); return; } api.updateAgent(a.id, { ends_ms: t }).then(changed, fail); } }),
+        has ? h("button", { class: "btn", id: "agEndNone", text: "No end", onclick: function () { api.updateAgent(a.id, { ends_ms: null }).then(changed, fail); } }) : null])])]);
+  }
   function agentAlertsCard(a) {
     var names = { discord: "Discord", telegram: "Telegram", webhook: "Webhook" }, al = a.alerts;
     var d = S.aaDraft && S.aaDraft.id === a.id ? S.aaDraft : (S.aaDraft = { id: a.id, kind: "discord", url: "", token: "", chat: "" });
@@ -2391,6 +2412,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
             h("div", { class: "tile" }, [h("div", { class: "k", text: "Sellers" }), h("div", { class: "v", text: String(Object.keys(st.bySeller).length) }), h("small", { text: "asked this hour" })])]),
           S.pending.length ? h("div", { class: "card" }, [h("h2", { text: "Needs your approval" }), approvalCards()]) : null,
           a.revoked ? null : limitsCard(a),
+          a.revoked ? null : whenCard(a),
           a.revoked ? null : daySellersCard(a),
           a.revoked ? null : sellersCard(a),
           a.revoked ? null : agentAlertsCard(a),

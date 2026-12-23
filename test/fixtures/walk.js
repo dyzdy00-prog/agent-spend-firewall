@@ -252,6 +252,18 @@
     (await need("an agent's page", function () { return [].slice.call(document.querySelectorAll("main a.lnk")).filter(function (x) { return /^#agent\//.test(x.getAttribute("href")); })[0]; })).click();
     type(await need("its hourly budget", function () { return document.getElementById("lmBudget"); }), "0.90");
     (await btn(/^Save limits$/)).click(); await need("saved", function () { var m = document.getElementById("lmMsg"); return m && /Saved/.test(m.innerText); });
+    // On the same page the agent is given an end, a week from now, and the end is taken away again.
+    {
+      var endIn = await need("the end of an agent", function () { return document.getElementById("agEndIn"); });
+      var wk = new Date(Date.now() + 7 * 86400000 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      out.agentEnd = [document.getElementById("agEndSays").innerText.slice(0, 51)];
+      type(endIn, wk); document.getElementById("agEndSet").click();
+      await need("the end as the page says it", function () { return /^This agent may pay until /.test(document.getElementById("agEndSays").innerText) && document.getElementById("agEndNone"); });
+      out.agentEnd.push(document.getElementById("agEndSays").innerText.replace(/until .*?\. After/, "until X. After").slice(0, 60), document.getElementById("agEndIn").value === wk ? "kept" : "the box shows " + document.getElementById("agEndIn").value);
+      look("an agent with an end");
+      document.getElementById("agEndNone").click();
+      await need("the end taken away", function () { return !document.getElementById("agEndNone"); });
+    }
     // The same for sellers: a daily limit for every seller, set after they were paid, is not the one they were measured against.
     await nav("Rules");
     type(await need("the daily limit for one seller", function () { return document.getElementById("ruleHostDay"); }), "5.00");
