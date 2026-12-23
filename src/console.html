@@ -695,7 +695,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     // out of reach for a while, slow for a while, or asked with a wrong admin token.
     var tokenSince = Date.now() - 9 * 86400000 - 3 * 3600000;
     var goneUntil = 0, slowUntil = 0, wrongD = { count: 0, last_ms: null, since_ms: null };
-    function state() { return { can_replace_token: true, admin_token_since_ms: tokenSince, wrong_admin_tokens: { count: wrongD.count, last_ms: wrongD.last_ms, since_ms: wrongD.since_ms }, seller_rules: JSON.parse(JSON.stringify(sellerRules)), paused: paused, spent_day_usd: dayOf(), templates: [{ id: "researcher", name: "Researcher", about: "Buys notes on a topic from paid sources and returns them with a receipt." }, { id: "shopper", name: "Shopper", about: "Compares sellers of one thing and buys the cheapest that delivers." }, { id: "watcher", name: "Watcher", about: "Buys the same answer again each run and says whether it changed." }], persisted: false, addresses: { evm: "0x00000000000000000000000000000000000a6e47", svm: "" }, networks: [NET], rules: JSON.parse(JSON.stringify(rules)), agents: agents.map(function (a) { return Object.assign({}, a, { spent_day_usd: dayOf(a.id) }); }), pending: pending.length, alerts: alerts }; }
+    function state() { return { version: "0.1.0", can_replace_token: true, admin_token_since_ms: tokenSince, wrong_admin_tokens: { count: wrongD.count, last_ms: wrongD.last_ms, since_ms: wrongD.since_ms }, seller_rules: JSON.parse(JSON.stringify(sellerRules)), paused: paused, spent_day_usd: dayOf(), templates: [{ id: "researcher", name: "Researcher", about: "Buys notes on a topic from paid sources and returns them with a receipt." }, { id: "shopper", name: "Shopper", about: "Compares sellers of one thing and buys the cheapest that delivers." }, { id: "watcher", name: "Watcher", about: "Buys the same answer again each run and says whether it changed." }], persisted: false, addresses: { evm: "0x00000000000000000000000000000000000a6e47", svm: "" }, networks: [NET], rules: JSON.parse(JSON.stringify(rules)), agents: agents.map(function (a) { return Object.assign({}, a, { spent_day_usd: dayOf(a.id) }); }), pending: pending.length, alerts: alerts }; }
     return {
       demo: true, act: act, seedWeek: seedWeek, seedMany: seedMany,
       history: function (since) { return Promise.resolve({ entries: hist.filter(function (e) { return e.ts > since; }), truncated: false }); },
@@ -1589,6 +1589,13 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
   }
   // The owner's own key to this page, replaced while the firewall runs. Two presses: the second one says what it does to every
   // other open console. This page goes on with the new token; where the firewall could not write its file, the token is shown once.
+  // Which firewall this is, and the one address that answers without a token.
+  function aboutCard() {
+    var here = DEMO ? "http://127.0.0.1:8402" : location.origin;
+    return h("div", { class: "card", id: "about" }, [h("h2", { text: "This firewall" }), h("div", { class: "body" }, [
+      h("p", { id: "ver", text: "Version " + (S.state.version || "unknown") + ". What changed in it is in CHANGELOG.md of the repository." }),
+      h("p", { class: "why", text: "A monitor can ask " + here + "/healthz without a token. The answer says that the firewall is up, its version and when it started, and nothing about agents, sellers or money." })])]);
+  }
   function tokenCard() {
     if (!S.state || !S.state.can_replace_token) return null;
     var t = S.tokenStep || {};
@@ -2706,6 +2713,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
           h("p", { class: "why", text: "For another agent, create it under Agents, save its token to a file of its own and put that file’s path in place of the one above." })])]),
         seen,
         tokenCard(),
+        aboutCard(),
         h("div", { class: "card" }, [h("h2", { text: "The firewall's wallet" }), h("div", { class: "body" }, [h("p", { class: "why", text: "Fund this address with what you are willing to let agents spend. Testnets only for now." }), h("pre", { text: S.state.addresses.evm + (S.state.addresses.svm ? "\n" + S.state.addresses.svm : "") })])])];
     }
   };

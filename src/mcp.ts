@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import readline from "node:readline";
 
-const VERSION = "0.1.0";
+import { VERSION } from "./version.ts";
 const SUPPORTED = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const BODY_MAX = 16_000;
 

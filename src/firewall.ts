@@ -73,6 +73,8 @@ export interface FirewallConfig {
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
 
+import { VERSION } from "./version.ts";
+
 export function expandHome(p: string): string {
   if (p === "~") return os.homedir();
   if (p.startsWith("~/")) return path.join(os.homedir(), p.slice(2));
@@ -1579,6 +1581,7 @@ function makeAdmin(cfg: FirewallConfig, firewall: Firewall, configPath: string |
     if (wait <= 0) saveTries(); else { triesTimer = setTimeout(saveTries, wait); triesTimer.unref(); }
   };
   const stateJson = () => ({
+    version: VERSION,
     wrong_admin_tokens: { count: wrongTokens, last_ms: wrongTokenLast, since_ms: wrongSince },
     can_replace_token: configPath !== undefined,
     admin_token_since_ms: cfg.adminTokenSince ?? null,
@@ -2255,6 +2258,7 @@ export async function startFirewall(cfg: FirewallConfig, opts: FirewallOptions =
   const dashboard = path.join(here, "dashboard.html");
   const consoleFile = path.join(here, "console.html");
   const admin = makeAdmin(cfg, firewall, opts.configPath, entries, opts.practice, opts.templates, opts.connect);
+  const startedMs = Date.now();
 
   const send = (res: http.ServerResponse, status: number, obj: unknown) => {
     const b = JSON.stringify(obj);
@@ -2275,6 +2279,9 @@ export async function startFirewall(cfg: FirewallConfig, opts: FirewallOptions =
       // DNS-rebinding guard: only loopback host names are served.
       if (!HOST_HEADER_OK.test(req.headers.host ?? "")) return send(res, 403, { error: "bad host" });
       const url = new URL(req.url ?? "/", "http://127.0.0.1");
+      // For a monitor or a supervisor: is the firewall up, which version, since when. No token is asked, and nothing an
+      // owner would keep to themselves is said: no agents, no sellers, no amounts, not even whether payments are paused.
+      if (req.method === "GET" && url.pathname === "/healthz") return send(res, 200, { ok: true, version: VERSION, started_ms: startedMs });
       if (req.method === "POST" && url.pathname === "/fetch") {
         const agent = authenticateAgent(req.headers.authorization);
         if (agent === null) return send(res, 401, { error: "unauthorized" });

@@ -2108,4 +2108,28 @@ describe("M8 console", () => {
       assert.equal((await r.adm("GET", "/admin/activity?since=0", undefined, null)).status, 401);
     } finally { await done(r); }
   });
+
+  it("GET /healthz: up, version and start time without a token, and nothing an owner keeps to themselves", async () => {
+    const t0 = Date.now();
+    const r = await rig();
+    try {
+      await r.call(`http://${r.seller.host}/paid`);
+      await r.adm("PUT", "/admin/pause", { paused: true });
+      const res = await fetch(`${r.base}/healthz`);
+      assert.equal(res.status, 200);
+      assert.equal(res.headers.get("x-content-type-options"), "nosniff");
+      const j = (await res.json()) as Record<string, unknown>;
+      assert.deepEqual(Object.keys(j).sort(), ["ok", "started_ms", "version"], "healthz says more than it should");
+      assert.equal(j["ok"], true);
+      const pkg = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "..", "package.json"), "utf8")) as { version: string };
+      assert.equal(j["version"], pkg.version, "the version in code is not the one in package.json");
+      assert.ok((j["started_ms"] as number) >= t0 && (j["started_ms"] as number) <= Date.now());
+      const text = JSON.stringify(j);
+      for (const secret of ["agent-1", r.seller.host, "paused", PAYEE]) assert.ok(!text.includes(secret), `healthz names ${secret}`);
+      assert.equal((await fetch(`${r.base}/healthz`, { method: "POST" })).status, 404, "healthz answers a POST");
+      assert.equal((await r.adm("GET", "/admin/state")).json.version, pkg.version, "the console is not told the version");
+      const log = fs.readFileSync(path.join(import.meta.dirname, "..", "CHANGELOG.md"), "utf8");
+      assert.ok(log.includes(`\n## ${pkg.version} `), `CHANGELOG.md has no section for ${pkg.version}`);
+    } finally { await done(r); }
+  });
 });
