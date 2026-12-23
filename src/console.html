@@ -494,10 +494,12 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
       var c = cache[req.agent + "|" + req.url], other = null;
       if (!(c && now() - c.ts <= rules.cache_ttl_s) && rules.share_cache) { var sh = cacheAny[req.host + req.url]; if (sh && sh.agent !== req.agent) { c = sh; other = sh.agent; } }
       if (c && rules.cache_ttl_s > 0 && now() - c.ts <= rules.cache_ttl_s) { entry(req, other ? { allow: true, cached: true, cachedFrom: other, usd: c.usd.toFixed(6) } : { allow: true, cached: true, usd: c.usd.toFixed(6) }); return Promise.resolve({ kind: "cached", text: "CACHED (first paid " + usd(c.usd) + ", " + (now() - c.ts) + " s ago) — $0 spent\n\n" + (req.body || "") }); }
-      if (paused) { entry(req, { allow: false, code: "PAUSED", reason: "payments are paused by the owner" }); return Promise.resolve({ kind: "refused", text: "REFUSED PAUSED: payments are paused by the owner" }); }
+      // As the firewall says it: a pause with an end names the end.
+      var till = function (ms) { return ms ? " until " + new Date(ms).toISOString() : ""; };
+      if (paused) { var pw = "payments are paused by the owner" + till(pausedUntil); entry(req, { allow: false, code: "PAUSED", reason: pw }); return Promise.resolve({ kind: "refused", text: "REFUSED PAUSED: " + pw }); }
       if (!ag.paused && ag.ends_ms && Date.now() >= ag.ends_ms) { var over = "this agent was allowed to pay until " + new Date(ag.ends_ms).toISOString() + ": ask the owner for more time"; entry(req, { allow: false, code: "PAUSED", reason: over }); return Promise.resolve({ kind: "refused", text: "REFUSED PAUSED: " + over }); }
       if (!ag.paused && offHours(ag)) { var dn = new Date(), off = "this agent pays only between " + ag.hours.from + " and " + ag.hours.to + "; the firewall's clock says " + ("0" + dn.getHours()).slice(-2) + ":" + ("0" + dn.getMinutes()).slice(-2); entry(req, { allow: false, code: "PAUSED", reason: off }); return Promise.resolve({ kind: "refused", text: "REFUSED PAUSED: " + off }); }
-      if (ag.paused) { entry(req, { allow: false, code: "PAUSED", reason: "this agent is paused by the owner" }); return Promise.resolve({ kind: "refused", text: "REFUSED PAUSED: this agent is paused by the owner" }); }
+      if (ag.paused) { var aw = "this agent is paused by the owner" + till(ag.paused_until_ms); entry(req, { allow: false, code: "PAUSED", reason: aw }); return Promise.resolve({ kind: "refused", text: "REFUSED PAUSED: " + aw }); }
       if (req.max != null && req.atoms > req.max) {
         var over = "asks $" + (req.atoms / 1e6).toFixed(2) + ", the agent agreed to at most $" + (req.max / 1e6).toFixed(2);
         entry(req, { allow: false, code: "ABOVE_MAX", reason: over }); return Promise.resolve({ kind: "refused", text: "REFUSED ABOVE_MAX: " + over });

@@ -415,6 +415,12 @@
       await need("the time payments resume at", function () { return /resume by themselves at /.test(haltSays()); });
       out.pauseEnd = [haltSays().replace(/ at .*$/, " at")];
       look("paused with an end");
+      // What an agent is told when it asks to pay now: the reason, and the same moment the owner's page shows.
+      {
+        var PC = window.__asfConsole, pa = PC.S.state.agents.filter(function (a) { return !a.revoked; })[0].id;
+        var told = (await PC.api.act(pa, "loopbuy")).text.replace(" \u00b7 ", ": "), iso = (/until (\S+Z)/.exec(told) || [])[1];
+        out.pauseTold = [told.replace(iso, "T").slice(0, 60), iso === new Date(PC.S.state.paused_until_ms).toISOString()];
+      }
       (await need("Stay paused until I resume", function () { return document.getElementById("resumeNever"); })).click();
       await need("the pause without an end", function () { return /until you resume/.test(haltSays()) && !document.getElementById("resumeNever"); });
       out.pauseEnd.push(haltSays().slice(0, 49));
