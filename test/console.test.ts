@@ -2226,4 +2226,55 @@ describe("M8 console", () => {
     assert.deepEqual(parseConfig({ ...base, pausedAgents: ["agent-1"] }).pausedAgents, ["agent-1"]);
     assert.throws(() => parseConfig({ ...base, pausedAgents: "agent-1" }), /pausedAgents must be an array of agent ids/);
   });
+
+  it("view-only token: every question the console asks is answered, nothing can be changed, and it is not counted as a wrong token", async () => {
+    const r = await rig();
+    try {
+      assert.deepEqual((await r.adm("GET", "/admin/state")).json.viewer_token, { set: false, since_ms: null });
+      assert.equal((await r.adm("GET", "/admin/state")).json.role, "owner");
+      await r.call(`http://${r.seller.host}/paid`);
+      const t0 = Date.now();
+      const made = await r.adm("POST", "/admin/viewer");
+      assert.equal(made.status, 200);
+      const view = made.json.token as string;
+      assert.match(view, /^[0-9a-f]{64}$/);
+      assert.equal(made.json.viewer_token.set, true);
+      assert.ok(made.json.viewer_token.since_ms >= t0 && made.json.viewer_token.since_ms <= Date.now());
+      const file = fs.readFileSync(r.file, "utf8");
+      assert.ok(!file.includes(view), "the view-only token itself is in the config file");
+      assert.equal(JSON.parse(file).viewerTokenSha256, sha(view));
+      assert.equal(loadConfig(r.file).viewerTokenSha256, sha(view));
+      // It asks.
+      const st = await r.adm("GET", "/admin/state", undefined, view);
+      assert.deepEqual([st.status, st.json.role, st.json.agents.length], [200, "viewer", 1]);
+      for (const p of ["/admin/changes", "/admin/approvals", "/admin/activity?since=0", "/admin/export.csv", "/admin/alerts/log", "/admin/alerts/samples"]) {
+        assert.equal((await r.adm("GET", p, undefined, view)).status, 200, `GET ${p} with the view-only token`);
+      }
+      // It changes nothing.
+      const tries: [string, string, unknown?][] = [["PUT", "/admin/pause", { paused: true }], ["PUT", "/admin/rules", { cap_usd: "9" }], ["POST", "/admin/token"], ["POST", "/admin/viewer"], ["DELETE", "/admin/viewer"],
+        ["POST", "/admin/agents", { id: "mine", budget_usd: "1", cap_usd: null }], ["PUT", "/admin/agents/agent-1", { budget_usd: "99" }], ["DELETE", "/admin/agents/agent-1"], ["POST", "/admin/nothing-here"]];
+      for (const [m, p, b] of tries) {
+        const no = await r.adm(m, p, b, view);
+        assert.deepEqual([no.status, no.json.view_only], [403, true], `${m} ${p} with the view-only token`);
+        assert.match(no.json.error, /can look and change nothing/);
+      }
+      const after = (await r.adm("GET", "/admin/state")).json;
+      assert.deepEqual([after.paused, after.rules.cap_usd, after.agents.map((a: any) => a.id + a.budget_usd), after.viewer_token.set], [false, "1", ["agent-15"], true], "something was changed with the view-only token");
+      assert.equal(after.wrong_admin_tokens.count, 0, "the view-only token was counted as a wrong token");
+      // It is not an agent's token, and the admin token is not asked for less because of it.
+      assert.equal((await r.call(`http://${r.seller.host}/paid2`, view)).status, 401);
+      // Replaced: the one before opens nothing. Taken away: neither does the new one. Both are in the list of changes.
+      const again = (await r.adm("POST", "/admin/viewer")).json.token as string;
+      assert.notEqual(again, view);
+      assert.equal((await r.adm("GET", "/admin/state", undefined, view)).status, 401);
+      assert.equal((await r.adm("GET", "/admin/state", undefined, again)).status, 200);
+      const gone = await r.adm("DELETE", "/admin/viewer");
+      assert.deepEqual([gone.status, gone.json.viewer_token.set], [200, false]);
+      assert.equal((await r.adm("GET", "/admin/state", undefined, again)).status, 401);
+      assert.equal(Object.hasOwn(JSON.parse(fs.readFileSync(r.file, "utf8")), "viewerTokenSha256"), false);
+      const ch = ((await r.adm("GET", "/admin/changes")).json.changes as any[]).filter((c) => c.key === "viewer_token").map((c) => [c.was, c.now]);
+      assert.deepEqual(ch, [[true, false], ["the token until now", "a new token"], [false, "a new token"]]);
+      assert.throws(() => parseConfig({ ...JSON.parse(fs.readFileSync(r.file, "utf8")), viewerTokenSha256: sha(ADMIN) }), /must not be the admin token/);
+    } finally { await done(r); }
+  });
 });

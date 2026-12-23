@@ -1210,6 +1210,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
   }
   function changeText(c) {
     var val = function (v) { return v === null || v === undefined ? "off" : v === true ? "on" : v === false ? "off" : Array.isArray(v) ? (v.length ? v.map(function (x) { return c.what === "alerts" && c.key === "muted" ? KIND_WORDS[x] || x : x; }).join(", ") : "none") : /_usd$/.test(c.key) ? usd(v) : String(v); };
+    if (c.what === "token" && c.key === "viewer_token") return c.now ? (c.was ? "View-only token replaced: the one before it opens nothing" : "View-only token made: its holder can look and change nothing") : "View-only token taken away: it opens nothing";
     if (c.what === "token") return "Admin token replaced: the one before it opens nothing";
     if (c.what === "pause") return c.now ? "All payments paused" : "Payments resumed";
     if (c.what === "alerts") return ({ channel: "Alert channel", quiet: "Quiet hours", summaries: "Regular summaries", muted: "Kinds of message switched off" }[c.key] || c.key) + ": " + val(c.was) + " \u2192 " + val(c.now);

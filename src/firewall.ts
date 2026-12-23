@@ -61,6 +61,9 @@ export interface FirewallConfig {
   adminTokenSha256?: string;
   /** When the admin token now in force was made, in ms since 1970. Written by setup and by every replacement; absent in older configs. */
   adminTokenSince?: number;
+  /** sha256 of a second token that may ask the admin API and change nothing. Absent = there is no such token. */
+  viewerTokenSha256?: string;
+  viewerTokenSince?: number;
   /** When a pause of all payments ends by itself, in milliseconds since 1970. Only read while `paused` is true. */
   pausedUntil?: number;
   /** M8: payments whose usd value is above this wait for the owner. Absent = no approvals. */
@@ -328,6 +331,12 @@ export function parseConfig(raw: unknown): FirewallConfig {
   }
   const cfg: FirewallConfig = { listen, keyDir, storePath, logPath, allowPrivateHosts, agents, assets, policy, cache_ttl_s, share_cache, paused, catalogDir, approval_timeout_s, revokedAgents, pausedAgents, pausedAgentsUntil };
   if (adminTokenSha256 !== undefined) cfg.adminTokenSha256 = adminTokenSha256;
+  if (raw.viewerTokenSha256 !== undefined) {
+    if (typeof raw.viewerTokenSha256 !== "string" || !/^[0-9a-f]{64}$/.test(raw.viewerTokenSha256)) throw new Error("invalid config: viewerTokenSha256 must be lowercase sha256 hex (64 chars)");
+    if (raw.viewerTokenSha256 === adminTokenSha256) throw new Error("invalid config: viewerTokenSha256 must not be the admin token's");
+    cfg.viewerTokenSha256 = raw.viewerTokenSha256;
+    if (typeof raw.viewerTokenSince === "number" && Number.isSafeInteger(raw.viewerTokenSince) && raw.viewerTokenSince > 0) cfg.viewerTokenSince = raw.viewerTokenSince;
+  }
   if (adminTokenSince !== undefined) cfg.adminTokenSince = adminTokenSince;
   if (paused && pausedUntil !== undefined) cfg.pausedUntil = pausedUntil;
   if (approve_above_usd !== undefined) cfg.approve_above_usd = approve_above_usd;
@@ -1546,6 +1555,12 @@ function makeAdmin(cfg: FirewallConfig, firewall: Firewall, configPath: string |
   };
   const policy = cfg.policy;
   let adminHash = cfg.adminTokenSha256 === undefined ? null : Buffer.from(cfg.adminTokenSha256, "hex");
+  // The view-only token: whoever holds it may ask anything the console asks and change nothing.
+  let viewerHash = cfg.viewerTokenSha256 === undefined ? null : Buffer.from(cfg.viewerTokenSha256, "hex");
+  const isViewer = (header: string | undefined): boolean => {
+    const m = header === undefined ? null : /^Bearer (.+)$/i.exec(header);
+    return m !== null && viewerHash !== null && timingSafeEqual(viewerHash, createHash("sha256").update(m[1]!).digest());
+  };
   const reply = (res: http.ServerResponse, status: number, obj: unknown) => {
     const b = JSON.stringify(obj);
     res.writeHead(status, { "content-type": "application/json", "content-length": Buffer.byteLength(b), "cache-control": "no-store" });
@@ -1628,6 +1643,8 @@ const MAX_PAUSE_MINUTES = 7 * 24 * 60;
   };
   const stateJson = () => ({
     version: VERSION,
+    role: "owner" as "owner" | "viewer",
+    viewer_token: { set: viewerHash !== null, since_ms: viewerHash !== null ? cfg.viewerTokenSince ?? null : null },
     wrong_admin_tokens: { count: wrongTokens, last_ms: wrongTokenLast, since_ms: wrongSince },
     can_replace_token: configPath !== undefined,
     admin_token_since_ms: cfg.adminTokenSince ?? null,
@@ -1834,9 +1851,13 @@ const MAX_PAUSE_MINUTES = 7 * 24 * 60;
 
   async function handle(req: http.IncomingMessage, res: http.ServerResponse, url: URL): Promise<void> {
     if (adminHash === null) return reply(res, 404, { error: "not found" });
-    if (!authorized(req.headers.authorization)) return reply(res, 401, replacedToken(req.headers.authorization) ? { error: "unauthorized", replaced_ms: replacedAt } : { error: "unauthorized" });
+    const viewer = isViewer(req.headers.authorization);
+    if (!viewer && !authorized(req.headers.authorization)) return reply(res, 401, replacedToken(req.headers.authorization) ? { error: "unauthorized", replaced_ms: replacedAt } : { error: "unauthorized" });
     const method = req.method ?? "";
     const p = url.pathname;
+    // Asked before anything is read or done: with the view-only token nothing but a question goes through.
+    if (viewer && method !== "GET") return reply(res, 403, { error: "this token can look and change nothing: sign in with the admin token to change this", view_only: true });
+    if (viewer && p === "/admin/state") return reply(res, 200, { ...stateJson(), role: "viewer" });
     const jsonBody = async (): Promise<{ ok: true; value: unknown } | { ok: false }> => {
       const body = await readBody(req, MAX_ADMIN_BODY);
       if (body === null) { res.setHeader("connection", "close"); reply(res, 413, { error: "body too large" }); return { ok: false }; }
@@ -1871,6 +1892,29 @@ const MAX_PAUSE_MINUTES = 7 * 24 * 60;
       cfg.adminTokenSha256 = digest.toString("hex"); cfg.adminTokenSince = made;
       noteChanges([{ what: "token", key: "admin_token", was: "the token until now", now: "a new token" }]);
       return reply(res, 200, { token, file });
+    }
+
+    // A view-only token is made, replaced (the one before it opens nothing from this answer on) or taken away. Like the admin
+    // token, it is in this one answer and nowhere the firewall keeps: the config has its fingerprint.
+    if (p === "/admin/viewer" && (method === "POST" || method === "DELETE")) {
+      if (configPath === undefined) return reply(res, 409, { error: "this firewall was not started from a config file, so it has nowhere to keep a view-only token" });
+      const had = viewerHash !== null;
+      if (method === "DELETE") {
+        if (!had) return reply(res, 200, stateJson());
+        try { persist((raw) => { delete raw.viewerTokenSha256; delete raw.viewerTokenSince; }); }
+        catch { return reply(res, 500, { error: "cannot write the config file; nothing changed" }); }
+        viewerHash = null; delete cfg.viewerTokenSha256; delete cfg.viewerTokenSince;
+        noteChanges([{ what: "token", key: "viewer_token", was: true, now: false }]);
+        return reply(res, 200, stateJson());
+      }
+      const token = randomBytes(32).toString("hex");
+      const digest = createHash("sha256").update(token).digest();
+      const made = Date.now();
+      try { persist((raw) => { raw.viewerTokenSha256 = digest.toString("hex"); raw.viewerTokenSince = made; }); }
+      catch { return reply(res, 500, { error: "cannot write the config file; nothing changed" }); }
+      viewerHash = digest; cfg.viewerTokenSha256 = digest.toString("hex"); cfg.viewerTokenSince = made;
+      noteChanges([{ what: "token", key: "viewer_token", was: had ? "the token until now" : false, now: "a new token" }]);
+      return reply(res, 200, { ...stateJson(), token });
     }
 
     if (p === "/admin/pause" && method === "PUT") {
