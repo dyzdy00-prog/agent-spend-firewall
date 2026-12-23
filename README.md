@@ -223,6 +223,8 @@ When an action fails: a button whose request did not go through (the firewall is
 
 When the firewall stops answering while the console is open, the page says so after the second missed answer: "The firewall is not answering. Last heard from at …", that what it shows is as it was then, that nothing pressed will reach it, and that if the firewall itself has stopped no agent can pay through it. Before, the page went on showing its last numbers as if they were live. The bar goes away by itself when an answer comes.
 
+One agent paused for a while: on a paused agent’s page, **Resume in 15 minutes** and **Resume in 1 hour** give its pause an end; the page says when it resumes, the firewall resumes it at that time and notes it in the list of changes, and **Stay paused until I resume** drops the end. The other agents are not touched. Kept in the config (`pausedAgentsUntil`); over the API it is `PUT /admin/agents/<id>` with `{ "paused": true, "pause_minutes": N }`.
+
 A console left open: on the Connect page, **A console left open** lets this browser sign itself out when nobody has pressed, typed or scrolled for 15 minutes, 1 hour or 8 hours (never, unless chosen). The page then puts everything away, forgets the token and says why; the firewall and the agents go on. The choice is kept in this browser only.
 
 A pause with an end: while all payments are paused, the bar offers **Resume in 15 minutes** and **Resume in 1 hour**. The bar then says when payments resume by themselves, the firewall resumes at that time without anyone at the console (it looks every 30 seconds), and the resumption is in the list of changes and told where rule changes are told. **Stay paused until I resume** drops the end. The end is kept in the config file (`pausedUntil`), so a restart keeps it; over the API it is `PUT /admin/pause` with `{ "paused": true, "minutes": N }`, up to a week.
@@ -319,7 +321,7 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 |---|---|---|
 | The rule engine: every rule at its limit and one step past it | 278 | `test/policy.test.ts` |
 | Reading the bytes that would be signed (EVM, Solana), real and malformed | 155 | `test/evm.test.ts`, `test/svm.test.ts`, `test/svm-v1.test.ts` |
-| The firewall and its owner's API, against a seller on this machine | 113 | `test/firewall.test.ts`, `test/firewall-svm.test.ts`, `test/console.test.ts` |
+| The firewall and its owner's API, against a seller on this machine | 115 | `test/firewall.test.ts`, `test/firewall-svm.test.ts`, `test/console.test.ts` |
 | The guard on internal addresses | 32 | `test/netguard.test.ts` |
 | State, keys, first-run set-up | 47 | `test/store.test.ts`, `test/keys-signers.test.ts`, `test/setup.test.ts` |
 | Alerts and the public catalogs | 27 | `test/notify.test.ts`, `test/catalog.test.ts` |
@@ -370,6 +372,7 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 - `npm start -- --check`: a fresh setup has nothing to fix and no file is changed or token printed; a readable config, a token that does not fit, an old Node, a refused config and a port held by something else are each named with what to do (`test/setup.test.ts`)
 - the stop switch with an end: nothing changes a second before its time; at its time the firewall resumes, the file says so and the change is noted once; a pause without an end does not end; the end survives in the config and a wrong one is refused. In the browser walks the owner pauses, sets the end, drops it and resumes
 - a console left open, in the walk of the real console: with 15 minutes chosen the page stays in while it was just touched, signs itself out once sixteen minutes have gone by without a touch, says why, has forgotten the token, and after the token is pasted again is not signed out a second time by the old time
+- one agent paused with an end: the other agent keeps paying, nothing changes a second early, at its time the agent pays again and the change is noted once, a pause without an end does not end, and the end is in the config; a config whose `pausedAgents` is not a list is refused (it was read as nobody paused)
 - a walk that stands still says where: the last thing the page was waiting for, whether the page still answers, whether it counts as hidden and whether its timers still run (`ASF_WALK_GUARD_MS` shortens the ten-minute guard to see it)
 - nobody is sent a tour picture far bigger than their screen can show: each has a half-size copy (`docs/shots/small/`, made by the same `node scripts/shots.mjs`), and the walk fails when the picture a screen was sent is over 2.2 times as wide as the dots it fills; a phone and an ordinary desktop screen now fetch 888 KB for the whole tour instead of 2 MB
 - what the landing page costs before a visitor scrolls: everything fetched by then is added up (145 KB in 9 files) and may not pass 300 KB; the tour's pictures, 2 MB together, are fetched when the tour comes near the screen or is pressed, every picture below the first screen is marked to load late, and every picture states its size so the page does not jump

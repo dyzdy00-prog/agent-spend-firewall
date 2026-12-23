@@ -71,6 +71,8 @@ export interface FirewallConfig {
   revokedAgents: string[];
   /** Agents the owner has paused one by one: nothing is signed for them until resumed. Kept in the config file. */
   pausedAgents: string[];
+  /** When the pause of one agent ends by itself: agent id to milliseconds since 1970. Only read for agents in pausedAgents. */
+  pausedAgentsUntil: Record<string, number>;
 }
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
@@ -317,7 +319,14 @@ export function parseConfig(raw: unknown): FirewallConfig {
     if (!Array.isArray(raw.pausedAgents) || !raw.pausedAgents.every((x) => typeof x === "string" && x !== "")) bad.push("pausedAgents must be an array of agent ids");
     else pausedAgents.push(...(raw.pausedAgents as string[]));
   }
-  const cfg: FirewallConfig = { listen, keyDir, storePath, logPath, allowPrivateHosts, agents, assets, policy, cache_ttl_s, share_cache, paused, catalogDir, approval_timeout_s, revokedAgents, pausedAgents };
+  if (bad.length) throw new Error(`invalid config: ${bad.join("; ")}`);
+  const pausedAgentsUntil: Record<string, number> = {};
+  if (raw.pausedAgentsUntil !== undefined) {
+    const u = raw.pausedAgentsUntil as unknown;
+    if (typeof u !== "object" || u === null || Array.isArray(u) || !Object.values(u).every((x) => typeof x === "number" && Number.isSafeInteger(x) && x > 0)) throw new Error("invalid config: pausedAgentsUntil must map agent ids to times in milliseconds since 1970");
+    else for (const [k, x] of Object.entries(u as Record<string, number>)) if (pausedAgents.includes(k)) pausedAgentsUntil[k] = x;
+  }
+  const cfg: FirewallConfig = { listen, keyDir, storePath, logPath, allowPrivateHosts, agents, assets, policy, cache_ttl_s, share_cache, paused, catalogDir, approval_timeout_s, revokedAgents, pausedAgents, pausedAgentsUntil };
   if (adminTokenSha256 !== undefined) cfg.adminTokenSha256 = adminTokenSha256;
   if (adminTokenSince !== undefined) cfg.adminTokenSince = adminTokenSince;
   if (paused && pausedUntil !== undefined) cfg.pausedUntil = pausedUntil;
@@ -1491,8 +1500,26 @@ function makeAdmin(cfg: FirewallConfig, firewall: Firewall, configPath: string |
     firewall.setPaused(false);
     noteChanges([{ what: "pause", key: "paused", was: true, now: false }]);
   };
+  // The same for one agent. An end kept for an agent that is no longer paused is dropped without a word.
+  const resumeAgentsIfDue = (nowMs: number): void => {
+    for (const [id, until] of Object.entries(cfg.pausedAgentsUntil)) {
+      const paused = cfg.pausedAgents.includes(id);
+      if (paused && nowMs < until) continue;
+      try {
+        persist((raw) => {
+          if (paused) { const list = (Array.isArray(raw.pausedAgents) ? raw.pausedAgents : []).filter((x: unknown) => x !== id); if (list.length > 0) raw.pausedAgents = list; else delete raw.pausedAgents; }
+          if (typeof raw.pausedAgentsUntil === "object" && raw.pausedAgentsUntil !== null) { delete raw.pausedAgentsUntil[id]; if (Object.keys(raw.pausedAgentsUntil).length === 0) delete raw.pausedAgentsUntil; }
+        });
+      } catch { continue; /* still paused; the next tick tries again */ }
+      delete cfg.pausedAgentsUntil[id];
+      if (!paused) continue;
+      firewall.setAgentPaused(id, false);
+      noteChanges([{ what: "agent", agent: id, key: "paused", was: true, now: false }]);
+    }
+  };
   const tick = (nowS: number = Math.floor(Date.now() / 1000)): number => {
     resumeIfDue(nowS * 1000);
+    resumeAgentsIfDue(nowS * 1000);
     if (templates === undefined) return 0;
     let started = 0, changed = false;
     for (const s of schedules) {
@@ -1613,7 +1640,7 @@ const MAX_PAUSE_MINUTES = 7 * 24 * 60;
     agents: agentIds().map((id) => {
       const r = Object.hasOwn(policy.agents, id) ? policy.agents[id] : undefined;
       return { id, budget_usd: r?.budget_usd ?? null, cap_usd: r?.cap_usd ?? null, daily_budget_usd: r?.daily_budget_usd ?? null, weekly_budget_usd: r?.weekly_budget_usd ?? null, monthly_budget_usd: r?.monthly_budget_usd ?? null, seller_daily_budget_usd: r?.seller_daily_budget_usd ?? null, hosts: r?.hosts === undefined ? null : [...r.hosts], alerts: firewall.alerts.forAgent(id),
-        spent_day_usd: firewall.spentDay(id), revoked: cfg.revokedAgents.includes(id), paused: cfg.pausedAgents.includes(id), auto_paused_after: firewall.autoPausedAfter(id) };
+        spent_day_usd: firewall.spentDay(id), revoked: cfg.revokedAgents.includes(id), paused: cfg.pausedAgents.includes(id), paused_until_ms: cfg.pausedAgents.includes(id) ? cfg.pausedAgentsUntil[id] ?? null : null, auto_paused_after: firewall.autoPausedAfter(id) };
     }),
     spent_day_usd: firewall.spentDay(),
     seller_rules: Object.fromEntries(Object.entries(policy.sellers ?? {}).map(([hn, r]) => [hn, { budget_usd: r.budget_usd ?? null, daily_budget_usd: r.daily_budget_usd ?? null, blocked: r.blocked === true }])),
@@ -1940,7 +1967,7 @@ const MAX_PAUSE_MINUTES = 7 * 24 * 60;
       const v = b.value as Record<string, unknown> | null;
       if (typeof v !== "object" || v === null || Array.isArray(v)) return reply(res, 400, { error: "body must be a JSON object" });
       const keys = Object.keys(v);
-      for (const k of keys) if (!["budget_usd", "daily_budget_usd", "weekly_budget_usd", "monthly_budget_usd", "seller_daily_budget_usd", "paused", "hosts"].includes(k)) return reply(res, 400, { error: `${k}: unknown field` });
+      for (const k of keys) if (!["budget_usd", "daily_budget_usd", "weekly_budget_usd", "monthly_budget_usd", "seller_daily_budget_usd", "paused", "pause_minutes", "hosts"].includes(k)) return reply(res, 400, { error: `${k}: unknown field` });
       // The sellers this agent may pay: host[:port] as the firewall sees it, or null for any seller the other rules allow.
       let hosts: string[] | null = null;
       if (Object.hasOwn(v, "hosts") && v["hosts"] !== null) {
@@ -1951,6 +1978,12 @@ const MAX_PAUSE_MINUTES = 7 * 24 * 60;
         hosts = [...new Set(list as string[])];
       }
       if (Object.hasOwn(v, "paused") && typeof v["paused"] !== "boolean") return reply(res, 400, { error: "paused: must be true or false" });
+      // pause_minutes: with "paused": true, the pause of this agent ends by itself that long from now.
+      const pm = v["pause_minutes"];
+      if (Object.hasOwn(v, "pause_minutes") && (v["paused"] !== true || typeof pm !== "number" || !Number.isSafeInteger(pm) || pm < 1 || pm > MAX_PAUSE_MINUTES)) {
+        return reply(res, 400, { error: `pause_minutes: a whole number from 1 to ${MAX_PAUSE_MINUTES}, and only with "paused": true` });
+      }
+      const agentUntil = typeof pm === "number" ? Date.now() + pm * 60_000 : undefined;
       if (keys.length === 0) return reply(res, 400, { error: "nothing to change" });
       const amount = (x: unknown): x is string => typeof x === "string" && DEC6.test(x) && toAtoms(x, 6) > 0n;
       if (Object.hasOwn(v, "budget_usd") && !amount(v["budget_usd"])) return reply(res, 400, { error: "budget_usd: must be a decimal string greater than 0" });
@@ -1976,12 +2009,16 @@ const MAX_PAUSE_MINUTES = 7 * 24 * 60;
             const list: string[] = (Array.isArray(raw.pausedAgents) ? raw.pausedAgents : []).filter((x: unknown) => x !== id);
             if (v["paused"] === true) list.push(id);
             if (list.length > 0) raw.pausedAgents = list; else delete raw.pausedAgents;
+            const u: Record<string, number> = typeof raw.pausedAgentsUntil === "object" && raw.pausedAgentsUntil !== null ? raw.pausedAgentsUntil : {};
+            if (agentUntil !== undefined) u[id] = agentUntil; else delete u[id];
+            if (Object.keys(u).length > 0) raw.pausedAgentsUntil = u; else delete raw.pausedAgentsUntil;
           }
         });
       } catch { return reply(res, 500, { error: "cannot write the config file; nothing changed" }); }
+      if (Object.hasOwn(v, "paused")) { if (agentUntil !== undefined) cfg.pausedAgentsUntil[id] = agentUntil; else delete cfg.pausedAgentsUntil[id]; }
       set(policy.agents[id] as unknown as Record<string, unknown>);
       const refusedWaiting = Object.hasOwn(v, "paused") ? firewall.setAgentPaused(id, v["paused"] === true) : 0;
-      { const nowAgent = snap(); noteChanges(keys.map((k) => ({ what: "agent" as const, agent: id, key: k, was: wasAgent[k] ?? null, now: nowAgent[k] ?? null }))); }
+      { const nowAgent = snap(); noteChanges(keys.filter((k) => k !== "pause_minutes" && !(k === "paused" && wasAgent[k] === nowAgent[k])).map((k) => ({ what: "agent" as const, agent: id, key: k, was: wasAgent[k] ?? null, now: nowAgent[k] ?? null }))); }
       return reply(res, 200, { ...stateJson(), refused_waiting: refusedWaiting });
     }
     if (del && method === "DELETE") {

@@ -696,7 +696,8 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     var tokenSince = Date.now() - 9 * 86400000 - 3 * 3600000;
     var goneUntil = 0, slowUntil = 0, wrongD = { count: 0, last_ms: null, since_ms: null };
     var pausedUntil = null;
-    function state() { if (paused && pausedUntil && Date.now() >= pausedUntil) { paused = false; pausedUntil = null; noteD([{ what: "pause", key: "paused", was: true, now: false }]); }
+    function state() { agents.forEach(function (a) { if (a.paused && a.paused_until_ms && Date.now() >= a.paused_until_ms) { a.paused = false; a.paused_until_ms = null; noteD([{ what: "agent", agent: a.id, key: "paused", was: true, now: false }]); } });
+      if (paused && pausedUntil && Date.now() >= pausedUntil) { paused = false; pausedUntil = null; noteD([{ what: "pause", key: "paused", was: true, now: false }]); }
       return { paused_until_ms: paused ? pausedUntil : null, version: "0.1.0", can_replace_token: true, admin_token_since_ms: tokenSince, wrong_admin_tokens: { count: wrongD.count, last_ms: wrongD.last_ms, since_ms: wrongD.since_ms }, seller_rules: JSON.parse(JSON.stringify(sellerRules)), paused: paused, spent_day_usd: dayOf(), templates: [{ id: "researcher", name: "Researcher", about: "Buys notes on a topic from paid sources and returns them with a receipt." }, { id: "shopper", name: "Shopper", about: "Compares sellers of one thing and buys the cheapest that delivers." }, { id: "watcher", name: "Watcher", about: "Buys the same answer again each run and says whether it changed." }], persisted: false, addresses: { evm: "0x00000000000000000000000000000000000a6e47", svm: "" }, networks: [NET], rules: JSON.parse(JSON.stringify(rules)), agents: agents.map(function (a) { return Object.assign({}, a, { spent_day_usd: dayOf(a.id) }); }), pending: pending.length, alerts: alerts }; }
     return {
       demo: true, act: act, seedWeek: seedWeek, seedMany: seedMany,
@@ -806,7 +807,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
         var was = [];
         if ("paused" in b) {
           if (typeof b.paused !== "boolean") return Promise.reject(new Error("paused: must be true or false"));
-          a.paused = b.paused; a.auto_paused_after = null;
+          a.paused = b.paused; a.auto_paused_after = null; a.paused_until_ms = b.paused && b.pause_minutes ? Date.now() + b.pause_minutes * 60000 : null;
           if (a.paused) { was = pending.filter(function (q) { return q.agent === id; }); was.forEach(function (q) { q.settle(false, "this agent is paused by the owner", "PAUSED"); }); }
         }
         return Promise.resolve(Object.assign(state(), { refused_waiting: was.length }));
@@ -2360,7 +2361,11 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
       return scoped(function (e) { return e.agent === id; }, function (q) { return q.agent === id; }, function (st) {
         var pct = Math.min(100, st.spent / Number(a.budget_usd) * 100);
         return [back, h("h1", {}, [id, agentTag(a), a.revoked ? null : pauseBtn(a), a.revoked ? null : h("button", { class: "btn sm red", text: "Revoke", onclick: function () { api.revokeAgent(id).then(changed); } })]),
-          a.paused && !a.revoked ? h("p", { class: "sub", id: "agPausedNote", text: (a.auto_paused_after ? "Paused by the firewall after " + a.auto_paused_after + " refusals in a row" : "Paused") + ": nothing is signed for this agent until you resume it. Free pages and answers already in the cache still work; its scheduled runs are skipped. Your other agents are not affected." }) : null,
+          a.paused && !a.revoked ? h("p", { class: "sub", id: "agPausedNote", text: (a.auto_paused_after ? "Paused by the firewall after " + a.auto_paused_after + " refusals in a row" : "Paused") + (a.paused_until_ms ? ": nothing is signed for this agent. It resumes by itself at " + sinceWords(a.paused_until_ms) + "." : ": nothing is signed for this agent until you resume it.") + " Free pages and answers already in the cache still work; its scheduled runs are skipped. Your other agents are not affected." }) : null,
+          a.paused && !a.revoked ? h("div", { class: "row", style: "margin:-6px 0 14px" }, [
+            h("button", { class: "btn sm", id: "agResume15", text: "Resume in 15 minutes", onclick: function () { api.updateAgent(id, { paused: true, pause_minutes: 15 }).then(changed, function (e) { S.oops = e.message; render(); }); } }),
+            h("button", { class: "btn sm", id: "agResume60", text: "Resume in 1 hour", onclick: function () { api.updateAgent(id, { paused: true, pause_minutes: 60 }).then(changed, function (e) { S.oops = e.message; render(); }); } }),
+            a.paused_until_ms ? h("button", { class: "btn sm", id: "agResumeNever", text: "Stay paused until I resume", onclick: function () { api.updateAgent(id, { paused: true }).then(changed, function (e) { S.oops = e.message; render(); }); } }) : null]) : null,
           h("p", { class: "sub", text: "Everything this agent asked for this hour, and what the firewall did with it." }),
           h("div", { class: "tiles" }, [
             h("div", { class: "tile" }, [h("div", { class: "k", text: "Spent" }), h("div", { class: "v", text: usd(st.spent) }), h("small", { text: "of its " + usd(a.budget_usd) + " hourly budget" }), h("div", { class: "meter" + (pct >= 100 ? " hot" : "") }, [h("i", { style: "width:" + pct + "%" })])]),
