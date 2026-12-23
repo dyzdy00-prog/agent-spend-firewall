@@ -2130,6 +2130,9 @@ describe("M8 console", () => {
       assert.equal((await r.adm("GET", "/admin/state")).json.version, pkg.version, "the console is not told the version");
       const log = fs.readFileSync(path.join(import.meta.dirname, "..", "CHANGELOG.md"), "utf8");
       assert.ok(log.includes(`\n## ${pkg.version} `), `CHANGELOG.md has no section for ${pkg.version}`);
+      assert.ok(log.indexOf(`\n## ${pkg.version} `) === log.indexOf("\n## "), "the newest section of CHANGELOG.md is not the version of package.json");
+      assert.ok(fs.readFileSync(path.join(import.meta.dirname, "..", "src", "console.html"), "utf8").includes(`version: "${pkg.version}"`), "the demo console says another version");
+      assert.equal(JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "..", "package-lock.json"), "utf8")).version, pkg.version, "package-lock.json says another version");
     } finally { await done(r); }
   });
 

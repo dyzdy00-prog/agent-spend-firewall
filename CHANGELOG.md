@@ -4,6 +4,45 @@ What changed for the person running the firewall. The full list is the commit hi
 
 Versions before 1.0 are pre-releases: testnets and practice sellers only, not for real keys or real money.
 
+## 0.2.0 — 2026-12-23
+
+Time, and a second key. Twenty changes since 0.1.0.
+
+### Pauses that end by themselves
+
+- **Pause all payments** can be told to resume in 15 minutes or in an hour. The firewall resumes by itself, also when the console is closed.
+- One agent can be paused the same way, from its page.
+
+### An agent for a while, and for certain hours
+
+- An agent can be given an end: after it nothing is signed for it until the owner gives it more time. The end can be set when the agent is created: one day, one week, 30 days.
+- An agent can be given hours of the day, by the clock of the machine the firewall runs on; 22:00 to 06:00 runs through midnight. Outside them nothing is signed for it.
+- A stopped agent is told why and, when the firewall knows it, from when it can pay again: in the refusal, in `/report` (`limits.why`, `limits.resumesMs`) and by the MCP tool `spend_report`.
+- The first page of the console lists the agents that cannot pay right now, with the reason. The Agents list says it under each tag.
+
+### A key that only looks
+
+- A view-only token opens every page of the console and changes nothing; the firewall refuses whatever its holder asks to change. Made, replaced and taken away on the Connect page.
+- The console shows a bar while you are looking only, and hides what would be refused. The demo can be looked at the same way.
+
+### Running it
+
+- `GET /healthz` answers without a token: that the firewall is up, its version, and since when.
+- `npm start -- --check` reads the settings folder and says what is wrong with it, without starting anything.
+- The console can sign itself out when left open: after 15 minutes, an hour, or never.
+- The rules backup carries each agent's hours.
+
+### Fixed
+
+- A malformed `pausedAgents` in the config file was accepted without a word.
+- The rules backup left out an agent's hours.
+- The demo's refusals during a pause left out when it ends.
+
+### Not in this release
+
+- Still testnets and practice sellers only. No audit.
+- Hours follow the firewall machine's clock; there is no time zone setting per agent.
+
 ## 0.1.0 — 2026-12-23
 
 The first tagged pre-release. Work began on 2026-11-17.
