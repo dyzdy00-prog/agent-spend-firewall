@@ -96,6 +96,11 @@ h1 b.no{color:var(--stamp);border-color:var(--stamp)}
 section{padding:72px 0}
 h2{font:400 clamp(28px,3.4vw,42px)/1.12 var(--serif);letter-spacing:-.01em;margin:0 0 14px;color:var(--ink2);max-width:22ch}
 .sub{color:var(--mute);font-size:18px;max-width:38em;margin:0 0 36px}
+.faq{max-width:46em;border-top:1px solid var(--text)}
+.faq details{border-bottom:1px solid var(--line,rgba(0,0,0,.14));padding:14px 0}
+.faq summary{cursor:pointer;font-weight:600;font-size:17px;min-height:24px}
+.faq summary:focus-visible{outline:2px solid var(--ink2);outline-offset:3px}
+.faq p{margin:10px 0 2px;color:var(--text);max-width:40em}
 .steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--text)}
 .step{padding:18px 16px 0 0}
 .step + .step{padding-left:16px;border-left:1px dotted var(--line)}
@@ -979,19 +984,19 @@ PAID $0.01</pre>
   <div class="tool">
     <div class="tl"><div class="n">1</div><h3>The rules, one case at a time</h3><code>npm test</code>
       <p>Every rule that can refuse a payment has its cases written out: the amount exactly at the limit and one step past it, the hour that slides, the seller that swaps its wallet, the payment sent twice. The readers that decode what would be signed are tested on real and on malformed bytes.</p>
-      <p class="fig"><b>719</b> tests, about half a minute. A change that fails one is not merged.</p></div>
+      <p class="fig"><b>720</b> tests, about half a minute. A change that fails one is not merged.</p></div>
     <pre class="tr">tests by what they cover
 the rule engine                      278
 reading the bytes to be signed       155
 the firewall and its owner's API     120
 the guard on internal addresses       32
-the state it keeps, keys, set-up      47
+the state it keeps, keys, set-up      48
 alerts and the public catalogs        27
 the three ready-made agents           27
 the tools an agent is given (MCP)     13
 the practice payments                  7
 the browser walks                     13
-                                     719</pre>
+                                     720</pre>
   </div>
   <div class="tool">
     <div class="tl"><div class="n">2</div><h3>The console, walked by a browser</h3><code>test/walk.test.ts</code>
@@ -1076,6 +1081,20 @@ every page alike, real money, a real phone</pre>
     <tr><td><span class="tag plan">PLANNED</span></td><td>Approve large payments from your phone (today: the alert reaches your phone, the approval is given in the console)</td></tr>
     <tr><td><span class="tag plan">PLANNED</span></td><td>Hosted firewall for teams, external audit, mainnet</td></tr>
   </tbody></table>
+</div></section>
+
+<section id="faq"><div class="wrap">
+  <h2>Asked before trying it.</h2>
+  <p class="sub">Short answers. The long ones are in the README and in SECURITY.md.</p>
+  <div class="faq">
+    <details><summary>Can I use it with real money?</summary><p>Not yet. It is a pre-release that has not been audited, and it accepts testnets only: Base Sepolia and Solana devnet, with free test USDC. Do not give it real keys.</p></details>
+    <details><summary>Which agents work with it?</summary><p>Any agent that speaks MCP gets three tools: <code>find_paid_resources</code>, <code>fetch_paid_resource</code> and <code>spend_report</code>. Claude Code is one command; any other MCP client is a few lines in its config file. An agent without MCP uses two plain HTTP requests. The Connect page of the console writes all three out with your paths.</p></details>
+    <details><summary>What if the firewall is not running?</summary><p>Then nothing is paid. The agent never holds the key: the firewall does the signing, so an agent without the firewall has nothing to sign with. A monitor can watch <code>/healthz</code>, which answers without a token and says nothing private.</p></details>
+    <details><summary>Where does my data go?</summary><p>Nowhere you did not send it. Settings, keys, the state and the log of every decision are files in <code>~/.agent-spend-firewall</code> on your machine. The console talks only to the firewall that served it. The firewall itself reaches the sellers your agents ask for, the public x402 catalogs, a Solana RPC, the alert channel if you set one, and the Anthropic API if you give the Reader a key.</p></details>
+    <details><summary>Can someone else look without being able to change things?</summary><p>Yes. A view-only token opens every page of the console and changes nothing; the firewall refuses whatever its holder presses. You make it, replace it and take it away on the Connect page.</p></details>
+    <details><summary>What does it not do?</summary><p>It protects the payment, not the purchase: it does not judge whether what was bought is any good. It pays in USD stablecoins with the <code>exact</code> scheme and nothing else. The full list is under “Limits and open issues” in the <a href="https://github.com/dyzdy00-prog/agent-spend-firewall#limits-and-open-issues">README</a>.</p></details>
+    <details><summary>What does it cost?</summary><p>The firewall is open source under Apache-2.0 and free to run on your own machine. A hosted version for teams is not built yet.</p></details>
+  </div>
 </div></section>
 
 <section id="start" style="padding-top:0"><div class="wrap">

@@ -341,7 +341,7 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 | Reading the bytes that would be signed (EVM, Solana), real and malformed | 155 | `test/evm.test.ts`, `test/svm.test.ts`, `test/svm-v1.test.ts` |
 | The firewall and its owner's API, against a seller on this machine | 120 | `test/firewall.test.ts`, `test/firewall-svm.test.ts`, `test/console.test.ts` |
 | The guard on internal addresses | 32 | `test/netguard.test.ts` |
-| State, keys, first-run set-up | 47 | `test/store.test.ts`, `test/keys-signers.test.ts`, `test/setup.test.ts` |
+| State, keys, first-run set-up | 48 | `test/store.test.ts`, `test/keys-signers.test.ts`, `test/setup.test.ts` |
 | Alerts and the public catalogs | 27 | `test/notify.test.ts`, `test/catalog.test.ts` |
 | The three ready-made agents and the optional Reader | 27 | `test/researcher.test.ts`, `test/shopper.test.ts`, `test/watcher.test.ts`, `test/reader.test.ts` |
 | The MCP server an agent talks to | 13 | `test/mcp.test.ts` |
@@ -401,6 +401,7 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 - a stopped agent is told why and from when: all payments paused without and with an end, its own pause with an end, hours that start two hours later (the moment is the start of its hours), and a time that ended (no moment); the MCP tool’s sentence for a pause with an end and for an ended time
 - agents that cannot pay, in the walks of the demo and the real console: an agent paused for an hour is on the first page with “Paused, resumes at …” and under its tag in the Agents list; resumed, the card is gone
 - an agent created for a while: a past or far-off end is refused and no agent is made; with an end it is in the config and in the list of changes, pays before it and is refused once the time has come. In the walks an agent is created for one week and the Agents list says “until …” under its tag
+- the landing page’s seven answers name only things that are there: the three tools, the settings folder, `/healthz`, the view-only token, the two networks, the licence, the scheme and the README heading the link leads to
 - a walk that stands still says where: the last thing the page was waiting for, whether the page still answers, whether it counts as hidden and whether its timers still run (`ASF_WALK_GUARD_MS` shortens the ten-minute guard to see it)
 - nobody is sent a tour picture far bigger than their screen can show: each has a half-size copy (`docs/shots/small/`, made by the same `node scripts/shots.mjs`), and the walk fails when the picture a screen was sent is over 2.2 times as wide as the dots it fills; a phone and an ordinary desktop screen now fetch 888 KB for the whole tour instead of 2 MB
 - what the landing page costs before a visitor scrolls: everything fetched by then is added up (145 KB in 9 files) and may not pass 300 KB; the tour's pictures, 2 MB together, are fetched when the tour comes near the screen or is pressed, every picture below the first screen is marked to load late, and every picture states its size so the page does not jump
