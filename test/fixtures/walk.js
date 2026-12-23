@@ -283,6 +283,31 @@
       await need("the console again, after being left open", function () { return document.querySelector("nav"); });
       await sleep(4500); out.idle.back = !!document.querySelector("nav");                         // the old time does not sign the owner out again
       localStorage.removeItem("asf-idle");
+      // Looking only: a view-only token is made, the owner signs out, and whoever pastes that token sees every page, is told
+      // at the top that they are looking only, has no stop switch, and is told why when they press something that would change the firewall.
+      await nav("Connect");
+      (await need("Make a view-only token, to sign in with", function () { var b = document.getElementById("viewMake"); return b && /Make/.test(b.innerText) ? b : null; })).click();
+      var viewTok = (await need("the view-only token to sign in with", function () { return document.querySelector(".modal .tok"); })).innerText.trim();
+      Array.prototype.filter.call(document.querySelectorAll(".modal button"), function (b) { return b.innerText.trim() === "Done"; })[0].click();
+      document.getElementById("outBtn").click();
+      (await need("the token box, for the view-only token", function () { return document.getElementById("loginTok"); })).value = viewTok; document.getElementById("loginGo").click();
+      var vb = await need("the bar that says looking only", function () { return document.getElementById("viewBar"); });
+      out.looking = { bar: vb.innerText.replace(/\s+/g, " ").trim().slice(0, 68), stop: !document.getElementById("stopBtn").hidden, card: !!document.getElementById("viewCard") };
+      look("looking only");
+      var seenPages = 0;
+      for (var vp of ["Overview", "Approvals", "Activity", "Agents", "Sellers", "Report", "Rules", "Connect"]) { await nav(vp); await sleep(300); if (document.getElementById("viewBar") && document.querySelector("main").innerText.length > 200) seenPages++; look("looking only: " + vp); }
+      out.looking.pages = seenPages;
+      await nav("Agents");
+      (await need("a Pause button on the Agents page", function () { return document.querySelector("[id^=agPause-]"); })).click();
+      out.looking.refused = (await need("why the press was refused", function () { var m = /can look and change nothing[^.\n]*/.exec(document.querySelector("main").innerText); return m ? m[0].trim() : null; }));
+      out.looking.changed = Array.prototype.some.call(document.querySelectorAll("main .tag"), function (x) { return x.innerText === "PAUSED"; });
+      look("a press refused while looking only");
+      document.getElementById("outBtn").click();
+      (await need("the token box, for the admin token again", function () { return document.getElementById("loginTok"); })).value = held; document.getElementById("loginGo").click();
+      await need("the owner's console again", function () { return document.querySelector("nav") && !document.getElementById("viewBar"); });
+      await nav("Connect");
+      (await need("Take it away", function () { return document.getElementById("viewGone"); })).click();
+      await need("the view-only token taken away again", function () { return !document.getElementById("viewSays"); });
     }
     // The token for looking only, on the Connect page: made (shown once), said to be in use, replaced, taken away.
     {

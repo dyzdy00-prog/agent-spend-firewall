@@ -2829,15 +2829,19 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     $("addr").textContent = DEMO ? "" : "wallet " + short(S.state.addresses.evm);
     var halted = !!S.state.paused, stop = $("stopBtn");
     if (halted) { $("mode").textContent = "paused \u00b7 nothing is signed"; $("mode").className = "pill stop"; }
-    stop.hidden = TOUR || halted; stop.onclick = function () { setPaused(true); };
+    // Opened with the view-only token: every page is here, and the firewall refuses whatever would change it.
+    var viewing = S.state.role === "viewer";
+    stop.hidden = TOUR || halted || viewing; stop.onclick = function () { setPaused(true); };
     // Leaving: on a computer that is not only the owner's, the token should not stay behind in the browser. (The demo has none.)
     $("outBtn").hidden = DEMO; $("outBtn").onclick = function () { shutOut("You signed out: this browser no longer holds the admin token, and what was on the screen has been put away. The firewall itself goes on as before, and still accepts that token from anyone who has it: if someone else may have seen it, stop the firewall and start it with npm start -- --new-token, and the old one opens nothing. To come back, paste the token again: the one line in the file admin.token in the firewall\u2019s settings folder."); };
     var halt = halted ? h("div", { class: "halt", id: "halt", role: "status" }, [h("b", { text: "All payments are paused." }),
       h("span", { id: "haltText", text: (S.state.paused_until_ms ? "Nothing is signed for any agent. Payments resume by themselves at " + sinceWords(S.state.paused_until_ms) + "." : "Nothing is signed for any agent until you resume.") + " Free pages and answers already in the cache still work; scheduled runs are skipped." + (S.pauseMsg ? " " + S.pauseMsg : "") }),
-      h("button", { class: "btn solid", id: "resumeBtn", text: "Resume payments", onclick: function () { setPaused(false); } }),
-      h("button", { class: "btn", id: "resume15", text: "Resume in 15 minutes", onclick: function () { setPaused(true, 15); } }),
-      h("button", { class: "btn", id: "resume60", text: "Resume in 1 hour", onclick: function () { setPaused(true, 60); } }),
-      S.state.paused_until_ms ? h("button", { class: "btn", id: "resumeNever", text: "Stay paused until I resume", onclick: function () { setPaused(true); } }) : null]) : null;
+      viewing ? null : h("button", { class: "btn solid", id: "resumeBtn", text: "Resume payments", onclick: function () { setPaused(false); } }),
+      viewing ? null : h("button", { class: "btn", id: "resume15", text: "Resume in 15 minutes", onclick: function () { setPaused(true, 15); } }),
+      viewing ? null : h("button", { class: "btn", id: "resume60", text: "Resume in 1 hour", onclick: function () { setPaused(true, 60); } }),
+      S.state.paused_until_ms && !viewing ? h("button", { class: "btn", id: "resumeNever", text: "Stay paused until I resume", onclick: function () { setPaused(true); } }) : null]) : null;
+    var viewBar = viewing ? h("div", { class: "halt", id: "viewBar", role: "status" }, [h("b", { text: "You are looking only." }),
+      h("span", { text: "This browser holds the view-only token. Every page is here and up to date; anything pressed that would change the firewall is refused by the firewall. To change something, sign out and sign in with the admin token." })]) : null;
     // Something the owner pressed did not go through: said once, at the top of whichever page is open, until it is put away.
     var oopsBar = S.oops ? h("div", { class: "halt", id: "oops", role: "alert" }, [h("b", { text: "That did not go through." }),
       h("span", { text: S.oops + " Nothing was changed by it; what the page shows is what the firewall has." }),
@@ -2846,7 +2850,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     var nav = h("nav", {}, tabs.map(function (t) { return h("button", { class: S.tab === t[0] || S.tab + "s" === t[0] || (S.tab === "watch" && t[0] === "agents") ? "on" : "", onclick: function () { go(t[0]); } }, [t[1], t[0] === "approvals" && S.pending.length ? h("span", { class: "badge", text: String(S.pending.length) }) : null]); })
       .concat([h("button", { class: "keyhint", id: "keysBtn", type: "button", onclick: function () { keysHelp(true); } }, ["Keys ", h("kbd", { text: "?" })])]));
     var panel = DEMO ? !TOUR : !!(S.state.practice && S.state.practice.length);
-    var shell = h("div", { class: "shell" + (panel ? " demo" : "") }, [nav, h("main", {}, [halt, oopsBar].concat(views[S.tab]())), panel ? demoPanel() : null]);
+    var shell = h("div", { class: "shell" + (panel ? " demo" : "") }, [nav, h("main", {}, [viewBar, halt, oopsBar].concat(views[S.tab]())), panel ? demoPanel() : null]);
     root.textContent = ""; root.appendChild(shell); freshN = 0;
     if (!printing) document.title = titleNow();
     // On a phone the page list scrolls sideways: keep the page you are on in view.
