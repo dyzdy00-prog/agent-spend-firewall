@@ -2810,8 +2810,9 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
       DEMO ? h("div", { class: "acts2" }, [
         ["gone", "The firewall stops answering", "For eight seconds.", "It is out of reach now. Look at the top of the page: the console says its numbers are old and from when, and takes that away once the firewall answers again."],
         ["slow", "The firewall answers slowly", "For twelve seconds.", "Every answer now takes two and a half seconds. After two slow ones the console says so under the header, and stops saying it when the answers are quick again."],
-        ["token", "Someone tries a wrong admin token", "The firewall refuses it.", "Refused, and counted. The first page now tells you, with the time; Seen puts it away until there is another try."]
-      ].map(function (t) { return h("button", { class: "act", id: "tr-" + t[0], onclick: function () { api.trouble(t[0]); S.said = { kind: "", text: t[3] }; if (t[0] === "token") { go("overview"); changed(); } else render(); } }, [t[1], h("small", { text: t[2] })]); })) : null]);
+        ["token", "Someone tries a wrong admin token", "The firewall refuses it.", "Refused, and counted. The first page now tells you, with the time; Seen puts it away until there is another try."],
+        ["viewer", "Look with the view-only token", "Press again to be the owner again.", "Pressed once, you are looking only: the bar at the top says so, every page is still here, and anything that would change the firewall is refused. Pressed again, you are the owner again."]
+      ].map(function (t) { return h("button", { class: "act", id: "tr-" + t[0], onclick: function () { api.trouble(t[0]); S.said = { kind: "", text: t[3] }; if (t[0] === "token") { go("overview"); changed(); } else if (t[0] === "viewer") changed(); else render(); } }, [t[1], h("small", { text: t[2] })]); })) : null]);
   }
   var auto = { on: false };
   function autoStep() {
@@ -2969,6 +2970,18 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
   var hp = hash.split("/");
   if (views[hp[0]]) { S.tab = hp[0]; if (S.tab === "report") setTimeout(repLoad, 0); if (hp[1]) { try { S.focus = decodeURIComponent(hp[1]); } catch (e) {} } if ((S.tab === "agent" || S.tab === "seller") && !S.focus) S.tab = S.tab + "s"; if (S.tab === "watch" && !S.focus) S.tab = "agents"; }
   api = DEMO ? demoApi() : httpApi();
+  // The demo as someone with the view-only token sees it: the same pretend firewall, which then answers every change as the
+  // real one answers that token. Playing the agent on the right goes on: an agent is not the person at the console.
+  if (DEMO) (function () {
+    var looking = false, trouble = api.trouble, state = api.state;
+    api.trouble = function (kind) { if (kind === "viewer") looking = !looking; else trouble.apply(api, arguments); };
+    api.state = function () { return state.apply(api, arguments).then(function (s) { if (looking) s.role = "viewer"; return s; }); };
+    ["setAlerts", "clearAlerts", "setQuiet", "setSummaries", "setMuted", "setAgentAlerts", "setReader", "clearReader", "testAlerts", "summaryAlerts", "setSeller", "setPaused", "putRules", "makeViewer", "dropViewer", "replaceToken",
+      "createAgent", "revokeAgent", "updateAgent", "startRun", "addSchedule", "setSchedule", "forgetWatch", "delSchedule", "decide"].forEach(function (k) {
+      var f = api[k]; if (typeof f !== "function") return;
+      api[k] = function () { return looking ? Promise.reject(new Error("this token can look and change nothing: sign in with the admin token to change this")) : f.apply(api, arguments); };
+    });
+  })();
   if (km && !DEMO) api.setToken(km[1]);
   if (DEMO && !/[?&]empty\b/.test(location.search)) { api.seedWeek(); if (/[?&]many\b/.test(location.search)) api.seedMany(); api.seed(); if (TOUR) api.tourRules(); }
   if (DEMO && !TOUR) { auto.on = !reduce && !/[?&]still\b/.test(location.search); setInterval(autoStep, 3000); }

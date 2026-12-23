@@ -82,6 +82,19 @@
       document.getElementById("tr-token").click();
       out.demoWrong = words(await need("the demo's note about a wrong token", function () { return document.getElementById("wrongTok"); })); look("demo: a wrong admin token");
       document.getElementById("wrongSeen").click(); await sleep(200); out.demoWrongSeen = !document.getElementById("wrongTok");
+      // The demo as a viewer: the bar says so, the stop switch is gone, a change is refused in the firewall's words; pressed again, the owner is back.
+      document.getElementById("tr-viewer").click();
+      var dvb = await need("the demo's bar for looking only", function () { return document.getElementById("viewBar"); });
+      out.demoLooking = { bar: dvb.innerText.replace(/\s+/g, " ").trim().slice(0, 21), stop: !document.getElementById("stopBtn").hidden };
+      look("the demo, looking only");
+      await nav("Agents");
+      (await need("a Pause button in the demo", function () { return document.querySelector("[id^=agPause-]"); })).click();
+      out.demoLooking.refused = !!(await need("why the demo refused the press", function () { return /can look and change nothing/.test(document.querySelector("main").innerText); }));
+      look("the demo, a press refused while looking only");
+      var putAway = document.getElementById("oopsOk"); if (putAway) putAway.click();
+      document.getElementById("tr-viewer").click();
+      await need("the demo as the owner again", function () { return !document.getElementById("viewBar") && !document.getElementById("stopBtn").hidden; });
+      out.demoLooking.back = true; await nav("Overview");
     }
     // The firewall goes quiet while the console is open (the real console only: the demo has no firewall to lose by itself).
     // The page says its numbers are old and from when; when the firewall answers again, it puts that away.
