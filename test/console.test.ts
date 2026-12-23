@@ -1640,15 +1640,15 @@ describe("M8 console", () => {
     const u = (n: number) => `http://${r.seller.host}/l${n}`;
     try {
       // the agent's own per-payment limit is below the owner's; the shared budget is the tighter of the two budgets
-      assert.deepEqual(await rep(), { paused: false, capUsd6: "40000", askAboveUsd6: "500000", windowLeftUsd6: "60000", dayLeftUsd6: null, canPayUsd6: "40000" });
+      assert.deepEqual(await rep(), { paused: false, capUsd6: "40000", askAboveUsd6: "500000", windowLeftUsd6: "60000", dayLeftUsd6: null, canPayUsd6: "40000", why: null, resumesMs: null });
       const made = await r.adm("POST", "/admin/agents", { id: "second", budget_usd: "0.02", cap_usd: null, daily_budget_usd: "0.03" });
       const second = made.json.token as string;
-      assert.deepEqual(await rep(second), { paused: false, capUsd6: "1000000", askAboveUsd6: "500000", windowLeftUsd6: "20000", dayLeftUsd6: "30000", canPayUsd6: "20000" });
+      assert.deepEqual(await rep(second), { paused: false, capUsd6: "1000000", askAboveUsd6: "500000", windowLeftUsd6: "20000", dayLeftUsd6: "30000", canPayUsd6: "20000", why: null, resumesMs: null });
 
       // what one agent spends leaves less in the shared budget for the other
       assert.equal((await r.call(u(1), second)).json.paid?.usd6, "10000");
       assert.equal((await r.call(u(2), second)).json.paid?.usd6, "10000");
-      assert.deepEqual(await rep(second), { paused: false, capUsd6: "1000000", askAboveUsd6: "500000", windowLeftUsd6: "0", dayLeftUsd6: "10000", canPayUsd6: "0" });
+      assert.deepEqual(await rep(second), { paused: false, capUsd6: "1000000", askAboveUsd6: "500000", windowLeftUsd6: "0", dayLeftUsd6: "10000", canPayUsd6: "0", why: null, resumesMs: null });
       const one = await rep();
       assert.deepEqual([one.windowLeftUsd6, one.canPayUsd6], ["40000", "40000"]);
       // the number is honest: a payment of exactly that size is still allowed, and then nothing is left
@@ -2347,6 +2347,42 @@ describe("M8 console", () => {
       const ch = ((await r.adm("GET", "/admin/changes")).json.changes as any[]).filter((c) => c.key === "hours").map((c) => [c.was, c.now]);
       assert.deepEqual(ch, [[later, null], [around, later], [null, around]]);
       assert.throws(() => parseConfig({ ...JSON.parse(fs.readFileSync(r.file, "utf8")), agentHours: { "agent-1": "9-18" } }), /agentHours must map/);
+    } finally { await done(r); }
+  });
+
+  it("a stopped agent is told why and from when: a pause with an end, its own pause, its hours; an end of its time has no such moment", async () => {
+    const r = await rig();
+    const limits = async () => ((await (await fetch(`${r.base}/report`, { headers: { authorization: `Bearer ${TOKEN}` } })).json()) as any).limits;
+    const hm = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    try {
+      assert.deepEqual([(await limits()).why, (await limits()).resumesMs], [null, null]);
+      // All payments paused, first without an end, then with one.
+      await r.adm("PUT", "/admin/pause", { paused: true });
+      assert.deepEqual([(await limits()).why, (await limits()).resumesMs], ["payments are paused by the owner", null]);
+      const u1 = (await r.adm("PUT", "/admin/pause", { paused: true, minutes: 20 })).json.paused_until_ms as number;
+      const iso1 = new Date(u1).toISOString();
+      assert.deepEqual([(await limits()).why, (await limits()).resumesMs, (await limits()).canPayUsd6], [`payments are paused by the owner until ${iso1}`, u1, "0"]);
+      assert.equal(((await r.call(`http://${r.seller.host}/w1`)).json as any).refused?.reason, `payments are paused by the owner until ${iso1}`);
+      await r.adm("PUT", "/admin/pause", { paused: false });
+      // This agent paused with an end.
+      await r.adm("PUT", "/admin/agents/agent-1", { paused: true, pause_minutes: 5 });
+      const u2 = ((await r.adm("GET", "/admin/state")).json.agents as any[])[0].paused_until_ms as number;
+      assert.deepEqual([(await limits()).why, (await limits()).resumesMs], [`this agent is paused by the owner until ${new Date(u2).toISOString()}`, u2]);
+      await r.adm("PUT", "/admin/agents/agent-1", { paused: false });
+      // Hours that start two hours from now: it can pay again when they start.
+      const from = new Date(Date.now() + 120 * 60_000);
+      await r.adm("PUT", "/admin/agents/agent-1", { hours: { from: hm(from), to: hm(new Date(Date.now() + 180 * 60_000)) } });
+      const L = await limits();
+      assert.match(L.why, /^this agent pays only between /);
+      const start = new Date(L.resumesMs);
+      assert.deepEqual([hm(start), start.getSeconds()], [hm(from), 0], "the start of its hours");
+      assert.ok(L.resumesMs > Date.now() && L.resumesMs <= Date.now() + 121 * 60_000, `resumesMs ${L.resumesMs}`);
+      await r.adm("PUT", "/admin/agents/agent-1", { hours: null });
+      // Its time ended: there is no moment to wait for.
+      const end = Date.now() + 200;
+      await r.adm("PUT", "/admin/agents/agent-1", { ends_ms: end });
+      while (Date.now() < end) await sleep(20);
+      assert.deepEqual([(await limits()).why, (await limits()).resumesMs], [`this agent was allowed to pay until ${new Date(end).toISOString()}: ask the owner for more time`, null]);
     } finally { await done(r); }
   });
 });

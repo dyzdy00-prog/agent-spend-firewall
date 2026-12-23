@@ -443,6 +443,10 @@ export interface SpendLimits {
   dayLeftUsd6: string | null;
   /** The largest single payment the limits above allow at this moment; "0" while paused. Seller-specific rules can still refuse less. */
   canPayUsd6: string;
+  /** While nothing can be paid because of a pause, the agent's end or its hours: the reason, in the words of the refusal. Otherwise null. */
+  why: string | null;
+  /** When the firewall knows from when paying is possible again (a pause with an end, hours that start later): that time in milliseconds since 1970. Otherwise null. */
+  resumesMs: number | null;
 }
 
 export const MAX_REPORT_WINDOW_S = 30 * 86_400;
@@ -927,7 +931,21 @@ export async function createFirewall(cfg: FirewallConfig, opts: FirewallOptions 
     const now = new Date();
     return inHours(h, now) ? null : `this agent pays only between ${h.from} and ${h.to}; the firewall's clock says ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
   };
-  const pausedWhy = (agent: string): string | null => (cfg.paused ? PAUSED_REASON : cfg.pausedAgents.includes(agent) ? AGENT_PAUSED_REASON : endedWhy(agent) ?? hoursWhy(agent));
+  const until = (ms: number | undefined): string => (ms === undefined ? "" : ` until ${new Date(ms).toISOString()}`);
+  const pausedWhy = (agent: string): string | null => (cfg.paused ? PAUSED_REASON + until(cfg.pausedUntil)
+    : cfg.pausedAgents.includes(agent) ? AGENT_PAUSED_REASON + until(Object.hasOwn(cfg.pausedAgentsUntil, agent) ? cfg.pausedAgentsUntil[agent] : undefined)
+    : endedWhy(agent) ?? hoursWhy(agent));
+  /** From when the agent can pay again, when the firewall knows: the end of a pause, or the next start of its hours. */
+  const resumesAt = (agent: string): number | null => {
+    if (cfg.paused) return cfg.pausedUntil ?? null;
+    if (cfg.pausedAgents.includes(agent)) return Object.hasOwn(cfg.pausedAgentsUntil, agent) ? cfg.pausedAgentsUntil[agent]! : null;
+    if (endedWhy(agent) !== null) return null;
+    const h = Object.hasOwn(cfg.agentHours, agent) ? cfg.agentHours[agent]! : undefined;
+    if (h === undefined || inHours(h, new Date())) return null;
+    const next = new Date(); next.setHours(Number(h.from.slice(0, 2)), Number(h.from.slice(3, 5)), 0, 0);
+    if (next.getTime() <= Date.now()) next.setDate(next.getDate() + 1);
+    return next.getTime();
+  };
   function setAgentPaused(agent: string, on: boolean): number {
     const i = cfg.pausedAgents.indexOf(agent);
     if (!on) { if (i >= 0) cfg.pausedAgents.splice(i, 1); autoPaused.delete(agent); return 0; }
@@ -1364,7 +1382,7 @@ export async function createFirewall(cfg: FirewallConfig, opts: FirewallOptions 
     const left = (limit: string, spent: bigint) => { const l = toAtoms(limit, 6); return l > spent ? l - spent : 0n; };
     const ask = cfg.approve_above_usd === undefined ? null : toAtoms(cfg.approve_above_usd, 6).toString();
     const stopped = pausedWhy(agent) !== null;
-    if (rule === undefined) return { paused: stopped, capUsd6: "0", askAboveUsd6: ask, windowLeftUsd6: "0", dayLeftUsd6: null, canPayUsd6: "0" };
+    if (rule === undefined) return { paused: stopped, capUsd6: "0", askAboveUsd6: ask, windowLeftUsd6: "0", dayLeftUsd6: null, canPayUsd6: "0", why: pausedWhy(agent), resumesMs: resumesAt(agent) };
     let cap = toAtoms(policy.cap_usd, 6);
     if (rule.cap_usd !== undefined) cap = min(cap, toAtoms(rule.cap_usd, 6));
     const since = nowS - policy.window_s, day = nowS - DAY_S;
@@ -1379,7 +1397,7 @@ export async function createFirewall(cfg: FirewallConfig, opts: FirewallOptions 
     if (rule.weekly_budget_usd !== undefined) can = min(can, left(rule.weekly_budget_usd, store.spentUsd6(nowS - WEEK_S, { agent })));
     if (rule.monthly_budget_usd !== undefined) can = min(can, left(rule.monthly_budget_usd, store.spentUsd6(nowS - MONTH_S, { agent })));
     if (stopped) can = 0n;
-    return { paused: stopped, capUsd6: cap.toString(), askAboveUsd6: ask, windowLeftUsd6: windowLeft.toString(), dayLeftUsd6: dayLeft === null ? null : dayLeft.toString(), canPayUsd6: can.toString() };
+    return { paused: stopped, capUsd6: cap.toString(), askAboveUsd6: ask, windowLeftUsd6: windowLeft.toString(), dayLeftUsd6: dayLeft === null ? null : dayLeft.toString(), canPayUsd6: can.toString(), why: pausedWhy(agent), resumesMs: resumesAt(agent) };
   }
 
   const pricesOf = (host: string) => store.pricesOf(host, 50).map((r) => ({ path: r.path, usd: fmtUsd6(r.usd6), ts: r.ts }));

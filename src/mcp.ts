@@ -96,7 +96,7 @@ interface SpendReport {
   paid: { count: number; usd6: string }; delivered: { count: number; usd6: string }; undelivered: { count: number; usd6: string };
   refused: { count: number; byCode: Record<string, number> }; cached: { count: number; savedUsd6: string };
   bySeller: { host: string; paidUsd6: string; delivered: number; undelivered: number; refused: number; cachedSavedUsd6: string }[];
-  limits?: { paused: boolean; capUsd6: string; askAboveUsd6: string | null; windowLeftUsd6: string; dayLeftUsd6: string | null; canPayUsd6: string };
+  limits?: { paused: boolean; capUsd6: string; askAboveUsd6: string | null; windowLeftUsd6: string; dayLeftUsd6: string | null; canPayUsd6: string; why?: string | null; resumesMs?: number | null };
 }
 
 type Id = string | number | null;
@@ -150,7 +150,9 @@ function reportText(j: SpendReport): string {
   const now: string[] = [];
   const L = j.limits;
   if (L !== undefined) {
-    if (L.paused) now.push("PAUSED: the owner has paused payments. Nothing can be bought until they resume; cached answers and free pages still work.");
+    // A firewall that says why and from when: the agent is told both, so it can wait for that time instead of trying again and again.
+    if (L.paused && typeof L.why === "string" && L.why !== "") now.push(`PAUSED: ${L.why.slice(0, 200)}. ${typeof L.resumesMs === "number" ? `Paying is possible again from ${new Date(L.resumesMs).toISOString()}: do not try before then.` : "Nothing can be bought until the owner changes that: do not keep trying."} Cached answers and free pages still work.`);
+    else if (L.paused) now.push("PAUSED: the owner has paused payments. Nothing can be bought until they resume; cached answers and free pages still work.");
     else {
       const parts = [`per-payment limit ${usd(L.capUsd6)}`, `left in this budget window ${usd(L.windowLeftUsd6)}`];
       if (L.dayLeftUsd6 !== null) parts.push(`left in the last-24-hours limit ${usd(L.dayLeftUsd6)}`);
