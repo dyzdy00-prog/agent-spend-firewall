@@ -61,6 +61,8 @@ export interface FirewallConfig {
   adminTokenSha256?: string;
   /** When the admin token now in force was made, in ms since 1970. Written by setup and by every replacement; absent in older configs. */
   adminTokenSince?: number;
+  /** When a pause of all payments ends by itself, in milliseconds since 1970. Only read while `paused` is true. */
+  pausedUntil?: number;
   /** M8: payments whose usd value is above this wait for the owner. Absent = no approvals. */
   approve_above_usd?: string;
   /** M8: seconds a payment waits for the owner (10..3600, default 120). */
@@ -259,6 +261,11 @@ export function parseConfig(raw: unknown): FirewallConfig {
   const share_cache = raw.share_cache === true;
   if (raw.paused !== undefined && typeof raw.paused !== "boolean") bad.push("paused must be true or false");
   const paused = raw.paused === true;
+  let pausedUntil: number | undefined;
+  if (raw.pausedUntil !== undefined) {
+    if (typeof raw.pausedUntil === "number" && Number.isSafeInteger(raw.pausedUntil) && raw.pausedUntil > 0) pausedUntil = raw.pausedUntil;
+    else bad.push("pausedUntil must be a time in milliseconds since 1970");
+  }
   let catalogDir = path.dirname(storePath);
   if (raw.catalogDir !== undefined) catalogDir = expandHome(str("catalogDir", raw.catalogDir));
   let maxRatio: number | undefined;
@@ -313,6 +320,7 @@ export function parseConfig(raw: unknown): FirewallConfig {
   const cfg: FirewallConfig = { listen, keyDir, storePath, logPath, allowPrivateHosts, agents, assets, policy, cache_ttl_s, share_cache, paused, catalogDir, approval_timeout_s, revokedAgents, pausedAgents };
   if (adminTokenSha256 !== undefined) cfg.adminTokenSha256 = adminTokenSha256;
   if (adminTokenSince !== undefined) cfg.adminTokenSince = adminTokenSince;
+  if (paused && pausedUntil !== undefined) cfg.pausedUntil = pausedUntil;
   if (approve_above_usd !== undefined) cfg.approve_above_usd = approve_above_usd;
   if (maxRatio !== undefined) cfg.max_price_vs_catalog = maxRatio;
   if (maxJump !== undefined) cfg.max_price_jump = maxJump;
@@ -1475,7 +1483,16 @@ function makeAdmin(cfg: FirewallConfig, firewall: Firewall, configPath: string |
     return run;
   };
   /** Starts every schedule that is due. A schedule that cannot run now is skipped until its next time, with the reason kept. Returns how many started. */
+  // A pause the owner gave an end to: when the time has come the firewall resumes by itself, and says so where changes are kept.
+  const resumeIfDue = (nowMs: number): void => {
+    if (!cfg.paused || cfg.pausedUntil === undefined || nowMs < cfg.pausedUntil) return;
+    try { persist((raw) => { delete raw.paused; delete raw.pausedUntil; }); } catch { return; /* still paused; the next tick tries again */ }
+    delete cfg.pausedUntil;
+    firewall.setPaused(false);
+    noteChanges([{ what: "pause", key: "paused", was: true, now: false }]);
+  };
   const tick = (nowS: number = Math.floor(Date.now() / 1000)): number => {
+    resumeIfDue(nowS * 1000);
     if (templates === undefined) return 0;
     let started = 0, changed = false;
     for (const s of schedules) {
@@ -1553,6 +1570,8 @@ function makeAdmin(cfg: FirewallConfig, firewall: Firewall, configPath: string |
   // wrong token again within five seconds is the same try (only its sha256 is kept, to tell).
   const WRONG_TOKEN_BURST_MS = 5000;
   const REPLACED_GRACE_MS = 10_000;
+/** The longest a pause can be told to last before it ends by itself: a week. */
+const MAX_PAUSE_MINUTES = 7 * 24 * 60;
   let prevAdminHash: Buffer | null = null, replacedAt = 0;
   let wrongTokens = 0, wrongTokenLast: number | null = null, wrongTokenHash: Buffer | null = null, wrongSince: number | null = null;
   // The count of wrong tokens is kept next to the state file, so stopping the firewall does not wipe what the owner has not
@@ -1599,6 +1618,7 @@ function makeAdmin(cfg: FirewallConfig, firewall: Firewall, configPath: string |
     spent_day_usd: firewall.spentDay(),
     seller_rules: Object.fromEntries(Object.entries(policy.sellers ?? {}).map(([hn, r]) => [hn, { budget_usd: r.budget_usd ?? null, daily_budget_usd: r.daily_budget_usd ?? null, blocked: r.blocked === true }])),
     paused: cfg.paused,
+    paused_until_ms: cfg.paused ? cfg.pausedUntil ?? null : null,
     pending: firewall.pendingApprovals().length,
     practice: practice === undefined ? [] : [...practice.names],
     practice_settlement: practice === undefined ? null : practice.settlement,
@@ -1829,14 +1849,22 @@ function makeAdmin(cfg: FirewallConfig, firewall: Firewall, configPath: string |
     if (p === "/admin/pause" && method === "PUT") {
       const b = await jsonBody(); if (!b.ok) return;
       const v = b.value as Record<string, unknown> | null;
-      if (typeof v !== "object" || v === null || Array.isArray(v) || Object.keys(v).length !== 1 || typeof v["paused"] !== "boolean") {
-        return reply(res, 400, { error: "body must be { \"paused\": true } or { \"paused\": false }" });
+      const keys = v === null || typeof v !== "object" || Array.isArray(v) ? [] : Object.keys(v);
+      if (v === null || keys.length === 0 || typeof v["paused"] !== "boolean" || keys.some((k) => k !== "paused" && k !== "minutes")) {
+        return reply(res, 400, { error: "body must be { \"paused\": true }, { \"paused\": true, \"minutes\": N } or { \"paused\": false }" });
       }
       const on = v["paused"];
+      // minutes: the pause ends by itself that long from now. Without it a pause lasts until the owner resumes, and an end set earlier is dropped.
+      const mins = v["minutes"];
+      if (mins !== undefined && (!on || typeof mins !== "number" || !Number.isSafeInteger(mins) || mins < 1 || mins > MAX_PAUSE_MINUTES)) {
+        return reply(res, 400, { error: `minutes: a whole number from 1 to ${MAX_PAUSE_MINUTES}, and only with "paused": true` });
+      }
+      const until = on && typeof mins === "number" ? Date.now() + mins * 60_000 : undefined;
       const wasPaused = cfg.paused === true;
-      try { persist((raw) => { if (on) raw.paused = true; else delete raw.paused; }); }
+      try { persist((raw) => { if (on) raw.paused = true; else delete raw.paused; if (until !== undefined) raw.pausedUntil = until; else delete raw.pausedUntil; }); }
       catch { return reply(res, 500, { error: "cannot write the config file; nothing changed" }); }
-      noteChanges([{ what: "pause", key: "paused", was: wasPaused, now: on }]);
+      if (until !== undefined) cfg.pausedUntil = until; else delete cfg.pausedUntil;
+      if (wasPaused !== on) noteChanges([{ what: "pause", key: "paused", was: wasPaused, now: on }]);
       const refused = firewall.setPaused(on);
       return reply(res, 200, { ...stateJson(), refused_waiting: refused });
     }

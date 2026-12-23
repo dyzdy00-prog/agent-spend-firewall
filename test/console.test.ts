@@ -2132,4 +2132,47 @@ describe("M8 console", () => {
       assert.ok(log.includes(`\n## ${pkg.version} `), `CHANGELOG.md has no section for ${pkg.version}`);
     } finally { await done(r); }
   });
+
+  it("stop switch with an end: the firewall resumes by itself when the time has come; kept across a restart; an end can be dropped", async () => {
+    const r = await rig();
+    const paid = `http://${r.seller.host}/paid`;
+    try {
+      for (const bad of [{ paused: true, minutes: 0 }, { paused: true, minutes: 1.5 }, { paused: true, minutes: 10081 }, { paused: true, minutes: "15" }, { paused: false, minutes: 15 }, { paused: true, until: 5 }, { minutes: 15 }]) {
+        assert.equal((await r.adm("PUT", "/admin/pause", bad)).status, 400, JSON.stringify(bad));
+      }
+      const t0 = Date.now();
+      const p = await r.adm("PUT", "/admin/pause", { paused: true, minutes: 15 });
+      assert.equal(p.status, 200);
+      const until = p.json.paused_until_ms as number;
+      assert.ok(until >= t0 + 15 * 60_000 && until <= Date.now() + 15 * 60_000, `paused_until_ms ${until}`);
+      assert.equal(JSON.parse(fs.readFileSync(r.file, "utf8")).pausedUntil, until, "the end of the pause is not in the config file");
+      assert.equal(((await r.call(paid)).json as any).refused?.code, "PAUSED");
+      // Not yet: one second before the end nothing changes.
+      r.fw.tickSchedules(Math.floor(until / 1000) - 1);
+      assert.equal((await r.adm("GET", "/admin/state")).json.paused, true, "resumed before its time");
+      // A pause without an end drops the end; the same moment then changes nothing.
+      assert.equal((await r.adm("PUT", "/admin/pause", { paused: true })).json.paused_until_ms, null);
+      assert.equal(Object.hasOwn(JSON.parse(fs.readFileSync(r.file, "utf8")), "pausedUntil"), false);
+      r.fw.tickSchedules(Math.ceil(until / 1000) + 1);
+      assert.equal((await r.adm("GET", "/admin/state")).json.paused, true, "a pause without an end ended");
+      // With an end again: when the time has come the firewall resumes, the file says so, and it is in the list of changes once.
+      const until2 = (await r.adm("PUT", "/admin/pause", { paused: true, minutes: 1 })).json.paused_until_ms as number;
+      const before = (await r.adm("GET", "/admin/changes")).json.changes.length as number;
+      r.fw.tickSchedules(Math.ceil(until2 / 1000));
+      r.fw.tickSchedules(Math.ceil(until2 / 1000) + 30);
+      const st = (await r.adm("GET", "/admin/state")).json;
+      assert.equal(st.paused, false, "still paused after its time");
+      assert.equal(st.paused_until_ms, null);
+      const raw = JSON.parse(fs.readFileSync(r.file, "utf8"));
+      assert.equal(Object.hasOwn(raw, "paused") || Object.hasOwn(raw, "pausedUntil"), false, "the config file still says paused");
+      const ch = (await r.adm("GET", "/admin/changes")).json.changes as any[];
+      assert.equal(ch.length, before + 1, "resuming by itself was noted more than once, or not at all");
+      assert.deepEqual([ch[0].what, ch[0].was, ch[0].now], ["pause", true, false]);
+      assert.equal((await r.call(paid)).json.paid?.usd6, "10000", "not paid after resuming");
+      // Across a restart: the end is read from the file, and a config that says it wrongly is refused.
+      const until3 = (await r.adm("PUT", "/admin/pause", { paused: true, minutes: 30 })).json.paused_until_ms as number;
+      assert.equal(loadConfig(r.file).pausedUntil, until3);
+      assert.throws(() => parseConfig({ ...JSON.parse(fs.readFileSync(r.file, "utf8")), pausedUntil: "soon" }), /pausedUntil must be a time/);
+    } finally { await done(r); }
+  });
 });

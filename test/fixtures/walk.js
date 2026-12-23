@@ -268,6 +268,20 @@
       await need("the console again, after the token was pasted", function () { return document.querySelector("nav"); });
       out.signedIn = true;
     }
+    // The stop switch with an end: paused, told to resume in 15 minutes, told to stay paused, resumed by hand.
+    {
+      var haltSays = function () { var t = document.getElementById("haltText"); return t ? t.innerText.replace(/\s+/g, " ").trim().slice(0, 78) : ""; };
+      (await need("the Pause all payments button", function () { var b = document.getElementById("stopBtn"); return b && !b.hidden ? b : null; })).click();
+      (await need("Resume in 15 minutes", function () { return document.getElementById("resume15"); })).click();
+      await need("the time payments resume at", function () { return /resume by themselves at /.test(haltSays()); });
+      out.pauseEnd = [haltSays().replace(/ at .*$/, " at")];
+      look("paused with an end");
+      (await need("Stay paused until I resume", function () { return document.getElementById("resumeNever"); })).click();
+      await need("the pause without an end", function () { return /until you resume/.test(haltSays()) && !document.getElementById("resumeNever"); });
+      out.pauseEnd.push(haltSays().slice(0, 49));
+      document.getElementById("resumeBtn").click();
+      await need("payments resumed", function () { return !document.getElementById("halt"); });
+    }
     // Last, because nothing comes after it: the firewall stops accepting the page's token (the real console only).
     // The numbers are put away, the token is forgotten, and the owner is asked for the new one and told why.
     if (!out.demo) {

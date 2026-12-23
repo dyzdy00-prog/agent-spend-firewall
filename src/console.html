@@ -338,7 +338,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
         }, function (e) { return { kind: "error", text: e.message }; });
       },
       putRules: function (p) { return call("PUT", "/admin/rules", p); },
-      setPaused: function (on) { return call("PUT", "/admin/pause", { paused: on }); },
+      setPaused: function (on, minutes) { return call("PUT", "/admin/pause", minutes ? { paused: on, minutes: minutes } : { paused: on }); },
       setAlerts: function (t) { return call("PUT", "/admin/alerts", t); },
       clearAlerts: function () { return call("DELETE", "/admin/alerts"); },
       setReader: function (key) { return call("PUT", "/admin/reader", { key: key }); },
@@ -695,7 +695,9 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     // out of reach for a while, slow for a while, or asked with a wrong admin token.
     var tokenSince = Date.now() - 9 * 86400000 - 3 * 3600000;
     var goneUntil = 0, slowUntil = 0, wrongD = { count: 0, last_ms: null, since_ms: null };
-    function state() { return { version: "0.1.0", can_replace_token: true, admin_token_since_ms: tokenSince, wrong_admin_tokens: { count: wrongD.count, last_ms: wrongD.last_ms, since_ms: wrongD.since_ms }, seller_rules: JSON.parse(JSON.stringify(sellerRules)), paused: paused, spent_day_usd: dayOf(), templates: [{ id: "researcher", name: "Researcher", about: "Buys notes on a topic from paid sources and returns them with a receipt." }, { id: "shopper", name: "Shopper", about: "Compares sellers of one thing and buys the cheapest that delivers." }, { id: "watcher", name: "Watcher", about: "Buys the same answer again each run and says whether it changed." }], persisted: false, addresses: { evm: "0x00000000000000000000000000000000000a6e47", svm: "" }, networks: [NET], rules: JSON.parse(JSON.stringify(rules)), agents: agents.map(function (a) { return Object.assign({}, a, { spent_day_usd: dayOf(a.id) }); }), pending: pending.length, alerts: alerts }; }
+    var pausedUntil = null;
+    function state() { if (paused && pausedUntil && Date.now() >= pausedUntil) { paused = false; pausedUntil = null; noteD([{ what: "pause", key: "paused", was: true, now: false }]); }
+      return { paused_until_ms: paused ? pausedUntil : null, version: "0.1.0", can_replace_token: true, admin_token_since_ms: tokenSince, wrong_admin_tokens: { count: wrongD.count, last_ms: wrongD.last_ms, since_ms: wrongD.since_ms }, seller_rules: JSON.parse(JSON.stringify(sellerRules)), paused: paused, spent_day_usd: dayOf(), templates: [{ id: "researcher", name: "Researcher", about: "Buys notes on a topic from paid sources and returns them with a receipt." }, { id: "shopper", name: "Shopper", about: "Compares sellers of one thing and buys the cheapest that delivers." }, { id: "watcher", name: "Watcher", about: "Buys the same answer again each run and says whether it changed." }], persisted: false, addresses: { evm: "0x00000000000000000000000000000000000a6e47", svm: "" }, networks: [NET], rules: JSON.parse(JSON.stringify(rules)), agents: agents.map(function (a) { return Object.assign({}, a, { spent_day_usd: dayOf(a.id) }); }), pending: pending.length, alerts: alerts }; }
     return {
       demo: true, act: act, seedWeek: seedWeek, seedMany: seedMany,
       history: function (since) { return Promise.resolve({ entries: hist.filter(function (e) { return e.ts > since; }), truncated: false }); },
@@ -764,9 +766,9 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
         if (next.budget_usd == null && next.daily_budget_usd == null && !next.blocked) delete sellerRules[hn]; else sellerRules[hn] = next;
         return Promise.resolve(state());
       },
-      setPaused: function (on) {
-        noteD([{ what: "pause", key: "paused", was: paused, now: !!on }]);
-        paused = !!on;
+      setPaused: function (on, minutes) {
+        if (paused !== !!on) noteD([{ what: "pause", key: "paused", was: paused, now: !!on }]);
+        paused = !!on; pausedUntil = on && minutes ? Date.now() + minutes * 60000 : null;
         var was = paused ? pending.slice() : [];
         was.forEach(function (p) { p.settle(false, "payments are paused by the owner", "PAUSED"); });
         return Promise.resolve(Object.assign(state(), { refused_waiting: was.length }));
@@ -2780,8 +2782,11 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     // Leaving: on a computer that is not only the owner's, the token should not stay behind in the browser. (The demo has none.)
     $("outBtn").hidden = DEMO; $("outBtn").onclick = function () { shutOut("You signed out: this browser no longer holds the admin token, and what was on the screen has been put away. The firewall itself goes on as before, and still accepts that token from anyone who has it: if someone else may have seen it, stop the firewall and start it with npm start -- --new-token, and the old one opens nothing. To come back, paste the token again: the one line in the file admin.token in the firewall\u2019s settings folder."); };
     var halt = halted ? h("div", { class: "halt", id: "halt", role: "status" }, [h("b", { text: "All payments are paused." }),
-      h("span", { text: "Nothing is signed for any agent until you resume. Free pages and answers already in the cache still work; scheduled runs are skipped." + (S.pauseMsg ? " " + S.pauseMsg : "") }),
-      h("button", { class: "btn solid", id: "resumeBtn", text: "Resume payments", onclick: function () { setPaused(false); } })]) : null;
+      h("span", { id: "haltText", text: (S.state.paused_until_ms ? "Nothing is signed for any agent. Payments resume by themselves at " + sinceWords(S.state.paused_until_ms) + "." : "Nothing is signed for any agent until you resume.") + " Free pages and answers already in the cache still work; scheduled runs are skipped." + (S.pauseMsg ? " " + S.pauseMsg : "") }),
+      h("button", { class: "btn solid", id: "resumeBtn", text: "Resume payments", onclick: function () { setPaused(false); } }),
+      h("button", { class: "btn", id: "resume15", text: "Resume in 15 minutes", onclick: function () { setPaused(true, 15); } }),
+      h("button", { class: "btn", id: "resume60", text: "Resume in 1 hour", onclick: function () { setPaused(true, 60); } }),
+      S.state.paused_until_ms ? h("button", { class: "btn", id: "resumeNever", text: "Stay paused until I resume", onclick: function () { setPaused(true); } }) : null]) : null;
     // Something the owner pressed did not go through: said once, at the top of whichever page is open, until it is put away.
     var oopsBar = S.oops ? h("div", { class: "halt", id: "oops", role: "alert" }, [h("b", { text: "That did not go through." }),
       h("span", { text: S.oops + " Nothing was changed by it; what the page shows is what the firewall has." }),
@@ -2837,8 +2842,8 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
       if (name) el.setAttribute("aria-label", name.slice(0, 120));
     });
   }
-  function setPaused(on) {
-    api.setPaused(on).then(function (r) {
+  function setPaused(on, minutes) {
+    api.setPaused(on, minutes).then(function (r) {
       var n = r && r.refused_waiting; S.pauseMsg = on && n ? n + (n === 1 ? " payment that was waiting for you was refused." : " payments that were waiting for you were refused.") : null;
       changed();
     }, function (e) { S.pauseMsg = "Could not change it: " + e.message; render(); });

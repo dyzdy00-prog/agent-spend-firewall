@@ -38,7 +38,7 @@ function browserOr(t: TestContext): string | null {
 }
 
 interface Period { name: string; sellerRows: number; bySellerRequests: number; paid: number; stopped: number; byAgent: number; bySeller: number; why: number; requests: number }
-interface Walk { demoLost?: string; demoSlow?: string; demoWrong?: string; demoWrongSeen?: boolean; slow?: { said: string; alarm: boolean; nav: boolean; role: string }; slowGone?: boolean; signedOut?: { said: string; nav: boolean; token: string; button: boolean; stayed?: boolean }; signedIn?: boolean; hung?: string; hungGone?: boolean; shutOut?: string; shutOutLeft?: { nav: boolean; token: string; pause: boolean }; lostAlone?: boolean; lost?: string; lostGone?: boolean; rules?: string; asked?: number; calm?: boolean; motionsSeen?: number; oops?: string; oopsGone?: boolean; tabStops?: number; skip?: string; skipped?: boolean; targets?: number; smallestTarget?: number; textsFitted?: number; focused?: number; faintestRing?: number; rowByKey?: boolean; busier?: { text: string; to: string } | null; agSearch?: { said: string; rows: number; expected: number; total: number }; agNone?: string; agByName?: string[]; lanes?: string[]; csv?: string; sumReadings?: number; theme?: string; textsMeasured?: number; leastContrast?: number; periods?: Period[]; limitsThen?: string; sellerLimitsThen?: string; sums?: Record<string, number>; width?: number; demo: boolean; screens: string[]; findings: string[]; errors: string[]; threw?: string; agents?: number; sellers?: number; changes?: number; refusedValue?: string }
+interface Walk { pauseEnd?: string[]; demoLost?: string; demoSlow?: string; demoWrong?: string; demoWrongSeen?: boolean; slow?: { said: string; alarm: boolean; nav: boolean; role: string }; slowGone?: boolean; signedOut?: { said: string; nav: boolean; token: string; button: boolean; stayed?: boolean }; signedIn?: boolean; hung?: string; hungGone?: boolean; shutOut?: string; shutOutLeft?: { nav: boolean; token: string; pause: boolean }; lostAlone?: boolean; lost?: string; lostGone?: boolean; rules?: string; asked?: number; calm?: boolean; motionsSeen?: number; oops?: string; oopsGone?: boolean; tabStops?: number; skip?: string; skipped?: boolean; targets?: number; smallestTarget?: number; textsFitted?: number; focused?: number; faintestRing?: number; rowByKey?: boolean; busier?: { text: string; to: string } | null; agSearch?: { said: string; rows: number; expected: number; total: number }; agNone?: string; agByName?: string[]; lanes?: string[]; csv?: string; sumReadings?: number; theme?: string; textsMeasured?: number; leastContrast?: number; periods?: Period[]; limitsThen?: string; sellerLimitsThen?: string; sums?: Record<string, number>; width?: number; demo: boolean; screens: string[]; findings: string[]; errors: string[]; threw?: string; agents?: number; sellers?: number; changes?: number; refusedValue?: string }
 
 /** The same money must read the same on every page that shows it. Compared in cents; counts as they are. */
 /** The report at 24 hours, 7 days and 30 days: each adds up by itself, and a longer one never holds less than a shorter one. */
@@ -305,6 +305,7 @@ it("the demo console, walked end to end, shows the owner no programming slip", a
     assert.match(out.busier?.to ?? "", /[?&]many\b/, "where the demo's link to the busier firm leads");
     assert.equal(out.threw, undefined, `the walk stopped after "${out.screens.at(-1)}": ${out.threw}`);
     assert.deepEqual(out.findings, [], "text that no owner should see");
+    assert.deepEqual(out.pauseEnd, ["Nothing is signed for any agent. Payments resume by themselves at", "Nothing is signed for any agent until you resume."], "the stop switch with an end, as the owner reads it");
     assert.deepEqual(out.errors, [], "script errors in the console");
     assert.ok(out.screens.length >= 25, `only ${out.screens.length} screens were looked at`);
     assert.ok((out.agents ?? 0) >= 2 && (out.sellers ?? 0) >= 4, "not every agent and seller page was opened");
@@ -575,6 +576,7 @@ it("the real console of a practice firewall, walked the same way, shows the owne
     assert.equal(out.demo, false);
     assert.equal(out.threw, undefined, `the walk stopped after "${out.screens.at(-1)}": ${out.threw}`);
     assert.deepEqual(out.findings, [], "text that no owner should see");
+    assert.deepEqual(out.pauseEnd, ["Nothing is signed for any agent. Payments resume by themselves at", "Nothing is signed for any agent until you resume."], "the stop switch with an end, as the owner reads it");
     assert.deepEqual(out.errors, [], "script errors in the console");
     assert.ok(out.screens.length >= 22, `only ${out.screens.length} screens were looked at`);
     assert.ok((out.agents ?? 0) >= 1 && (out.sellers ?? 0) >= 3, "not every agent and seller page was opened");
