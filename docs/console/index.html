@@ -1592,6 +1592,33 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
   }
   // The owner's own key to this page, replaced while the firewall runs. Two presses: the second one says what it does to every
   // other open console. This page goes on with the new token; where the firewall could not write its file, the token is shown once.
+  // A console left open keeps the token for as long as the tab lives. The owner can have this browser sign itself out after a
+  // time without a touch: a press, a key or a scroll. The choice is this browser's, kept next to the theme; the firewall is not told.
+  var IDLE_CHOICES = [[0, "Never"], [15, "15 minutes"], [60, "1 hour"], [480, "8 hours"]];
+  function idleMinutes() { var v = 0; try { v = Number(localStorage.getItem("asf-idle")) || 0; } catch (e) {} return IDLE_CHOICES.some(function (c) { return c[0] === v; }) ? v : 0; }
+  function touched() { try { sessionStorage.setItem("asf-touched", String(Date.now())); } catch (e) {} }
+  function idleCard() {
+    if (DEMO) return null;
+    var now = idleMinutes();
+    var sel = h("select", { id: "idleSel", "aria-label": "Sign this browser out after a time without a touch" }, IDLE_CHOICES.map(function (c) { var o = h("option", { value: String(c[0]), text: c[1] }); if (c[0] === now) o.selected = true; return o; }));
+    sel.addEventListener("change", function () { try { if (Number(sel.value)) localStorage.setItem("asf-idle", sel.value); else localStorage.removeItem("asf-idle"); } catch (e) {} touched(); render(); });
+    return h("div", { class: "card", id: "idleCard" }, [h("h2", { text: "A console left open" }), h("div", { class: "body" }, [
+      h("p", { class: "why", text: "This browser keeps the admin token for as long as this tab is open. If the computer is not only yours, have the page sign itself out when nobody has touched it for a while. The choice is kept in this browser only." }),
+      h("div", { class: "row" }, [h("label", { for: "idleSel", text: "Sign out after no touch for " }), sel]),
+      now ? h("p", { id: "idleSays", text: "After " + IDLE_CHOICES.filter(function (c) { return c[0] === now; })[0][1] + " without a press, a key or a scroll this page puts everything away and asks for the token again. The firewall and your agents go on as before." }) : null])]);
+  }
+  if (!DEMO) {
+    ["pointerdown", "keydown", "wheel", "touchstart"].forEach(function (ev) { window.addEventListener(ev, touched, { passive: true, capture: true }); });
+    var idleShown = false;
+    setInterval(function () {
+      var showing = !!document.querySelector("nav"), m = idleMinutes();
+      if (showing && !idleShown) touched();            // just signed in: the time starts now, whatever was kept from before
+      idleShown = showing;
+      if (!showing || !m) return;
+      var last = 0; try { last = Number(sessionStorage.getItem("asf-touched")) || 0; } catch (e) {}
+      if (last && Date.now() - last >= m * 60000) { idleShown = false; shutOut("This page signed itself out: nobody had touched it for " + IDLE_CHOICES.filter(function (c) { return c[0] === m; })[0][1] + ", and that is what this browser was told to do on the Connect page. The firewall goes on as before. To come back, paste the admin token: the one line in the file admin.token in the firewall\u2019s settings folder."); }
+    }, 2000);
+  }
   // Which firewall this is, and the one address that answers without a token.
   function aboutCard() {
     var here = DEMO ? "http://127.0.0.1:8402" : location.origin;
@@ -2716,6 +2743,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
           h("p", { class: "why", text: "For another agent, create it under Agents, save its token to a file of its own and put that file’s path in place of the one above." })])]),
         seen,
         tokenCard(),
+        idleCard(),
         aboutCard(),
         h("div", { class: "card" }, [h("h2", { text: "The firewall's wallet" }), h("div", { class: "body" }, [h("p", { class: "why", text: "Fund this address with what you are willing to let agents spend. Testnets only for now." }), h("pre", { text: S.state.addresses.evm + (S.state.addresses.svm ? "\n" + S.state.addresses.svm : "") })])])];
     }

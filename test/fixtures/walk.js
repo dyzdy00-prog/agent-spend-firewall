@@ -267,6 +267,22 @@
       again = document.getElementById("loginTok"); again.value = held; document.getElementById("loginGo").click();
       await need("the console again, after the token was pasted", function () { return document.querySelector("nav"); });
       out.signedIn = true;
+      // Left open: the owner chooses 15 minutes on the Connect page; sixteen minutes without a touch later the page signs itself out and says why.
+      document.querySelectorAll("nav button")[7].click();
+      var idle = await need("the choice of when to sign out", function () { return document.getElementById("idleSel"); });
+      idle.value = "15"; idle.dispatchEvent(new Event("change"));
+      await need("what the choice means", function () { return document.getElementById("idleSays"); });
+      out.idle = { says: document.getElementById("idleSays").innerText.slice(0, 16) };
+      look("signing out when left open");
+      await sleep(2500); out.idle.early = !document.querySelector("nav");                       // touched a moment ago: still in
+      sessionStorage.setItem("asf-touched", String(Date.now() - 16 * 60000));
+      await need("the token box after being left open", function () { return document.getElementById("loginTok"); });
+      out.idle.said = document.querySelector(".login .sub").innerText.replace(/\s+/g, " ").trim().slice(0, 73);
+      out.idle.token = sessionStorage.getItem("asf-admin") === null ? "forgotten" : "kept";
+      document.getElementById("loginTok").value = held; document.getElementById("loginGo").click();
+      await need("the console again, after being left open", function () { return document.querySelector("nav"); });
+      await sleep(4500); out.idle.back = !!document.querySelector("nav");                         // the old time does not sign the owner out again
+      localStorage.removeItem("asf-idle");
     }
     // The stop switch with an end: paused, told to resume in 15 minutes, told to stay paused, resumed by hand.
     {
