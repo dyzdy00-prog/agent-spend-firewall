@@ -8,6 +8,8 @@ import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { parseConfig } from "../src/firewall.ts";
 import { ensureSetup, FIRST_AGENT, readAdminToken, replaceAdminToken } from "../src/setup.ts";
+import { checkReport, checkSetup, nodeIsNewEnough } from "../src/check.ts";
+import http from "node:http";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const template = JSON.parse(fs.readFileSync(path.join(ROOT, "bench", "config.example.json"), "utf8")) as Record<string, any>;
@@ -134,3 +136,75 @@ describe("SECURITY.md", () => {
   });
 });
 
+
+describe("npm start -- --check", () => {
+  const serve = async (answer: (rs: http.ServerResponse) => void) => {
+    const srv = http.createServer((_q, rs) => answer(rs));
+    await new Promise<void>((r) => srv.listen(0, "127.0.0.1", r));
+    return { port: (srv.address() as { port: number }).port, close: () => new Promise<void>((r) => { srv.closeAllConnections(); srv.close(() => r()); }) };
+  };
+  const freePort = async () => { const s = await serve(() => {}); await s.close(); return s.port; };
+  const snapshot = (dir: string) => fs.readdirSync(dir, { recursive: true }).map((f) => { const p = path.join(dir, String(f)); const st = fs.statSync(p); return `${f} ${st.mode} ${st.isFile() ? sha(fs.readFileSync(p, "utf8")) : ""}`; }).sort().join("\n");
+
+  it("a fresh setup has nothing to fix; the check changes no file and prints no token", async () => {
+    const dir = path.join(tmpRoot, "chk-a");
+    const s = ensureSetup(dir, path.join(dir, "keys"), template);
+    const before = snapshot(dir);
+    const lines = await checkSetup(dir, { port: await freePort() });
+    const rep = checkReport(lines);
+    assert.equal(rep.code, 0, rep.text);
+    assert.match(rep.text, /Nothing to fix\./);
+    assert.match(rep.text, /free for `npm start`/);
+    assert.equal(snapshot(dir), before, "the check changed a file");
+    for (const f of [s.agentTokenPath, s.adminTokenPath]) assert.ok(!rep.text.includes(fs.readFileSync(f, "utf8").trim()), "the check printed a token");
+  });
+
+  it("no settings yet: one note, nothing created", async () => {
+    const dir = path.join(tmpRoot, "chk-none");
+    const rep = checkReport(await checkSetup(dir));
+    assert.equal(rep.code, 0);
+    assert.match(rep.text, /note No settings yet/);
+    assert.equal(fs.existsSync(dir), false, "the check created the folder");
+  });
+
+  it("a file others can read, a token that does not fit and an old Node are each named with what to do", async () => {
+    const dir = path.join(tmpRoot, "chk-b");
+    const s = ensureSetup(dir, path.join(dir, "keys"), template);
+    fs.chmodSync(s.configPath, 0o644);
+    fs.writeFileSync(s.adminTokenPath, "not-the-token\n", { mode: 0o600 });
+    const rep = checkReport(await checkSetup(dir, { port: await freePort(), nodeVersion: "22.11.0" }));
+    assert.equal(rep.code, 1);
+    assert.match(rep.text, /FIX  ?Node 22\.11\.0 is too old/);
+    assert.ok(rep.text.includes(`mode 644). Fix: chmod 600 '${s.configPath}'`), rep.text);
+    assert.match(rep.text, /FIX  ?The admin token in admin\.token is not the one the config accepts\. Fix: npm start -- --new-token/);
+    assert.match(rep.text, /3 things to fix\./);
+    assert.ok(!rep.text.includes("not-the-token"));
+    assert.equal(nodeIsNewEnough("23.6.0"), true); assert.equal(nodeIsNewEnough("23.5.9"), false); assert.equal(nodeIsNewEnough("25.0.0"), true);
+  });
+
+  it("a config the firewall refuses is said in the firewall's words", async () => {
+    const dir = path.join(tmpRoot, "chk-c");
+    const s = ensureSetup(dir, path.join(dir, "keys"), template);
+    const raw = JSON.parse(fs.readFileSync(s.configPath, "utf8"));
+    raw.paused = "yes";
+    fs.writeFileSync(s.configPath, JSON.stringify(raw), { mode: 0o600 });
+    const rep = checkReport(await checkSetup(dir, { port: await freePort() }));
+    assert.equal(rep.code, 1);
+    assert.match(rep.text, /The config is refused: .*paused must be true or false/);
+  });
+
+  it("the port: a running firewall is a note with its version; anything else there is to be fixed", async () => {
+    const dir = path.join(tmpRoot, "chk-d");
+    ensureSetup(dir, path.join(dir, "keys"), template);
+    const ours = await serve((rs) => { rs.writeHead(200, { "content-type": "application/json" }); rs.end(JSON.stringify({ ok: true, version: "9.9.9", started_ms: 1700000000000 })); });
+    const other = await serve((rs) => { rs.writeHead(404); rs.end("nope"); });
+    try {
+      const a = checkReport(await checkSetup(dir, { port: ours.port }));
+      assert.equal(a.code, 0, a.text);
+      assert.match(a.text, /note A firewall is already running on 127\.0\.0\.1:\d+: version 9\.9\.9, started 2023-11-14T/);
+      const b = checkReport(await checkSetup(dir, { port: other.port }));
+      assert.equal(b.code, 1);
+      assert.match(b.text, /Something that is not this firewall answers on 127\.0\.0\.1:\d+\. Start on another port: ASF_PORT=8500 npm start/);
+    } finally { await ours.close(); await other.close(); }
+  });
+});

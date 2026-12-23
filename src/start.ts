@@ -4,6 +4,7 @@
 //   npm start -- --practice --onchain   practice purchases settle on the testnet through the public facilitator (needs test USDC)
 //   npm start -- --no-open    do not open a browser
 //   npm start -- --new-token  replace the admin token first: the old one opens nothing any more
+//   npm start -- --check      look at the setup and say what is right and what to fix; starts nothing, changes nothing
 // Testnets only. Prints no key and no token.
 import { readNotes } from "../agents/reader.ts";
 import { buy, catalogOffers, emptyBrief, research, type Brief } from "../agents/researcher.ts";
@@ -18,6 +19,7 @@ import { fileURLToPath } from "node:url";
 import { expandHome, loadConfig, maxUsd6Of, startFirewall, type FirewallOptions, type RunningFirewall } from "./firewall.ts";
 import { defaultKeyDir, loadOrCreateKeys } from "./keys.ts";
 import { defaultBaseDir, ensureSetup, readAdminToken, replaceAdminToken } from "./setup.ts";
+import { checkReport, checkSetup } from "./check.ts";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PRACTICE = process.argv.includes("--practice");
@@ -60,6 +62,13 @@ async function waitFor(url: string, ms: number): Promise<boolean> {
     await new Promise((r) => setTimeout(r, 300));
   }
   return false;
+}
+
+if (process.argv.includes("--check")) {
+  const port = process.env.ASF_PORT === undefined ? undefined : Number(process.env.ASF_PORT);
+  const r = checkReport(await checkSetup(defaultBaseDir(), port !== undefined && Number.isInteger(port) ? { port } : {}));
+  console.log(r.text);
+  process.exit(r.code);
 }
 
 try {
