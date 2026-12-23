@@ -1795,7 +1795,8 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
       list.length > 50 || H.truncated ? h("div", { class: "body" }, [h("small", { class: "why", text: "The latest 50 are shown" + (H.truncated ? "; the oldest entries of the period were left out of the reading" : "") + "." })]) : null]);
   }
   // Rules as a file: the limits and each agent's limits, no tokens, no addresses of alert channels, no keys.
-  var AGENT_LIMITS = ["budget_usd", "daily_budget_usd", "weekly_budget_usd", "monthly_budget_usd", "seller_daily_budget_usd", "hosts"];
+  // An agent's hours are a standing rule and go into the file; a pause and an end are moments in time and do not.
+  var AGENT_LIMITS = ["budget_usd", "daily_budget_usd", "weekly_budget_usd", "monthly_budget_usd", "seller_daily_budget_usd", "hosts", "hours"];
   function rulesDoc() {
     var agents = {};
     S.state.agents.forEach(function (a) { if (a.revoked) return; var r = {}; AGENT_LIMITS.forEach(function (k) { r[k] = a[k] == null ? null : a[k]; }); agents[a.id] = r; });
@@ -1818,7 +1819,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     return { saved: typeof doc.saved === "string" ? doc.saved.slice(0, 30) : "", rules: rules, agents: agents, changes: changes, skipped: skipped };
   }
   function backupCard() {
-    var show = function (v) { return v == null ? "off" : Array.isArray(v) ? (v.length ? v.join(", ") : "none") : String(v); };
+    var show = function (v, what) { var hrs = / \u00b7 hours$/.test(what || ""); return v == null ? (hrs ? "any hour" : "off") : Array.isArray(v) ? (v.length ? v.join(", ") : "none") : hrs && typeof v === "object" ? String(v.from) + "\u2013" + String(v.to) : String(v); };
     var R = S.restore, fail = function (e) { S.restore = null; S.backupMsg = { ok: false, text: e.message }; render(); };
     var file = h("input", { type: "file", id: "bkFile", accept: "application/json,.json", style: "max-width:260px" });
     file.addEventListener("change", function () {
@@ -1836,14 +1837,14 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
         function (e) { S.restore = null; S.ruleDraft = null; S.backupMsg = { ok: false, text: (done ? "Stopped part way: " + e.message + ". Check the rules above and the agents." : "Nothing was restored: " + e.message + ".") }; changed(); });
     };
     return h("div", { class: "card", id: "bkCard" }, [h("h2", { text: "Backup" }), h("div", { class: "body" }, [
-      h("p", { class: "why", style: "margin-top:0", text: "Save the rules on this page and each agent's limits as a file, and bring them back later or on another machine. The file holds no tokens, no keys and no alert addresses." }),
+      h("p", { class: "why", style: "margin-top:0", text: "Save the rules on this page and each agent's limits and hours as a file, and bring them back later or on another machine. The file holds no tokens, no keys and no alert addresses; a pause and an agent's end are not in it." }),
       h("div", { class: "row" }, [h("button", { class: "btn", id: "bkSave", text: "Download rules", onclick: function () {
         var a = h("a", { href: URL.createObjectURL(new Blob([JSON.stringify(rulesDoc(), null, 2) + "\n"], { type: "application/json" })), download: "agent-spend-rules.json" }); document.body.appendChild(a); a.click(); a.remove(); } }),
         h("span", { class: "why", text: "Restore from a file:" }), file, h("span", { class: S.backupMsg && S.backupMsg.ok ? "okmsg" : "err", id: "bkMsg", text: S.backupMsg ? S.backupMsg.text : "" })]),
       R ? h("div", { id: "bkDiff", style: "margin-top:14px" }, [
         h("div", { class: "kh", style: "margin:0 0 6px", text: R.changes.length ? R.changes.length + (R.changes.length === 1 ? " setting would change" : " settings would change") + (R.saved ? " \u00b7 saved " + R.saved : "") : "Nothing would change" }),
         R.changes.length ? h("table", { class: "hist" }, [h("thead", {}, [h("tr", {}, ["Setting", "Now", "From the file"].map(function (t) { return h("th", { text: t }); }))]),
-          h("tbody", {}, R.changes.slice(0, 40).map(function (c) { return h("tr", {}, [h("td", { text: c.what }), h("td", { text: show(c.was) }), h("td", {}, [h("b", { text: show(c.now) })])]); }))]) : null,
+          h("tbody", {}, R.changes.slice(0, 40).map(function (c) { return h("tr", {}, [h("td", { text: c.what }), h("td", { text: show(c.was, c.what) }), h("td", {}, [h("b", { text: show(c.now, c.what) })])]); }))]) : null,
         R.skipped.length ? h("p", { class: "why", text: "Not here, so left out: " + R.skipped.join(", ") + ". Agents are created under Agents, with their own tokens." }) : null,
         h("div", { class: "row", style: "margin-top:10px" }, [R.changes.length ? h("button", { class: "btn solid", id: "bkApply", text: "Restore these", onclick: apply }) : null,
           h("button", { class: "btn", id: "bkCancel", text: R.changes.length ? "Cancel" : "Close", onclick: function () { S.restore = null; render(); } })])]) : null])]);

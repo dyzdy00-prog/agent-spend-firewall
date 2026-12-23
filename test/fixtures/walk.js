@@ -376,6 +376,25 @@
       await need("the agent resumed", function () { var b = document.getElementById("agPause-" + who); return b && b.innerText.trim() === "Pause"; });
       await nav("Overview"); await sleep(300); out.stopped.gone = !document.getElementById("stoppedCard");
     }
+    // The backup: an agent's hours are in the downloaded file, and Restore brings them back after they were taken away.
+    {
+      var C = window.__asfConsole, ag0 = C.S.state.agents.filter(function (a) { return !a.revoked; })[0].id;
+      await C.api.updateAgent(ag0, { hours: { from: "00:00", to: "23:59" } }); await C.changed();
+      await need("the hours in the state", function () { return C.S.state.agents.filter(function (a) { return a.id === ag0; })[0].hours; });
+      var saved = JSON.stringify(C.rulesDoc());
+      await C.api.updateAgent(ag0, { hours: null }); await C.changed();
+      await need("the hours gone from the state", function () { return !C.S.state.agents.filter(function (a) { return a.id === ag0; })[0].hours; });
+      await nav("Rules");
+      var fi = await need("the file field of the backup card", function () { return document.getElementById("bkFile"); });
+      var dt = new DataTransfer(); dt.items.add(new File([saved], "agent-spend-rules.json", { type: "application/json" })); fi.files = dt.files; fi.dispatchEvent(new Event("change", { bubbles: true }));
+      var df = await need("what the file would change", function () { return document.getElementById("bkDiff"); });
+      out.backup = { diff: df.innerText.replace(/\s+/g, " ").replace(ag0, "WHO").replace(/ \u00b7 saved \S+/i, "").slice(0, 110) };
+      look("a restore about to bring an agent's hours back");
+      document.getElementById("bkApply").click();
+      await need("the restore said done", function () { var m = document.getElementById("bkMsg"); return m && /^Restored\./.test(m.innerText); });
+      out.backup.hours = C.S.state.agents.filter(function (a) { return a.id === ag0; })[0].hours;
+      await C.api.updateAgent(ag0, { hours: null }); await C.changed();
+    }
     // A new agent for one week: created with its end, which the Agents list says under its tag.
     {
       await nav("Agents");
