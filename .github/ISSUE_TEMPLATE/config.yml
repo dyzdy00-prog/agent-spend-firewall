@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A security problem
+    url: https://github.com/dyzdy00-prog/agent-spend-firewall/blob/main/SECURITY.md#reporting-a-problem
+    about: Not in a public issue. SECURITY.md says how to report it and what is in scope.
+  - name: How work happens here
+    url: https://github.com/dyzdy00-prog/agent-spend-firewall/blob/main/CONTRIBUTING.md
+    about: Issue first, a branch per issue, a small pull request, green checks.
