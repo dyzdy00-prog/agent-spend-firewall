@@ -1857,6 +1857,21 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
         h("button", { class: "btn", id: "agHrSet", text: a.hours ? "Change the hours" : "Set the hours", onclick: function () { if (!f.value || !t.value || f.value === t.value) { S.oops = "Choose two different times of the day."; render(); return; } api.updateAgent(a.id, { hours: { from: f.value.slice(0, 5), to: t.value.slice(0, 5) } }).then(changed, fail); } }),
         a.hours ? h("button", { class: "btn", id: "agHrNone", text: "Any hour", onclick: function () { api.updateAgent(a.id, { hours: null }).then(changed, fail); } }) : null])]);
   }
+  // Why an agent cannot pay right now, in a few words, or null when it can. One place for the first page and the Agents list.
+  function stoppedWhy(a) {
+    if (a.revoked) return null;
+    if (a.paused) return a.auto_paused_after ? "paused by the firewall after " + a.auto_paused_after + " refusals in a row" : a.paused_until_ms ? "paused, resumes at " + sinceWords(a.paused_until_ms) : "paused until you resume it";
+    if (a.ends_ms && Date.now() >= a.ends_ms) return "its time ended at " + sinceWords(a.ends_ms);
+    if (offHours(a)) return "outside its hours, pays again from " + a.hours.from;
+    return null;
+  }
+  function stoppedCard() {
+    var rows = S.state.agents.map(function (a) { return [a, stoppedWhy(a)]; }).filter(function (x) { return x[1]; });
+    if (!rows.length || S.state.paused) return null;
+    return h("div", { class: "card", id: "stoppedCard" }, [h("h2", {}, ["Cannot pay right now", h("span", { text: plural(rows.length, "agent", "agents") })]),
+      h("table", {}, [h("tbody", {}, rows.map(function (x) { return h("tr", {}, [h("td", {}, [lnk("agent", x[0].id)]), h("td", { text: x[1].charAt(0).toUpperCase() + x[1].slice(1) })]); }))]),
+      h("div", { class: "body" }, [h("small", { class: "why", text: "Nothing is signed for these agents; free pages and answers already in the cache still work for them. Open one to resume it, give it more time or change its hours." })])]);
+  }
   function whenCard(a) {
     var has = !!a.ends_ms, over = has && Date.now() >= a.ends_ms;
     var inp = h("input", { type: "datetime-local", id: "agEndIn", "aria-label": "This agent may pay until" });
@@ -2392,8 +2407,8 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     report: reportView,
     overview: function () {
       var st = stats(), r = S.state.rules, pct = Math.min(100, st.spent / Number(r.budget_usd) * 100);
-      if (!DEMO && !S.log.length && !S.pending.length) return [h("h1", { text: "This hour" }), h("p", { class: "sub", text: "What your agents spent, what the firewall stopped, and what is waiting for you." }), wrongCard(), guide(), startCard(), watchesCard(true)];
-      return [h("h1", { text: "This hour" }), h("p", { class: "sub", text: "What your agents spent, what the firewall stopped, and what is waiting for you." }), wrongCard(), guide(),
+      if (!DEMO && !S.log.length && !S.pending.length) return [h("h1", { text: "This hour" }), h("p", { class: "sub", text: "What your agents spent, what the firewall stopped, and what is waiting for you." }), wrongCard(), stoppedCard(), guide(), startCard(), watchesCard(true)];
+      return [h("h1", { text: "This hour" }), h("p", { class: "sub", text: "What your agents spent, what the firewall stopped, and what is waiting for you." }), wrongCard(), stoppedCard(), guide(),
         h("div", { class: "card" }, [h("h2", {}, [h("span", {}, [h("span", { class: "livedot" }), "Live"]), h("span", { text: "one dot per payment request" })]), lane.el]),
         h("div", { class: "tiles" }, [
           h("div", { class: "tile" }, [h("div", { class: "k", text: "Spent" }), num("spent", st.spent, "v"), h("small", { text: "of " + usd(r.budget_usd) + " hourly budget" }), h("div", { class: "meter" + (pct >= 100 ? " hot" : "") }, [h("i", { style: "width:" + pct + "%" })])]),
@@ -2617,7 +2632,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
         return h("table", {}, [h("thead", {}, [h("tr", {}, ["Agent", "Activity", "Hourly budget", "Spent this hour", "Paid / stopped", "Status", ""].map(function (t) { return h("th", { text: t }); }))]),
           h("tbody", {}, list.map(function (a) { var m = stA.byAgent[a.id] || { paidN: 0, stopped: 0, ev: [] };
             return h("tr", {}, [h("td", {}, [lnk("agent", a.id)]), h("td", {}, [spark(m.ev, stA.since, S.state.rules.window_s)]), h("td", { class: "num", text: usd(a.budget_usd) + (a.daily_budget_usd ? " · " + usd(a.daily_budget_usd) + "/day" : "") }), h("td", { class: "num", text: usd(spentBy(a.id)) }), h("td", { class: "num", text: m.paidN + " / " + m.stopped }),
-            h("td", {}, [agentTag(a)]),
+            h("td", {}, [agentTag(a), stoppedWhy(a) ? h("div", { class: "why", style: "font-size:12px;margin-top:4px", text: stoppedWhy(a) }) : a.ends_ms ? h("div", { class: "why", style: "font-size:12px;margin-top:4px", text: "until " + sinceWords(a.ends_ms) }) : a.hours ? h("div", { class: "why", style: "font-size:12px;margin-top:4px", text: a.hours.from + "\u2013" + a.hours.to }) : null]),
             h("td", {}, [a.revoked ? null : pauseBtn(a), a.revoked ? null : h("button", { class: "btn sm red", text: "Revoke", onclick: function () { api.revokeAgent(a.id).then(changed); } })])]); }))]);
       }
     },

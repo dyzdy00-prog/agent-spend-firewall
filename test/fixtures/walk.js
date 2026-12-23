@@ -356,6 +356,26 @@
       document.getElementById("viewGone").click();
       await need("the view-only token taken away", function () { var b = document.getElementById("viewMake"); return b && /Make/.test(b.innerText) && !document.getElementById("viewSays"); });
     }
+    // An agent paused for an hour is on the first page with the reason, and under its tag in the Agents list; resumed, it is on neither.
+    {
+      await nav("Agents");
+      var pb = await need("a Pause button for the first page's list", function () { return [].slice.call(document.querySelectorAll("[id^=agPause-]")).filter(function (b) { return b.innerText.trim() === "Pause"; })[0]; });
+      var who = pb.id.slice(8); pb.click();
+      (await need("the paused agent's page link", function () { return [].slice.call(document.querySelectorAll("main a.lnk")).filter(function (x) { return x.getAttribute("href") === "#agent/" + encodeURIComponent(who) || x.innerText.trim() === who; })[0]; })).click();
+      (await need("Resume in 1 hour, on the agent's page", function () { return document.getElementById("agResume60"); })).click();
+      await need("when the agent resumes", function () { var n = document.getElementById("agPausedNote"); return n && /resumes by itself at /.test(n.innerText); });
+      look("an agent paused for an hour");
+      await nav("Overview");
+      var sc = await need("the card of agents that cannot pay", function () { return document.getElementById("stoppedCard"); });
+      out.stopped = { card: sc.innerText.replace(/\s+/g, " ").trim().replace(who, "WHO").replace(/resumes at .*? Nothing/, "resumes at X Nothing").slice(0, 64) };
+      look("the first page with an agent that cannot pay");
+      await nav("Agents");
+      var row = await need("the paused agent's row", function () { return [].slice.call(document.querySelectorAll("main tbody tr")).filter(function (r) { return r.querySelector("#agPause-" + CSS.escape(who)); })[0]; });
+      out.stopped.row = /PAUSED\s+paused, resumes at /.test(row.innerText);
+      row.querySelector("#agPause-" + CSS.escape(who)).click();
+      await need("the agent resumed", function () { var b = document.getElementById("agPause-" + who); return b && b.innerText.trim() === "Pause"; });
+      await nav("Overview"); await sleep(300); out.stopped.gone = !document.getElementById("stoppedCard");
+    }
     // The stop switch with an end: paused, told to resume in 15 minutes, told to stay paused, resumed by hand.
     {
       var haltSays = function () { var t = document.getElementById("haltText"); return t ? t.innerText.replace(/\s+/g, " ").trim().slice(0, 78) : ""; };
