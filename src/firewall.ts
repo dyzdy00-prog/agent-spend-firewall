@@ -78,11 +78,27 @@ export interface FirewallConfig {
   pausedAgentsUntil: Record<string, number>;
   /** The end the owner gave an agent: from that time (milliseconds since 1970) nothing is signed for it. */
   agentEnds: Record<string, number>;
+  /** The hours of the day an agent may pay in, by this machine's clock: "HH:MM" to "HH:MM"; from later than to means through midnight. */
+  agentHours: Record<string, AgentHours>;
 }
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
 
 import { VERSION } from "./version.ts";
+
+export interface AgentHours { from: string; to: string }
+const HHMM = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
+export function isAgentHours(x: unknown): x is AgentHours {
+  if (typeof x !== "object" || x === null || Array.isArray(x)) return false;
+  const o = x as Record<string, unknown>;
+  return Object.keys(o).length === 2 && typeof o["from"] === "string" && typeof o["to"] === "string" && HHMM.test(o["from"]) && HHMM.test(o["to"]) && o["from"] !== o["to"];
+}
+/** True when the clock of `at` is inside the hours: from is in, to is out; from later than to runs through midnight. */
+export function inHours(h: AgentHours, at: Date): boolean {
+  const m = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5));
+  const now = at.getHours() * 60 + at.getMinutes(), a = m(h.from), b = m(h.to);
+  return a < b ? now >= a && now < b : now >= a || now < b;
+}
 
 export function expandHome(p: string): string {
   if (p === "~") return os.homedir();
@@ -325,6 +341,12 @@ export function parseConfig(raw: unknown): FirewallConfig {
     else pausedAgents.push(...(raw.pausedAgents as string[]));
   }
   if (bad.length) throw new Error(`invalid config: ${bad.join("; ")}`);
+  const agentHours: Record<string, AgentHours> = {};
+  if (raw.agentHours !== undefined) {
+    const u = raw.agentHours as unknown;
+    if (typeof u !== "object" || u === null || Array.isArray(u) || !Object.values(u).every(isAgentHours)) throw new Error('invalid config: agentHours must map agent ids to { "from": "HH:MM", "to": "HH:MM" }');
+    for (const [k, x] of Object.entries(u as Record<string, AgentHours>)) agentHours[k] = { from: x.from, to: x.to };
+  }
   const agentEnds: Record<string, number> = {};
   if (raw.agentEnds !== undefined) {
     const u = raw.agentEnds as unknown;
@@ -337,7 +359,7 @@ export function parseConfig(raw: unknown): FirewallConfig {
     if (typeof u !== "object" || u === null || Array.isArray(u) || !Object.values(u).every((x) => typeof x === "number" && Number.isSafeInteger(x) && x > 0)) throw new Error("invalid config: pausedAgentsUntil must map agent ids to times in milliseconds since 1970");
     else for (const [k, x] of Object.entries(u as Record<string, number>)) if (pausedAgents.includes(k)) pausedAgentsUntil[k] = x;
   }
-  const cfg: FirewallConfig = { listen, keyDir, storePath, logPath, allowPrivateHosts, agents, assets, policy, cache_ttl_s, share_cache, paused, catalogDir, approval_timeout_s, revokedAgents, pausedAgents, pausedAgentsUntil, agentEnds };
+  const cfg: FirewallConfig = { listen, keyDir, storePath, logPath, allowPrivateHosts, agents, assets, policy, cache_ttl_s, share_cache, paused, catalogDir, approval_timeout_s, revokedAgents, pausedAgents, pausedAgentsUntil, agentEnds, agentHours };
   if (adminTokenSha256 !== undefined) cfg.adminTokenSha256 = adminTokenSha256;
   if (raw.viewerTokenSha256 !== undefined) {
     if (typeof raw.viewerTokenSha256 !== "string" || !/^[0-9a-f]{64}$/.test(raw.viewerTokenSha256)) throw new Error("invalid config: viewerTokenSha256 must be lowercase sha256 hex (64 chars)");
@@ -898,7 +920,14 @@ export async function createFirewall(cfg: FirewallConfig, opts: FirewallOptions 
     const t = Object.hasOwn(cfg.agentEnds, agent) ? cfg.agentEnds[agent]! : undefined;
     return t !== undefined && Date.now() >= t ? `this agent was allowed to pay until ${new Date(t).toISOString()}: ask the owner for more time` : null;
   };
-  const pausedWhy = (agent: string): string | null => (cfg.paused ? PAUSED_REASON : cfg.pausedAgents.includes(agent) ? AGENT_PAUSED_REASON : endedWhy(agent));
+  // An agent with hours: outside them it is refused, and told its hours and what the firewall's clock says.
+  const hoursWhy = (agent: string): string | null => {
+    const h = Object.hasOwn(cfg.agentHours, agent) ? cfg.agentHours[agent]! : undefined;
+    if (h === undefined) return null;
+    const now = new Date();
+    return inHours(h, now) ? null : `this agent pays only between ${h.from} and ${h.to}; the firewall's clock says ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  };
+  const pausedWhy = (agent: string): string | null => (cfg.paused ? PAUSED_REASON : cfg.pausedAgents.includes(agent) ? AGENT_PAUSED_REASON : endedWhy(agent) ?? hoursWhy(agent));
   function setAgentPaused(agent: string, on: boolean): number {
     const i = cfg.pausedAgents.indexOf(agent);
     if (!on) { if (i >= 0) cfg.pausedAgents.splice(i, 1); autoPaused.delete(agent); return 0; }
@@ -1672,7 +1701,7 @@ const MAX_AGENT_END_MS = 5 * 366 * 86_400_000;
     agents: agentIds().map((id) => {
       const r = Object.hasOwn(policy.agents, id) ? policy.agents[id] : undefined;
       return { id, budget_usd: r?.budget_usd ?? null, cap_usd: r?.cap_usd ?? null, daily_budget_usd: r?.daily_budget_usd ?? null, weekly_budget_usd: r?.weekly_budget_usd ?? null, monthly_budget_usd: r?.monthly_budget_usd ?? null, seller_daily_budget_usd: r?.seller_daily_budget_usd ?? null, hosts: r?.hosts === undefined ? null : [...r.hosts], alerts: firewall.alerts.forAgent(id),
-        spent_day_usd: firewall.spentDay(id), revoked: cfg.revokedAgents.includes(id), paused: cfg.pausedAgents.includes(id), paused_until_ms: cfg.pausedAgents.includes(id) ? cfg.pausedAgentsUntil[id] ?? null : null, ends_ms: Object.hasOwn(cfg.agentEnds, id) ? cfg.agentEnds[id]! : null, ended: Object.hasOwn(cfg.agentEnds, id) && Date.now() >= cfg.agentEnds[id]!, auto_paused_after: firewall.autoPausedAfter(id) };
+        spent_day_usd: firewall.spentDay(id), revoked: cfg.revokedAgents.includes(id), paused: cfg.pausedAgents.includes(id), paused_until_ms: cfg.pausedAgents.includes(id) ? cfg.pausedAgentsUntil[id] ?? null : null, ends_ms: Object.hasOwn(cfg.agentEnds, id) ? cfg.agentEnds[id]! : null, ended: Object.hasOwn(cfg.agentEnds, id) && Date.now() >= cfg.agentEnds[id]!, hours: Object.hasOwn(cfg.agentHours, id) ? { ...cfg.agentHours[id]! } : null, off_hours: Object.hasOwn(cfg.agentHours, id) && !inHours(cfg.agentHours[id]!, new Date()), auto_paused_after: firewall.autoPausedAfter(id) };
     }),
     spent_day_usd: firewall.spentDay(),
     seller_rules: Object.fromEntries(Object.entries(policy.sellers ?? {}).map(([hn, r]) => [hn, { budget_usd: r.budget_usd ?? null, daily_budget_usd: r.daily_budget_usd ?? null, blocked: r.blocked === true }])),
@@ -2026,7 +2055,7 @@ const MAX_AGENT_END_MS = 5 * 366 * 86_400_000;
       const v = b.value as Record<string, unknown> | null;
       if (typeof v !== "object" || v === null || Array.isArray(v)) return reply(res, 400, { error: "body must be a JSON object" });
       const keys = Object.keys(v);
-      for (const k of keys) if (!["budget_usd", "daily_budget_usd", "weekly_budget_usd", "monthly_budget_usd", "seller_daily_budget_usd", "paused", "pause_minutes", "ends_ms", "hosts"].includes(k)) return reply(res, 400, { error: `${k}: unknown field` });
+      for (const k of keys) if (!["budget_usd", "daily_budget_usd", "weekly_budget_usd", "monthly_budget_usd", "seller_daily_budget_usd", "paused", "pause_minutes", "ends_ms", "hours", "hosts"].includes(k)) return reply(res, 400, { error: `${k}: unknown field` });
       // The sellers this agent may pay: host[:port] as the firewall sees it, or null for any seller the other rules allow.
       let hosts: string[] | null = null;
       if (Object.hasOwn(v, "hosts") && v["hosts"] !== null) {
@@ -2043,6 +2072,8 @@ const MAX_AGENT_END_MS = 5 * 366 * 86_400_000;
         return reply(res, 400, { error: `pause_minutes: a whole number from 1 to ${MAX_PAUSE_MINUTES}, and only with "paused": true` });
       }
       const agentUntil = typeof pm === "number" ? Date.now() + pm * 60_000 : undefined;
+      if (Object.hasOwn(v, "hours") && v["hours"] !== null && !isAgentHours(v["hours"])) return reply(res, 400, { error: 'hours: null, or { "from": "HH:MM", "to": "HH:MM" } with two different times of the day' });
+      const hours = Object.hasOwn(v, "hours") && v["hours"] !== null ? { from: (v["hours"] as AgentHours).from, to: (v["hours"] as AgentHours).to } : null;
       // ends_ms: the time from which nothing is signed for this agent; null takes the end away. A new end is in the future.
       const ends = v["ends_ms"];
       if (Object.hasOwn(v, "ends_ms") && ends !== null && (typeof ends !== "number" || !Number.isSafeInteger(ends) || ends <= Date.now() || ends > Date.now() + MAX_AGENT_END_MS)) {
@@ -2069,6 +2100,11 @@ const MAX_AGENT_END_MS = 5 * 366 * 86_400_000;
           raw.policy.agents = raw.policy.agents ?? {};
           const r = typeof raw.policy.agents[id] === "object" && raw.policy.agents[id] !== null ? raw.policy.agents[id] : (raw.policy.agents[id] = {});
           set(r);
+          if (Object.hasOwn(v, "hours")) {
+            const e: Record<string, AgentHours> = typeof raw.agentHours === "object" && raw.agentHours !== null ? raw.agentHours : {};
+            if (hours !== null) e[id] = hours; else delete e[id];
+            if (Object.keys(e).length > 0) raw.agentHours = e; else delete raw.agentHours;
+          }
           if (Object.hasOwn(v, "ends_ms")) {
             const e: Record<string, number> = typeof raw.agentEnds === "object" && raw.agentEnds !== null ? raw.agentEnds : {};
             if (typeof ends === "number") e[id] = ends; else delete e[id];
@@ -2086,6 +2122,7 @@ const MAX_AGENT_END_MS = 5 * 366 * 86_400_000;
       } catch { return reply(res, 500, { error: "cannot write the config file; nothing changed" }); }
       if (Object.hasOwn(v, "paused")) { if (agentUntil !== undefined) cfg.pausedAgentsUntil[id] = agentUntil; else delete cfg.pausedAgentsUntil[id]; }
       if (Object.hasOwn(v, "ends_ms")) { if (typeof ends === "number") cfg.agentEnds[id] = ends; else delete cfg.agentEnds[id]; }
+      if (Object.hasOwn(v, "hours")) { if (hours !== null) cfg.agentHours[id] = hours; else delete cfg.agentHours[id]; }
       set(policy.agents[id] as unknown as Record<string, unknown>);
       const refusedWaiting = Object.hasOwn(v, "paused") ? firewall.setAgentPaused(id, v["paused"] === true) : 0;
       { const nowAgent = snap(); noteChanges(keys.filter((k) => k !== "pause_minutes" && !(k === "paused" && wasAgent[k] === nowAgent[k])).map((k) => ({ what: "agent" as const, agent: id, key: k, was: wasAgent[k] ?? null, now: nowAgent[k] ?? null }))); }

@@ -10,7 +10,7 @@ import { DatabaseSync } from "node:sqlite";
 import { decodePaymentSignatureHeader, encodePaymentRequiredHeader, encodePaymentResponseHeader } from "@x402/core/http";
 import type { PaymentPayload, PaymentRequired, PaymentRequirements } from "@x402/core/types";
 import { RULE_WORDS } from "../src/notify.ts";
-import { csvCell, fmtUsd6, loadConfig, parseConfig, parseRuns, parseSchedules, runDigest, runLine, startFirewall, watchesOf } from "../src/firewall.ts";
+import { csvCell, fmtUsd6, inHours, isAgentHours, loadConfig, parseConfig, parseRuns, parseSchedules, runDigest, runLine, startFirewall, watchesOf } from "../src/firewall.ts";
 import type { AgentTemplates, FetchResult, FirewallOptions, PracticeScenarios, Run, RunningFirewall, Schedule } from "../src/firewall.ts";
 
 const USDC = "0x036CbD53842c5426634e7929541eC2318f3dCF7e";
@@ -293,7 +293,7 @@ describe("M8 console", () => {
       const s = (await r.adm("GET", "/admin/state")).json;
       assert.equal(s.persisted, false);
       assert.deepEqual(Object.keys(s.rules).sort(), ["approval_timeout_s", "approve_above_usd", "auto_pause_after", "block_after_undelivered", "budget_usd", "cache_ttl_s", "cap_usd", "daily_budget_usd", "host_budget_usd", "host_daily_budget_usd", "known_hosts_only", "max_price_jump", "max_price_vs_catalog", "monthly_budget_usd", "new_seller_cap_usd", "share_cache", "weekly_budget_usd", "window_s"]);
-      assert.deepEqual(s.agents, [{ id: "agent-1", budget_usd: "5", cap_usd: null, daily_budget_usd: null, weekly_budget_usd: null, monthly_budget_usd: null, seller_daily_budget_usd: null, hosts: null, alerts: null, spent_day_usd: "0.00", revoked: false, paused: false, paused_until_ms: null, ends_ms: null, ended: false, auto_paused_after: null }]);
+      assert.deepEqual(s.agents, [{ id: "agent-1", budget_usd: "5", cap_usd: null, daily_budget_usd: null, weekly_budget_usd: null, monthly_budget_usd: null, seller_daily_budget_usd: null, hosts: null, alerts: null, spent_day_usd: "0.00", revoked: false, paused: false, paused_until_ms: null, ends_ms: null, ended: false, hours: null, off_hours: false, auto_paused_after: null }]);
       assert.deepEqual(s.networks, [NET]);
       assert.equal(s.pending, 0);
       assert.match(s.addresses.evm, /^0x[0-9a-fA-F]{40}$/);
@@ -400,7 +400,7 @@ describe("M8 console", () => {
       for (const p of ["/admin/state", "/admin/activity", "/admin/export.csv"]) assert.equal((await r.adm("GET", p)).text.includes(token), false, p);
       assert.equal(fs.readFileSync(r.logPath, "utf8").includes(token), false);
       const st = (await r.adm("GET", "/admin/state")).json;
-      assert.deepEqual(st.agents.find((a: any) => a.id === "research"), { id: "research", budget_usd: "0.10", cap_usd: null, daily_budget_usd: null, weekly_budget_usd: null, monthly_budget_usd: null, seller_daily_budget_usd: null, hosts: null, alerts: null, spent_day_usd: "0.01", revoked: false, paused: false, paused_until_ms: null, ends_ms: null, ended: false, auto_paused_after: null });
+      assert.deepEqual(st.agents.find((a: any) => a.id === "research"), { id: "research", budget_usd: "0.10", cap_usd: null, daily_budget_usd: null, weekly_budget_usd: null, monthly_budget_usd: null, seller_daily_budget_usd: null, hosts: null, alerts: null, spent_day_usd: "0.01", revoked: false, paused: false, paused_until_ms: null, ends_ms: null, ended: false, hours: null, off_hours: false, auto_paused_after: null });
 
       // the new agent obeys its own budget (0.10): 10 payments of 0.01 fit, the 11th does not
       for (let i = 0; i < 9; i++) assert.equal((await r.call(`http://${r.seller.host}/p${i}`, token)).json.paid?.usd6, "10000");
@@ -2310,6 +2310,43 @@ describe("M8 console", () => {
       const ch = ((await r.adm("GET", "/admin/changes")).json.changes as any[]).filter((c) => c.key === "ends_ms").map((c) => [c.agent, c.was, c.now]);
       assert.deepEqual(ch, [["agent-1", later, null], ["agent-1", end, later], ["agent-1", null, end]]);
       assert.throws(() => parseConfig({ ...JSON.parse(fs.readFileSync(r.file, "utf8")), agentEnds: { "agent-1": "soon" } }), /agentEnds must map/);
+    } finally { await done(r); }
+  });
+
+  it("an agent with hours: paid inside them, refused outside them with its hours and the clock, the others untouched; through midnight too", async () => {
+    const at = (hh: number, mm: number) => new Date(2026, 0, 15, hh, mm, 30);
+    const day = { from: "09:00", to: "18:00" }, night = { from: "22:00", to: "06:00" };
+    assert.deepEqual([[8, 59], [9, 0], [12, 0], [17, 59], [18, 0], [23, 0]].map(([h, m]) => inHours(day, at(h!, m!))), [false, true, true, true, false, false]);
+    assert.deepEqual([[21, 59], [22, 0], [23, 59], [0, 0], [5, 59], [6, 0], [12, 0]].map(([h, m]) => inHours(night, at(h!, m!))), [false, true, true, true, true, false, false]);
+    for (const bad of [{ from: "9:00", to: "18:00" }, { from: "09:00", to: "24:00" }, { from: "09:00", to: "09:00" }, { from: "09:00" }, { from: "09:00", to: "18:00", zone: "UTC" }, "09:00-18:00", null]) assert.equal(isAgentHours(bad), false, JSON.stringify(bad));
+    const r = await rig();
+    const paid = (n: number) => `http://${r.seller.host}/h${n}`;
+    const agent = async () => ((await r.adm("GET", "/admin/state")).json.agents as any[]).find((a) => a.id === "agent-1");
+    // Hours around this moment, and hours that start two hours from now: whatever the time of the test, one holds it and one does not.
+    const hm = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    const shift = (min: number) => hm(new Date(Date.now() + min * 60_000));
+    const around = { from: shift(-60), to: shift(60) }, later = { from: shift(120), to: shift(180) };
+    try {
+      const second = (await r.adm("POST", "/admin/agents", { id: "second", budget_usd: "1", cap_usd: null })).json.token as string;
+      assert.equal((await r.adm("PUT", "/admin/agents/agent-1", { hours: { from: "09:00", to: "09:00" } })).status, 400);
+      assert.equal((await r.adm("PUT", "/admin/agents/agent-1", { hours: around })).status, 200);
+      assert.deepEqual([(await agent()).hours, (await agent()).off_hours], [around, false]);
+      assert.equal((await r.call(paid(1))).json.paid?.usd6, "10000", "refused inside its hours");
+      assert.equal((await r.adm("PUT", "/admin/agents/agent-1", { hours: later })).status, 200);
+      assert.deepEqual(JSON.parse(fs.readFileSync(r.file, "utf8")).agentHours, { "agent-1": later });
+      assert.deepEqual(loadConfig(r.file).agentHours["agent-1"], later);
+      const no = (await r.call(paid(2))).json as any;
+      assert.equal(no.refused?.code, "PAUSED");
+      assert.match(no.refused?.reason, new RegExp(`^this agent pays only between ${later.from} and ${later.to}; the firewall's clock says \\d\\d:\\d\\d$`));
+      assert.equal(no.paid, null);
+      assert.equal((await agent()).off_hours, true);
+      assert.equal((await r.call(paid(3), second)).json.paid?.usd6, "10000", "the other agent was stopped too");
+      assert.equal((await r.adm("PUT", "/admin/agents/agent-1", { hours: null })).status, 200);
+      assert.equal(Object.hasOwn(JSON.parse(fs.readFileSync(r.file, "utf8")), "agentHours"), false);
+      assert.equal((await r.call(paid(4))).json.paid?.usd6, "10000", "not paid once it may pay at any hour");
+      const ch = ((await r.adm("GET", "/admin/changes")).json.changes as any[]).filter((c) => c.key === "hours").map((c) => [c.was, c.now]);
+      assert.deepEqual(ch, [[later, null], [around, later], [null, around]]);
+      assert.throws(() => parseConfig({ ...JSON.parse(fs.readFileSync(r.file, "utf8")), agentHours: { "agent-1": "9-18" } }), /agentHours must map/);
     } finally { await done(r); }
   });
 });

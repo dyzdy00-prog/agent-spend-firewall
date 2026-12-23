@@ -263,6 +263,14 @@
       look("an agent with an end");
       document.getElementById("agEndNone").click();
       await need("the end taken away", function () { return !document.getElementById("agEndNone"); });
+      // And hours of the day: set as offered (09:00 to 18:00), read, and taken away so that the rest of the walk can pay at any hour.
+      out.agentHours = [document.getElementById("agHrSays").innerText.slice(0, 37)];
+      document.getElementById("agHrSet").click();
+      await need("the hours as the page says them", function () { return document.getElementById("agHrNone"); });
+      out.agentHours.push(document.getElementById("agHrSays").innerText.replace(/ It is (inside|outside) those hours now.*$/, " It is $1 those hours now"));
+      look("an agent with hours");
+      document.getElementById("agHrNone").click();
+      await need("the hours taken away", function () { return !document.getElementById("agHrNone"); });
     }
     // The same for sellers: a daily limit for every seller, set after they were paid, is not the one they were measured against.
     await nav("Rules");

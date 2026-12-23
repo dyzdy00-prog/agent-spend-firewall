@@ -46,6 +46,7 @@ export function changeWords(c: { what: string; agent?: string; host?: string; ke
     if (c.key === "created") return `agent ${who} created`;
     if (c.key === "revoked") return `agent ${who} revoked`;
     if (c.key === "paused") return `agent ${who} ${c.now === true ? "paused" : "resumed"}`;
+    if (c.key === "hours") { const hw = (x: unknown) => (typeof x === "object" && x !== null ? `${clean(String((x as Record<string, unknown>)["from"]), 5)} to ${clean(String((x as Record<string, unknown>)["to"]), 5)}` : "any hour"); return `agent ${who} pays at: ${hw(c.was)}, now ${hw(c.now)}`; }
     if (c.key === "ends_ms") return typeof c.now === "number" ? `agent ${who} may pay until ${new Date(c.now).toISOString()}` : `agent ${who} has no end any more`;
     if (c.key === "hosts") return `${who}, sellers it may pay: ${c.was ? val(c.was) : "any"} to ${c.now ? val(c.now) : "any"}`;
     return `${who}, ${AGENT_WORDS[c.key] ?? c.key}: ${val(c.was)} to ${val(c.now)}`;
