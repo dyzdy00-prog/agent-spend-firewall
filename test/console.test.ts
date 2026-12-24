@@ -307,7 +307,8 @@ describe("M8 console", () => {
     const r = await rig();
     try {
       const before = fs.readFileSync(r.file, "utf8");
-      const stateBefore = JSON.stringify((await r.adm("GET", "/admin/state")).json);
+      const still = (j: any) => JSON.stringify({ ...j, clock: null });   // the clock moves between two readings; nothing else may
+      const stateBefore = still((await r.adm("GET", "/admin/state")).json);
       const bad: unknown[] = [
         { cap_usd: "0" }, { cap_usd: "abc" }, { cap_usd: 1 }, { cap_usd: "0.1234567" }, { cap_usd: "-1" },
         { budget_usd: "0.5", cap_usd: "1" }, { budget_usd: "0.5" },
@@ -324,7 +325,7 @@ describe("M8 console", () => {
       }
       assert.equal((await r.adm("PUT", "/admin/rules", [1])).status, 400);
       assert.equal(fs.readFileSync(r.file, "utf8"), before);
-      assert.equal(JSON.stringify((await r.adm("GET", "/admin/state")).json), stateBefore);
+      assert.equal(still((await r.adm("GET", "/admin/state")).json), stateBefore);
     } finally { await done(r); }
   });
 
@@ -2488,6 +2489,15 @@ describe("M8 console", () => {
       assert.equal((await r.adm("PUT", "/admin/agents/agent-1", { ends_ms: null, hours: null })).status, 200);
       const none = await limits();
       assert.deepEqual([none.endsMs, none.hours], [null, null]);
+    } finally { await done(r); }
+  });
+  it("the state says what the firewall's clock is: the moment and the distance from UTC, for an owner looking from another time zone", async () => {
+    const r = await rig();
+    try {
+      const before = Date.now();
+      const k = (await r.adm("GET", "/admin/state")).json.clock as { ms: number; offset_min: number };
+      assert.ok(k.ms >= before && k.ms <= Date.now(), `clock.ms ${k.ms}`);
+      assert.equal(k.offset_min, -new Date().getTimezoneOffset());
     } finally { await done(r); }
   });
 });

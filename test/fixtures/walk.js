@@ -278,6 +278,10 @@
       await need("the hours as the page says them", function () { return document.getElementById("agHrNone"); });
       out.agentHours.push(document.getElementById("agHrSays").innerText.replace(/ It is (inside|outside) those hours now.*$/, " It is $1 those hours now"));
       look("an agent with hours");
+      // The firewall's clock is on the page (the real console), and the firewall's word about the hours wins over this browser's clock.
+      var hc = document.getElementById("agHrClock");
+      out.fwClock = [hc ? hc.innerText.replace(/\d\d:\d\d \(UTC[+\u2212][0-9:]+\)/, "HH:MM (ZONE)") : null,
+        window.__asfConsole.offHours({ hours: { from: "00:00", to: "23:59" }, off_hours: true }), window.__asfConsole.offHours({ hours: { from: "00:00", to: "00:01" }, off_hours: false })];
       // The same hours on working days only: Saturday and Sunday unticked.
       document.getElementById("agHrD6").click(); document.getElementById("agHrD0").click();
       document.getElementById("agHrSet").click();

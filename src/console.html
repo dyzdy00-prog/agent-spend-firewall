@@ -1867,7 +1867,11 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
   function daysWords(days) { return WEEK.filter(function (d) { return days.indexOf(d) >= 0; }).map(function (d) { return DAYS[d]; }).join(" "); }
   function hoursWords(x) { return x ? x.from + "\u2013" + x.to + (x.days ? " " + daysWords(x.days) : "") : "any hour"; }
   // Hours through midnight belong to the day they started on, as the firewall counts them.
-  function offHours(a) { if (!a.hours) return false; var m = function (s) { return Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5)); }, d = new Date(), n = d.getHours() * 60 + d.getMinutes(), x = m(a.hours.from), y = m(a.hours.to);
+  // The firewall's own word wins when it gave one: its clock, not this browser's, is the one the hours follow.
+  function fwClock() { var k = S.state && S.state.clock; if (!k || typeof k.ms !== "number" || typeof k.offset_min !== "number") return null;
+    var d = new Date(k.ms + k.offset_min * 60000), o = k.offset_min, ab = Math.abs(o);
+    return { hm: ("0" + d.getUTCHours()).slice(-2) + ":" + ("0" + d.getUTCMinutes()).slice(-2), zone: "UTC" + (o < 0 ? "\u2212" : "+") + Math.floor(ab / 60) + (ab % 60 ? ":" + ("0" + ab % 60).slice(-2) : ""), other: o !== -new Date().getTimezoneOffset() }; }
+  function offHours(a) { if (!a.hours) return false; if (typeof a.off_hours === "boolean") return a.off_hours; var m = function (s) { return Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5)); }, d = new Date(), n = d.getHours() * 60 + d.getMinutes(), x = m(a.hours.from), y = m(a.hours.to);
     if (!(x < y ? n >= x && n < y : n >= x || n < y)) return true;
     return a.hours.days ? a.hours.days.indexOf(x > y && n < y ? (d.getDay() + 6) % 7 : d.getDay()) < 0 : false; }
   function hoursRow(a, fail) {
@@ -1882,7 +1886,8 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
         h("button", { class: "btn", id: "agHrSet", text: a.hours ? "Change the hours" : "Set the hours", onclick: function () { if (!f.value || !t.value || f.value === t.value) { S.oops = "Choose two different times of the day."; render(); return; } var ds = picked(); if (!ds.length) { S.oops = "Choose at least one day of the week."; render(); return; }
           var hrs = { from: f.value.slice(0, 5), to: t.value.slice(0, 5) }; if (ds.length < 7) hrs.days = ds.slice().sort(); api.updateAgent(a.id, { hours: hrs }).then(changed, fail); } }),
         a.hours ? h("button", { class: "btn", id: "agHrNone", text: "Any hour", onclick: function () { api.updateAgent(a.id, { hours: null }).then(changed, fail); } }) : null]),
-      h("div", { class: "row", id: "agHrDays", style: "margin-top:8px" }, [h("span", { class: "why", text: "on " })].concat(boxes))]);
+      h("div", { class: "row", id: "agHrDays", style: "margin-top:8px" }, [h("span", { class: "why", text: "on " })].concat(boxes)),
+      (function () { var k = fwClock(); return k ? h("p", { class: "why", id: "agHrClock", style: "margin:8px 0 0", text: "The firewall's clock says " + k.hm + " (" + k.zone + ")." + (k.other ? " This browser is on another clock: the hours above are the firewall's." : "") }) : null; })()]);
   }
   // Why an agent cannot pay right now, in a few words, or null when it can. One place for the first page and the Agents list.
   function stoppedWhy(a) {
@@ -3118,7 +3123,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     else if (e.key === "d") { $("themeBtn").click(); }
     else if (e.key === "?") { keysHelp(!$("keys")); e.preventDefault(); }
   });
-  window.__asfConsole = { api: api, S: S, go: go, changed: changed, auto: auto, step: autoStep, reportCsv: reportCsv, reportTitle: reportTitle, rulesDoc: rulesDoc, rulesDiff: rulesDiff };
+  window.__asfConsole = { api: api, S: S, go: go, changed: changed, auto: auto, step: autoStep, reportCsv: reportCsv, reportTitle: reportTitle, rulesDoc: rulesDoc, rulesDiff: rulesDiff, offHours: offHours, fwClock: fwClock };
 })();
 </script>
 </body>

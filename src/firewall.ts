@@ -1738,6 +1738,8 @@ const MAX_AGENT_END_MS = 5 * 366 * 86_400_000;
   };
   const stateJson = () => ({
     version: VERSION,
+    // The clock an agent's hours are judged by: this machine's, with its distance from UTC in minutes (east is positive).
+    clock: { ms: Date.now(), offset_min: -new Date().getTimezoneOffset() },
     role: "owner" as "owner" | "viewer",
     viewer_token: { set: viewerHash !== null, since_ms: viewerHash !== null ? cfg.viewerTokenSince ?? null : null },
     wrong_admin_tokens: { count: wrongTokens, last_ms: wrongTokenLast, since_ms: wrongSince },
