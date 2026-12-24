@@ -2497,7 +2497,7 @@ describe("M8 console", () => {
       const before = Date.now();
       const k = (await r.adm("GET", "/admin/state")).json.clock as { ms: number; offset_min: number };
       assert.ok(k.ms >= before && k.ms <= Date.now(), `clock.ms ${k.ms}`);
-      assert.equal(k.offset_min, -new Date().getTimezoneOffset());
+      assert.equal(k.offset_min, 0 - new Date().getTimezoneOffset());   // 0 - x, so that UTC is 0 and not -0
     } finally { await done(r); }
   });
 });
