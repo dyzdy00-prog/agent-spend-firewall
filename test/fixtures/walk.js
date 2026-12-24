@@ -341,10 +341,16 @@
       (await need("Make a view-only token, to sign in with", function () { var b = document.getElementById("viewMake"); return b && /Make/.test(b.innerText) ? b : null; })).click();
       var viewTok = (await need("the view-only token to sign in with", function () { return document.querySelector(".modal .tok"); })).innerText.trim();
       Array.prototype.filter.call(document.querySelectorAll(".modal button"), function (b) { return b.innerText.trim() === "Done"; })[0].click();
+      // An agent whose time ended a moment ago: the owner is offered One more day on the first page, the viewer is not.
+      var va = window.__asfConsole.S.state.agents.filter(function (a) { return !a.revoked; })[0].id;
+      await window.__asfConsole.api.updateAgent(va, { ends_ms: Date.now() + 1200 }); await sleep(1300); await window.__asfConsole.changed(); await nav("Overview");
+      var ownerOffered = !!(await need("One more day, offered to the owner", function () { return document.getElementById("stDay-" + va); }));
       document.getElementById("outBtn").click();
       (await need("the token box, for the view-only token", function () { return document.getElementById("loginTok"); })).value = viewTok; document.getElementById("loginGo").click();
       var vb = await need("the bar that says looking only", function () { return document.getElementById("viewBar"); });
-      out.looking = { bar: vb.innerText.replace(/\s+/g, " ").trim().slice(0, 68), stop: !document.getElementById("stopBtn").hidden, card: !!document.getElementById("viewCard") };
+      var vcard = await need("the card of agents that cannot pay, as the viewer sees it", function () { return document.getElementById("stoppedCard"); });
+      var offered = [ownerOffered, /Its time ended at /.test(vcard.innerText.replace(/\s+/g, " ")), vcard.querySelectorAll("button").length];
+      out.looking = { bar: vb.innerText.replace(/\s+/g, " ").trim().slice(0, 68), stop: !document.getElementById("stopBtn").hidden, card: !!document.getElementById("viewCard"), offered: offered };
       look("looking only");
       var seenPages = 0;
       for (var vp of ["Overview", "Approvals", "Activity", "Agents", "Sellers", "Report", "Rules", "Connect"]) { await nav(vp); await sleep(300); if (document.getElementById("viewBar") && document.querySelector("main").innerText.length > 200) seenPages++; look("looking only: " + vp); }
@@ -357,6 +363,7 @@
       document.getElementById("outBtn").click();
       (await need("the token box, for the admin token again", function () { return document.getElementById("loginTok"); })).value = held; document.getElementById("loginGo").click();
       await need("the owner's console again", function () { return document.querySelector("nav") && !document.getElementById("viewBar"); });
+      await window.__asfConsole.api.updateAgent(va, { ends_ms: null }); await window.__asfConsole.changed();
       await nav("Connect");
       (await need("Take it away", function () { return document.getElementById("viewGone"); })).click();
       await need("the view-only token taken away again", function () { return !document.getElementById("viewSays"); });
@@ -400,6 +407,8 @@
       await window.__asfConsole.api.updateAgent(who, { ends_ms: Date.now() + 1200 }); await sleep(1300); await window.__asfConsole.changed();
       var md = await need("One more day, in the card of agents that cannot pay", function () { return document.getElementById("stDay-" + who); });
       out.stopped.ended = document.getElementById("stoppedCard").innerText.replace(/\s+/g, " ").indexOf("Its time ended at ") > 0;
+      // The demo's pretend firewall writes the end into the list of changes at once (the real one does at its half-minute tick).
+      if (out.demo) out.demoEndTold = (await window.__asfConsole.api.changes()).changes.filter(function (c) { return c.key === "ended" && c.agent === who; }).length;
       look("the first page with an agent whose time ended");
       md.click();
       await need("the card gone once the agent has a day more", function () { return !document.getElementById("stoppedCard"); });
