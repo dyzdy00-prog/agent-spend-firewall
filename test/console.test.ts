@@ -2500,4 +2500,35 @@ describe("M8 console", () => {
       assert.equal(k.offset_min, 0 - new Date().getTimezoneOffset());   // 0 - x, so that UTC is 0 and not -0
     } finally { await done(r); }
   });
+  it("an agent's time ends while the firewall is stopped: the owner is told when it starts, once, and not again at the start after that", async () => {
+    const net = fakeNet();
+    const r = await rig({ notifier: { fetch: net.f } });
+    const at = async (port: number, p: string) => (await (await fetch(`http://127.0.0.1:${port}${p}`, { headers: { authorization: `Bearer ${ADMIN}` } })).json()) as any;
+    const endedLines = async (port: number) => ((await at(port, "/admin/changes")).changes as any[]).filter((c) => c.key === "ended").map((c) => [c.agent, c.now]);
+    try {
+      assert.equal((await r.adm("PUT", "/admin/alerts", { kind: "discord", url: HOOK })).status, 200);
+      const end = Date.now() + 400;
+      assert.equal((await r.adm("PUT", "/admin/agents/agent-1", { ends_ms: end })).status, 200);
+      await sleep(40);
+      await r.fw.close();                                  // stopped before the time comes
+      while (Date.now() < end + 1000) await sleep(50);     // the tick counts in whole seconds
+      const net2 = fakeNet();
+      const again = await startFirewall(loadConfig(r.file), { configPath: r.file, notifier: { fetch: net2.f } });
+      try {
+        again.tickSchedules(Math.floor(Date.now() / 1000));
+        again.tickSchedules(Math.floor(Date.now() / 1000) + 30);
+        await sleep(40);
+        assert.deepEqual(await endedLines(again.port), [["agent-1", end]]);
+        assert.deepEqual(net2.texts, [`Time ended: agent-1 was allowed to pay until ${new Date(end).toISOString()}. Nothing is signed for it until you give it more time in the console, on the first page or under Agents.`]);
+      } finally { await again.close(); }
+      const net3 = fakeNet();
+      const third = await startFirewall(loadConfig(r.file), { configPath: r.file, notifier: { fetch: net3.f } });
+      try {
+        third.tickSchedules(Math.floor(Date.now() / 1000));
+        await sleep(40);
+        assert.deepEqual(await endedLines(third.port), [["agent-1", end]], "the list of changes did not come through the restart, or the end was written twice");
+        assert.deepEqual(net3.texts, [], "told again at the next start");
+      } finally { await third.close(); }
+    } finally { await r.fw.close().catch(() => {}); await r.seller.close(); }
+  });
 });
