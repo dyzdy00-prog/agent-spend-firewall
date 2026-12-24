@@ -4,6 +4,38 @@ What changed for the person running the firewall. The full list is the commit hi
 
 Versions before 1.0 are pre-releases: testnets and practice sellers only, not for real keys or real money.
 
+## 0.4.0 — 2026-12-24
+
+Knowing who cannot pay, and why. Ten changes since 0.3.0.
+
+### Fixed
+
+- The console judged an agent's hours by the browser's clock. An owner in another time zone saw **OFF HOURS** on an agent that was paying, or no mark on one that was refused. The console now goes by the firewall's clock and shows it in the hours card: “The firewall's clock says 14:05 (UTC+2).”
+- The activity said “This agent is paused” for an agent whose time had ended and for one outside its hours, where **Resume** does nothing. It now says “This agent's time ended at …” or “Outside this agent's hours: 09:00–18:00 on Mon Tue Wed Thu Fri”, and a pause with an end says until when.
+- Two different ends of one agent were taken for the same message by the alert channel, and the second was not sent.
+
+### The owner
+
+- A day before an agent's time ends the firewall sends “Ends soon: …” to the alert channel and writes it into the list of changes, once. It says nothing for an end set less than a day ahead.
+- An end that passes while the firewall is stopped is told when it starts, once.
+- **Another like it** on an agent's page makes a new agent with the same budgets, the sellers it may pay and its hours, under a new name and with its own token. What the first has spent, a pause and an end are not carried over.
+- The two usual hours are one press each: **Working days, 09:00–18:00** and **Nights, 22:00–06:00**.
+- On the Agents page, **Only those that cannot pay now** leaves the agents that are paused, past their time or outside their hours, with the reason under each name.
+
+### Setting up
+
+- `npm start -- --check` also says, as notes, that payments are paused and until when, which agents are paused, whose time ended or when it ends, which hours each agent has and whether it is inside them now, and this machine's clock and zone.
+
+### The demo
+
+- When the time of the agent you are playing ends, the demo writes it into the list of changes, as the firewall does.
+
+### Not in this release
+
+- Still testnets and practice sellers only. No audit.
+- Hours follow the firewall machine's clock; there is no time zone setting per agent.
+- The demo does not show the message a day before an end.
+
 ## 0.3.0 — 2026-12-24
 
 Office hours, and fewer surprises. Five changes since 0.2.0.
