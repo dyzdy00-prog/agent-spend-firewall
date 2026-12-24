@@ -1144,7 +1144,16 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     if (c === "HOST_BUDGET" && /own hourly limit/.test(r)) return "This seller\u2019s own hourly limit is used up";
     if (c === "HOST") return /not allowed for this agent/.test(r) ? "Not on this agent\u2019s list of sellers" : /private or internal/.test(r) ? "Internal or private address" : /redirect/.test(r) ? "The address sent the agent somewhere else" : "Not a valid web address";
     if (c === "APPROVAL") return r === "owner denied" ? "You said no" : r === "no answer in time" ? "You did not answer in time" : WHY[c];
-    if (c === "PAUSED") return /this agent/.test(r) ? "This agent is paused" : WHY[c];
+    if (c === "PAUSED") {
+      // Three different things stop an agent with this code, and only one of them is a pause. A moment the firewall
+      // wrote as an ISO stamp is said as the owner's own time of day.
+      var at = /until (\d{4}-\d\d-\d\dT[0-9:.]+Z)/.exec(r), when = at && !isNaN(Date.parse(at[1])) ? sinceWords(Date.parse(at[1])) : "";
+      var hrs = /^this agent pays only between (\d\d:\d\d) and (\d\d:\d\d)( on [A-Za-z ]+)?;/.exec(r);
+      if (hrs) return "Outside this agent\u2019s hours: " + hrs[1] + "\u2013" + hrs[2] + (hrs[3] || "");
+      if (/^this agent was allowed to pay until/.test(r)) return "This agent\u2019s time ended" + (when ? " at " + when : "");
+      if (/this agent/.test(r)) return "This agent is paused" + (when ? " until " + when : "");
+      return WHY[c] + (when ? " until " + when : "");
+    }
     return WHY[c] || "";
   }
   function reasons(st) {
@@ -3150,7 +3159,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     else if (e.key === "d") { $("themeBtn").click(); }
     else if (e.key === "?") { keysHelp(!$("keys")); e.preventDefault(); }
   });
-  window.__asfConsole = { api: api, S: S, go: go, changed: changed, auto: auto, step: autoStep, reportCsv: reportCsv, reportTitle: reportTitle, rulesDoc: rulesDoc, rulesDiff: rulesDiff, offHours: offHours, fwClock: fwClock };
+  window.__asfConsole = { api: api, S: S, go: go, changed: changed, auto: auto, step: autoStep, reportCsv: reportCsv, reportTitle: reportTitle, rulesDoc: rulesDoc, rulesDiff: rulesDiff, offHours: offHours, fwClock: fwClock, whyOf: whyOf };
 })();
 </script>
 </body>

@@ -278,6 +278,16 @@
       await need("the hours as the page says them", function () { return document.getElementById("agHrNone"); });
       out.agentHours.push(document.getElementById("agHrSays").innerText.replace(/ It is (inside|outside) those hours now.*$/, " It is $1 those hours now"));
       look("an agent with hours");
+      // What the activity says of a refusal with the code PAUSED: a pause, a pause with an end, a time that ended and hours are told apart.
+      {
+        var wy = function (reason) { return window.__asfConsole.whyOf({ code: "PAUSED", reason: reason }).replace(/(until|at) (?!.*(until|at) ).+$/, "$1 WHEN"); };
+        out.whyPaused = [wy("payments are paused by the owner"), wy("payments are paused by the owner until 2031-05-06T07:08:09.000Z"),
+          wy("this agent is paused by the owner"), wy("this agent is paused by the owner until 2031-05-06T07:08:09.000Z"),
+          wy("this agent was allowed to pay until 2021-05-06T07:08:09.000Z: ask the owner for more time"),
+          window.__asfConsole.whyOf({ code: "PAUSED", reason: "this agent pays only between 09:00 and 18:00 on Mon Tue Wed Thu Fri; the firewall's clock says Sat 14:05" }),
+          window.__asfConsole.whyOf({ code: "PAUSED", reason: "this agent pays only between 22:00 and 06:00; the firewall's clock says 14:05" }),
+          /T07:08/.test(window.__asfConsole.whyOf({ code: "PAUSED", reason: "payments are paused by the owner until 2031-05-06T07:08:09.000Z" }))];
+      }
       // The two usual hours, one press each; the page reads them back, and the boxes and the time fields follow.
       {
         var says = function () { return document.getElementById("agHrSays").innerText; };
