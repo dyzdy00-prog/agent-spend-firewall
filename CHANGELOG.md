@@ -4,6 +4,32 @@ What changed for the person running the firewall. The full list is the commit hi
 
 Versions before 1.0 are pre-releases: testnets and practice sellers only, not for real keys or real money.
 
+## 0.3.0 — 2026-12-24
+
+Office hours, and fewer surprises. Five changes since 0.2.0.
+
+### Hours on some days of the week
+
+- An agent's hours can hold on some days only: untick Saturday and Sunday and it pays on working days. Hours through midnight belong to the day they started on. Over the API it is `days` inside `hours`.
+
+### The owner
+
+- The first page's card **Cannot pay right now** has a **Resume** button for a paused agent and **One more day** for one whose time ended.
+- When an agent's time ends the firewall writes it into the list of changes and sends it to the alert channel, once.
+
+### The agent
+
+- While it can still pay, an agent can read until when it may pay and at which hours: `limits.endsMs` and `limits.hours` in `/report`, and two sentences from the MCP tool `spend_report`.
+
+### The demo
+
+- **The agent asks outside its hours** puts the agent you are playing outside its hours and has it ask to pay, so the refusal and the first page's list are there to see.
+
+### Not in this release
+
+- Still testnets and practice sellers only. No audit.
+- Hours follow the firewall machine's clock; there is no time zone setting per agent.
+
 ## 0.2.0 — 2026-12-23
 
 Time, and a second key. Twenty changes since 0.1.0.
