@@ -478,6 +478,14 @@
       await need("the card gone once the agent has a day more", function () { return !document.getElementById("stoppedCard"); });
       var left = window.__asfConsole.S.state.agents.filter(function (a) { return a.id === who; })[0].ends_ms - Date.now();
       out.stopped.day = left > 86000000 && left <= 86400000;
+      // With a day left it is named on the first page as ending within a day; one press there moves the end a day later, and the card goes.
+      var soonC = await need("the card of agents whose time ends within a day", function () { return document.getElementById("soonCard"); });
+      out.soon = [soonC.innerText.replace(/\s+/g, " ").trim().replace(who, "WHO").replace(/until .*? One more/, "until X One more").slice(0, 78)];
+      look("the first page with an agent whose time ends within a day");
+      var endWas = window.__asfConsole.S.state.agents.filter(function (a) { return a.id === who; })[0].ends_ms;
+      document.getElementById("snDay-" + who).click();
+      await need("the card gone once the end is two days away", function () { return !document.getElementById("soonCard"); });
+      out.soon.push(window.__asfConsole.S.state.agents.filter(function (a) { return a.id === who; })[0].ends_ms - endWas);
       await window.__asfConsole.api.updateAgent(who, { ends_ms: null }); await window.__asfConsole.changed();
     }
     // The backup: an agent's hours are in the downloaded file, and Restore brings them back after they were taken away.
