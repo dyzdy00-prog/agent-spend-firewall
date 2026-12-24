@@ -2690,10 +2690,12 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
       // Find one by name, and put them in order: with a dozen agents the one near its budget should not have to be found by eye.
       var n = S.state.agents.length;
       var box = h("input", { type: "search", id: "agQ", class: "grow", placeholder: "Find an agent by name\u2026", maxlength: "80", value: S.agQ || "", "aria-label": "Find an agent" });
-      var SORTS = [["made", "As they were created"], ["near", "Nearest its budget first"], ["paid", "Paid most first"], ["stopped", "Stopped most first"], ["name", "By name"]];
+      var SORTS = [["made", "As they were created"], ["near", "Nearest its budget first"], ["paid", "Paid most first"], ["stopped", "Stopped most first"], ["ends", "Time ends soonest first"], ["name", "By name"]];
       var sort = h("select", { id: "agSort", "aria-label": "Order of the agents" }, SORTS.map(function (x) { var o = h("option", { value: x[0], text: x[1] }); if (x[0] === (S.agSort || "made")) o.selected = true; return o; }));
       var share = function (a) { return a.revoked ? -1 : spentBy(a.id) / Number(a.budget_usd); }, stoppedOf = function (a) { return (stA.byAgent[a.id] || { stopped: 0 }).stopped; };
-      var by = { near: function (a, b) { return share(b) - share(a); }, paid: function (a, b) { return spentBy(b.id) - spentBy(a.id); }, stopped: function (a, b) { return stoppedOf(b) - stoppedOf(a); }, name: function () { return 0; } };
+      var by = { near: function (a, b) { return share(b) - share(a); }, paid: function (a, b) { return spentBy(b.id) - spentBy(a.id); }, stopped: function (a, b) { return stoppedOf(b) - stoppedOf(a); }, name: function () { return 0; },
+        // Those with an end, soonest first (one already past comes before one still ahead); those without an end after them; revoked last.
+        ends: function (a, b) { var e = function (x) { return x.revoked ? Infinity : x.ends_ms || 8.64e15; }; return e(a) === e(b) ? 0 : e(a) < e(b) ? -1 : 1; } };
       var holdR = h("div"), holdT = h("div"), holdW = h("div"), count = h("span", { class: "why", id: "agCount" });
       // Only those that cannot pay right now: paused, past their time, outside their hours. Under each name, why.
       var only = h("input", { type: "checkbox", id: "agStopOnly", "aria-label": "Only agents that cannot pay right now" }); only.checked = !!S.agStop;

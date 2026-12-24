@@ -236,6 +236,21 @@
       out.agStop.push(agNames().length === allAgents.length);
     }
     type(document.getElementById("agSort"), "name"); out.agByName = agNames(); look("agents, by name");
+    // Whose time ends soonest: the last agent of the list is given an end and comes first; without the end the order is as before.
+    if (allAgents.length > 1) {
+      var SC = window.__asfConsole, lastId = allAgents[allAgents.length - 1];
+      await SC.api.updateAgent(lastId, { ends_ms: Date.now() + 3 * 86400000 }); await SC.changed();
+      await need("the agents list drawn again, the end in the state", function () { return document.getElementById("agSort") && SC.S.state.agents.filter(function (a) { return a.id === lastId; })[0].ends_ms; });
+      type(document.getElementById("agSort"), "ends");
+      // Read off the page: the ends go up down the list, and the agent given an end stands above every agent that has none.
+      var endOf = function (id) { var a = SC.S.state.agents.filter(function (x) { return x.id === id; })[0]; return a.revoked ? Infinity : a.ends_ms || 8.64e15; }, shown = agNames(), ends = shown.map(endOf);
+      var rising = ends.every(function (e, i) { return i === 0 || ends[i - 1] <= e; }), noEnd = ends.indexOf(8.64e15);
+      out.agByEnd = [rising && (noEnd < 0 || shown.indexOf(lastId) < noEnd) && ends[shown.indexOf(lastId)] < 8.64e15, shown.length === allAgents.length];
+      look("agents, time ends soonest first");
+      await SC.api.updateAgent(lastId, { ends_ms: null }); await SC.changed();
+      await need("the agents list drawn again, the end gone", function () { return document.getElementById("agSort") && !SC.S.state.agents.filter(function (a) { return a.id === lastId; })[0].ends_ms; });
+      out.agByEnd.push(agNames().join("|") === allAgents.join("|"));
+    } else out.agByEnd = "one agent";
     type(document.getElementById("agSort"), "near"); look("agents, nearest its budget first");
     type(document.getElementById("agSort"), "made");
     await nav("Agents"); await sleep(300);

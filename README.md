@@ -223,6 +223,8 @@ When an action fails: a button whose request did not go through (the firewall is
 
 When the firewall stops answering while the console is open, the page says so after the second missed answer: "The firewall is not answering. Last heard from at …", that what it shows is as it was then, that nothing pressed will reach it, and that if the firewall itself has stopped no agent can pay through it. Before, the page went on showing its last numbers as if they were live. The bar goes away by itself when an answer comes.
 
+Whose time runs out first: the Agents list has the order **Time ends soonest first**. Agents with an end come first, the nearest end on top; those without an end follow; revoked ones are last.
+
 Before the time ends: the first page has a card **Time ends within a day** naming the agents that still pay and have less than a day left, with **One more day** beside each, which moves the end a day later.
 
 Only those that cannot pay now: one tick on the Agents page leaves in the list the agents that are paused, past their time or outside their hours, with the reason under each name. With none it says “Every agent can pay right now.”
@@ -444,6 +446,7 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 - a refusal with the code PAUSED, as the activity words it: all payments paused, with and without an end; one agent paused, with and without an end; a time that ended; hours with and without days. No ISO stamp is left in the sentence
 - the Agents list showing only those that cannot pay now, in the walks of the demo and the real console: empty with its sentence at first; after an agent is given hours that start two hours from now it is alone in the list with “outside its hours, pays again from …” under its name and the count beside the box; all agents are back when the tick is taken off
 - an agent whose time ends within a day, in the walks of the demo and the real console: the first page names it with “May pay until …”; One more day there moves its end by exactly a day and the card goes
+- the Agents list by whose time ends soonest, in the walks: the last agent is given an end three days away; read off the page, the ends go up down the list and that agent stands above every agent without an end; with the end taken away the old order is back
 - a walk that stands still says where: the last thing the page was waiting for, whether the page still answers, whether it counts as hidden and whether its timers still run (`ASF_WALK_GUARD_MS` shortens the ten-minute guard to see it)
 - nobody is sent a tour picture far bigger than their screen can show: each has a half-size copy (`docs/shots/small/`, made by the same `node scripts/shots.mjs`), and the walk fails when the picture a screen was sent is over 2.2 times as wide as the dots it fills; a phone and an ordinary desktop screen now fetch 888 KB for the whole tour instead of 2 MB
 - what the landing page costs before a visitor scrolls: everything fetched by then is added up (145 KB in 9 files) and may not pass 300 KB; the tour's pictures, 2 MB together, are fetched when the tour comes near the screen or is pressed, every picture below the first screen is marked to load late, and every picture states its size so the page does not jump
