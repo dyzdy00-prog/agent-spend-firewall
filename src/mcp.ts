@@ -161,6 +161,8 @@ function reportText(j: SpendReport): string {
       if (L.askAboveUsd6 !== null && BigInt(L.canPayUsd6) > BigInt(L.askAboveUsd6)) now.push(`A payment above ${usd(L.askAboveUsd6)} waits for the owner's approval and is refused if they do not answer.`);
       // Said while the agent can still pay, so a long job can plan around its end and its hours.
       if (typeof L.endsMs === "number") now.push(`You may pay until ${new Date(L.endsMs).toISOString()}. After that nothing is signed for you unless your owner gives you more time: finish paid work before then.`);
+      // Near the end the agent is told so in words: an ISO stamp alone leaves it to work out how near.
+      if (typeof L.endsMs === "number" && L.endsMs > Date.now() && L.endsMs - Date.now() <= 24 * 3600 * 1000) now.push("That is less than a day from now. If your work needs longer, tell your owner now: only they can give you more time.");
       const H = L.hours;
       if (H !== null && H !== undefined && typeof H.from === "string" && typeof H.to === "string") {
         const days = Array.isArray(H.days) ? ` on ${[1, 2, 3, 4, 5, 6, 0].filter((d) => H.days!.includes(d)).map((d) => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d]).join(" ")}` : "";

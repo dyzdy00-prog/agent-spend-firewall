@@ -192,6 +192,13 @@ describe("M7 MCP interface", () => {
     assert.deepEqual(ahead.split("\n").slice(1, 3), ["You may pay until 2026-01-01T00:00:00.000Z. After that nothing is signed for you unless your owner gives you more time: finish paid work before then.",
       "You pay only between 09:00 and 18:00 on Mon Tue Wed Thu Fri, by the firewall's clock. Outside those hours payments are refused."]);
     assert.equal((await withLimits({ ...L, endsMs: null, hours: null } as typeof L)).includes("You pay only"), false);
+    // Less than a day left: said in words, right under the end. Not with three days left, and not for an end already past.
+    const NEAR = "That is less than a day from now. If your work needs longer, tell your owner now: only they can give you more time.";
+    const near = (await withLimits({ ...L, endsMs: Date.now() + 3_600_000 } as typeof L)).split("\n");
+    assert.match(near[1]!, /^You may pay until /);
+    assert.equal(near[2], NEAR);
+    assert.equal((await withLimits({ ...L, endsMs: Date.now() + 3 * 86_400_000 } as typeof L)).includes("less than a day"), false);
+    assert.equal(ahead.includes("less than a day"), false, "an end in the past was called near");
     const timed = await withLimits({ ...L, paused: true, canPayUsd6: "0", why: "payments are paused by the owner until 2026-01-01T00:00:00.000Z", resumesMs: 1767225600000 } as typeof L);
     assert.equal(timed.split("\n")[0], "PAUSED: payments are paused by the owner until 2026-01-01T00:00:00.000Z. Paying is possible again from 2026-01-01T00:00:00.000Z: do not try before then. Cached answers and free pages still work.");
     const ended = await withLimits({ ...L, paused: true, canPayUsd6: "0", why: "this agent was allowed to pay until 2025-12-01T00:00:00.000Z: ask the owner for more time", resumesMs: null } as typeof L);
