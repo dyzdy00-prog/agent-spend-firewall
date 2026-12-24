@@ -327,8 +327,13 @@
       out.idle = { says: document.getElementById("idleSays").innerText.slice(0, 16) };
       look("signing out when left open");
       await sleep(2500); out.idle.early = !document.querySelector("nav");                       // touched a moment ago: still in
-      sessionStorage.setItem("asf-touched", String(Date.now() - 16 * 60000));
-      await need("the token box after being left open", function () { return document.getElementById("loginTok"); });
+      // The page's checker runs every two seconds, and at its first sight of a fresh sign-in it starts the time anew. On a slow
+      // machine that can come after this line, so the old time is written again whenever the checker has put a new one there.
+      await need("the token box after being left open", function () {
+        var box = document.getElementById("loginTok"); if (box) return box;
+        if (Date.now() - Number(sessionStorage.getItem("asf-touched")) < 15 * 60000) sessionStorage.setItem("asf-touched", String(Date.now() - 16 * 60000));
+        return null;
+      });
       out.idle.said = document.querySelector(".login .sub").innerText.replace(/\s+/g, " ").trim().slice(0, 73);
       out.idle.token = sessionStorage.getItem("asf-admin") === null ? "forgotten" : "kept";
       document.getElementById("loginTok").value = held; document.getElementById("loginGo").click();
