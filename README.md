@@ -223,6 +223,8 @@ When an action fails: a button whose request did not go through (the firewall is
 
 When the firewall stops answering while the console is open, the page says so after the second missed answer: "The firewall is not answering. Last heard from at …", that what it shows is as it was then, that nothing pressed will reach it, and that if the firewall itself has stopped no agent can pay through it. Before, the page went on showing its last numbers as if they were live. The bar goes away by itself when an answer comes.
 
+When an agent’s time ends: the firewall writes it into the list of changes and sends it to the alert channel, once: “Time ended: research was allowed to pay until … Nothing is signed for it until you give it more time”. It belongs to the alert kind **The firewall paused an agent**, so muting that kind mutes this too.
+
 In the demo: **The agent asks outside its hours** gives the agent you are playing hours that start two hours from now and has it ask to pay at once. The refusal is in the activity with its hours and the time, and the first page lists the agent under Cannot pay right now. Pressed again, it may pay at any hour.
 
 From the first page: in **Cannot pay right now** a paused agent has a **Resume** button and an agent whose time ended has **One more day**, so the usual answer is one press away. Someone looking with the view-only token is not offered them.
@@ -345,7 +347,7 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 |---|---|---|
 | The rule engine: every rule at its limit and one step past it | 278 | `test/policy.test.ts` |
 | Reading the bytes that would be signed (EVM, Solana), real and malformed | 155 | `test/evm.test.ts`, `test/svm.test.ts`, `test/svm-v1.test.ts` |
-| The firewall and its owner's API, against a seller on this machine | 121 | `test/firewall.test.ts`, `test/firewall-svm.test.ts`, `test/console.test.ts` |
+| The firewall and its owner's API, against a seller on this machine | 122 | `test/firewall.test.ts`, `test/firewall-svm.test.ts`, `test/console.test.ts` |
 | The guard on internal addresses | 32 | `test/netguard.test.ts` |
 | State, keys, first-run set-up | 48 | `test/store.test.ts`, `test/keys-signers.test.ts`, `test/setup.test.ts` |
 | Alerts and the public catalogs | 27 | `test/notify.test.ts`, `test/catalog.test.ts` |
@@ -413,6 +415,7 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 - an agent’s hours on some days of the week: a Monday-to-Friday window at noon of each day of a fixed week; a Friday night that runs into Saturday morning and no other night; on a running firewall a window for today pays, one for tomorrow refuses with the days and the day of the clock, and the agent is told it can pay again when tomorrow starts. In the walks Saturday and Sunday are unticked on an agent’s page and read back
 - resumed and given a day from the first page, in the walks of the demo and the real console: **Resume** in the card resumes the paused agent and the card goes; an agent whose time ended a moment ago is given **One more day** and its end is a day ahead
 - the demo’s agent asking outside its hours: the button is pressed, the refusal in the log is held to the firewall’s sentence, the first page’s card says from when it pays again, and a second press takes the card away
+- an agent’s time ends: nothing is told before the time; after it one message with the exact sentence and one line in the list of changes, however many ticks follow; a second end, given later, is told when it comes
 - a walk that stands still says where: the last thing the page was waiting for, whether the page still answers, whether it counts as hidden and whether its timers still run (`ASF_WALK_GUARD_MS` shortens the ten-minute guard to see it)
 - nobody is sent a tour picture far bigger than their screen can show: each has a half-size copy (`docs/shots/small/`, made by the same `node scripts/shots.mjs`), and the walk fails when the picture a screen was sent is over 2.2 times as wide as the dots it fills; a phone and an ordinary desktop screen now fetch 888 KB for the whole tour instead of 2 MB
 - what the landing page costs before a visitor scrolls: everything fetched by then is added up (145 KB in 9 files) and may not pass 300 KB; the tour's pictures, 2 MB together, are fetched when the tour comes near the screen or is pressed, every picture below the first screen is marked to load late, and every picture states its size so the page does not jump

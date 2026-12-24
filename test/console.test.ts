@@ -2449,4 +2449,29 @@ describe("M8 console", () => {
       assert.throws(() => parseConfig({ ...JSON.parse(fs.readFileSync(r.file, "utf8")), agentHours: { "agent-1": { from: "09:00", to: "18:00", days: [9] } } }), /agentHours must map/);
     } finally { await done(r); }
   });
+  it("an agent's time ends: the owner is told once, it is in the list of changes, and a new end that comes is told again", async () => {
+    const net = fakeNet();
+    const r = await rig({ notifier: { fetch: net.f } });
+    const ended = async () => ((await r.adm("GET", "/admin/changes")).json.changes as any[]).filter((c) => c.key === "ended").map((c) => [c.agent, c.now]);
+    try {
+      assert.equal((await r.adm("PUT", "/admin/alerts", { kind: "discord", url: HOOK })).status, 200);
+      const end = Date.now() + 300;
+      assert.equal((await r.adm("PUT", "/admin/agents/agent-1", { ends_ms: end })).status, 200);
+      await sleep(40); net.texts.length = 0;
+      r.fw.tickSchedules(Math.floor(Date.now() / 1000));
+      assert.deepEqual(await ended(), [], "told before the time came");
+      while (Date.now() < end + 1000) await sleep(50);   // the tick counts in whole seconds
+      r.fw.tickSchedules(Math.floor(Date.now() / 1000));
+      r.fw.tickSchedules(Math.floor(Date.now() / 1000) + 30);
+      await sleep(40);
+      assert.deepEqual(await ended(), [["agent-1", end]]);
+      assert.deepEqual(net.texts, [`Time ended: agent-1 was allowed to pay until ${new Date(end).toISOString()}. Nothing is signed for it until you give it more time in the console, on the first page or under Agents.`]);
+      // Given more time, and that time comes too.
+      const end2 = Date.now() + 300;
+      assert.equal((await r.adm("PUT", "/admin/agents/agent-1", { ends_ms: end2 })).status, 200);
+      while (Date.now() < end2 + 1000) await sleep(50);
+      r.fw.tickSchedules(Math.floor(Date.now() / 1000));
+      assert.deepEqual((await ended()).map((x) => x[1]).sort(), [end, end2]);
+    } finally { await done(r); }
+  });
 });

@@ -1604,9 +1604,20 @@ function makeAdmin(cfg: FirewallConfig, firewall: Firewall, configPath: string |
       noteChanges([{ what: "agent", agent: id, key: "paused", was: true, now: false }]);
     }
   };
+  // An agent's end that has come is written into the list of changes and told to the owner, once.
+  // The list is the memory: an end that passed while the firewall was not running is told when it starts.
+  const tellEndedAgents = (nowMs: number): void => {
+    for (const [id, ends] of Object.entries(cfg.agentEnds)) {
+      if (nowMs < ends || !agentIds().includes(id)) continue;
+      if (changeLog.some((c) => c.what === "agent" && c.agent === id && c.key === "ended" && c.now === ends)) continue;
+      noteChanges([{ what: "agent", agent: id, key: "ended", was: null, now: ends }], false);
+      firewall.alerts.event({ type: "autopause", agent: id, count: 0, endedMs: ends });
+    }
+  };
   const tick = (nowS: number = Math.floor(Date.now() / 1000)): number => {
     resumeIfDue(nowS * 1000);
     resumeAgentsIfDue(nowS * 1000);
+    tellEndedAgents(nowS * 1000);
     if (templates === undefined) return 0;
     let started = 0, changed = false;
     for (const s of schedules) {
