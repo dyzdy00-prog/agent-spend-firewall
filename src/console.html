@@ -1913,6 +1913,25 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
         return h("tr", {}, [h("td", {}, [lnk("agent", a.id)]), h("td", { text: x[1].charAt(0).toUpperCase() + x[1].slice(1) }), h("td", { style: "text-align:right" }, [act])]); }))]),
       h("div", { class: "body" }, [h("small", { class: "why", text: "Nothing is signed for these agents; free pages and answers already in the cache still work for them. Open one to give it another end or to change its hours." })])]);
   }
+  // A new agent with this one's limits, sellers and hours, under a new name and with its own token. A pause and an end are
+  // moments in time and are not carried over; neither is what this one has spent.
+  function likeCard(a) {
+    var nm = h("input", { type: "text", id: "agLikeId", placeholder: "name of the new agent", maxlength: "40", "aria-label": "Name of the new agent" });
+    var go = function () {
+      var id = nm.value.trim(), body = { id: id, budget_usd: a.budget_usd, cap_usd: null }, more = {}, n = 0;
+      if (a.daily_budget_usd) body.daily_budget_usd = a.daily_budget_usd;
+      ["weekly_budget_usd", "monthly_budget_usd", "seller_daily_budget_usd", "hosts", "hours"].forEach(function (k) { if (a[k] != null) { more[k] = a[k]; n++; } });
+      S.likeMsg = null;
+      api.createAgent(body).then(function (r) {
+        return (n ? api.updateAgent(id, more) : Promise.resolve()).then(function () { tokenModal(r); changed(); },
+          function (e) { S.likeMsg = "The agent \u201c" + id + "\u201d was created with the hourly" + (a.daily_budget_usd ? " and daily" : "") + " budget only: " + e.message + ". Set the rest on its page."; tokenModal(r); changed(); });
+      }, function (e) { S.likeMsg = plainErr(e.message, AGENT_KEYS); render(); });
+    };
+    var carried = ["its budgets"].concat(a.hosts ? ["the sellers it may pay"] : [], a.hours ? ["its hours"] : []);
+    return h("div", { class: "card", id: "agLike", "data-of": a.id }, [h("h2", { text: "Another like it" }), h("div", { class: "body" }, [
+      h("p", { class: "why", style: "margin-top:0", text: "A new agent with " + carried.join(", ").replace(/, ([^,]*)$/, " and $1") + ", under its own name and with its own token. What this one has spent, a pause and an end are not carried over." }),
+      h("div", { class: "row" }, [nm, h("button", { class: "btn", id: "agLikeGo", text: "Create one like it", onclick: go }), h("span", { class: "err", id: "agLikeMsg", text: S.likeMsg || "" })])])]);
+  }
   function whenCard(a) {
     var has = !!a.ends_ms, over = has && Date.now() >= a.ends_ms;
     var inp = h("input", { type: "datetime-local", id: "agEndIn", "aria-label": "This agent may pay until" });
@@ -2488,6 +2507,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
           S.pending.length ? h("div", { class: "card" }, [h("h2", { text: "Needs your approval" }), approvalCards()]) : null,
           a.revoked ? null : limitsCard(a),
           a.revoked ? null : whenCard(a),
+          a.revoked || S.state.role === "viewer" ? null : likeCard(a),
           a.revoked ? null : daySellersCard(a),
           a.revoked ? null : sellersCard(a),
           a.revoked ? null : agentAlertsCard(a),

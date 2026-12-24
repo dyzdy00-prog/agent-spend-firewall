@@ -278,6 +278,23 @@
       await need("the hours as the page says them", function () { return document.getElementById("agHrNone"); });
       out.agentHours.push(document.getElementById("agHrSays").innerText.replace(/ It is (inside|outside) those hours now.*$/, " It is $1 those hours now"));
       look("an agent with hours");
+      // Another like it: with hours on the agent, a new one is made from its page and has the same budget and the same hours.
+      {
+        var LC = window.__asfConsole, src = document.getElementById("agLike").getAttribute("data-of");
+        await LC.api.updateAgent(src, { hours: { from: "00:00", to: "23:59" } }); await LC.changed();
+        await need("the card saying the hours are carried over", function () { var k = document.getElementById("agLike"); return k && /and its hours, under its own name/.test(k.innerText) ? k : null; });
+        look("another agent like this one");
+        type(document.getElementById("agLikeId"), "Not A Name"); document.getElementById("agLikeGo").click();
+        var refusedName = (await need("why the name was refused", function () { var m = document.getElementById("agLikeMsg"); return m && m.innerText.trim() ? m : null; })).innerText.trim().length > 10;
+        type(document.getElementById("agLikeId"), "like-it"); document.getElementById("agLikeGo").click();
+        await need("the token of the agent made like this one", function () { return document.querySelector(".modal .tok"); });
+        Array.prototype.filter.call(document.querySelectorAll(".modal button"), function (b) { return b.innerText.trim() === "Done"; })[0].click();
+        var one = function (id) { return LC.S.state.agents.filter(function (a) { return a.id === id; })[0]; };
+        await need("the new agent in the state", function () { return one("like-it"); });
+        out.like = [refusedName, one("like-it").budget_usd === one(src).budget_usd, JSON.stringify(one("like-it").hours), one("like-it").paused === false || one("like-it").paused === undefined];
+        await LC.api.updateAgent(src, { hours: null }); await LC.api.updateAgent("like-it", { hours: null }); await LC.changed();
+        await need("the hours taken away from both", function () { return !one(src).hours && !one("like-it").hours && !document.getElementById("agHrNone"); });
+      }
       // The firewall's clock is on the page (the real console), and the firewall's word about the hours wins over this browser's clock.
       var hc = document.getElementById("agHrClock");
       out.fwClock = [hc ? hc.innerText.replace(/\d\d:\d\d \(UTC[+\u2212][0-9:]+\)/, "HH:MM (ZONE)") : null,
