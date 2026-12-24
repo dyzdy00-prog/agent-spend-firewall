@@ -86,18 +86,32 @@ const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object
 
 import { VERSION } from "./version.ts";
 
-export interface AgentHours { from: string; to: string }
+export interface AgentHours { from: string; to: string; days?: number[] }
+export const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+/** The days as people say them, Monday first: "Mon Tue Wed Thu Fri". */
+export function daysWords(days: number[]): string { return [1, 2, 3, 4, 5, 6, 0].filter((d) => days.includes(d)).map((d) => DAY_NAMES[d]).join(" "); }
+/** A copy with only what hours are made of; days sorted, and left out when they are all seven. */
+export function cleanHours(h: AgentHours): AgentHours {
+  const days = h.days === undefined ? undefined : [...h.days].sort((a, b) => a - b);
+  return days === undefined || days.length === 7 ? { from: h.from, to: h.to } : { from: h.from, to: h.to, days };
+}
 const HHMM = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
 export function isAgentHours(x: unknown): x is AgentHours {
   if (typeof x !== "object" || x === null || Array.isArray(x)) return false;
   const o = x as Record<string, unknown>;
-  return Object.keys(o).length === 2 && typeof o["from"] === "string" && typeof o["to"] === "string" && HHMM.test(o["from"]) && HHMM.test(o["to"]) && o["from"] !== o["to"];
+  const d = o["days"];
+  if (d !== undefined && !(Array.isArray(d) && d.length >= 1 && d.length <= 7 && d.every((x) => Number.isInteger(x) && x >= 0 && x <= 6) && new Set(d).size === d.length)) return false;
+  return Object.keys(o).length === (d === undefined ? 2 : 3) && typeof o["from"] === "string" && typeof o["to"] === "string" && HHMM.test(o["from"]) && HHMM.test(o["to"]) && o["from"] !== o["to"];
 }
 /** True when the clock of `at` is inside the hours: from is in, to is out; from later than to runs through midnight. */
 export function inHours(h: AgentHours, at: Date): boolean {
   const m = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5));
   const now = at.getHours() * 60 + at.getMinutes(), a = m(h.from), b = m(h.to);
-  return a < b ? now >= a && now < b : now >= a || now < b;
+  if (!(a < b ? now >= a && now < b : now >= a || now < b)) return false;
+  if (h.days === undefined) return true;
+  // Hours through midnight belong to the day they started on: Friday 22:00 to 06:00 still holds on Saturday at 03:00.
+  const day = a > b && now < b ? (at.getDay() + 6) % 7 : at.getDay();
+  return h.days.includes(day);
 }
 
 export function expandHome(p: string): string {
@@ -345,7 +359,7 @@ export function parseConfig(raw: unknown): FirewallConfig {
   if (raw.agentHours !== undefined) {
     const u = raw.agentHours as unknown;
     if (typeof u !== "object" || u === null || Array.isArray(u) || !Object.values(u).every(isAgentHours)) throw new Error('invalid config: agentHours must map agent ids to { "from": "HH:MM", "to": "HH:MM" }');
-    for (const [k, x] of Object.entries(u as Record<string, AgentHours>)) agentHours[k] = { from: x.from, to: x.to };
+    for (const [k, x] of Object.entries(u as Record<string, AgentHours>)) agentHours[k] = cleanHours(x);
   }
   const agentEnds: Record<string, number> = {};
   if (raw.agentEnds !== undefined) {
@@ -929,7 +943,7 @@ export async function createFirewall(cfg: FirewallConfig, opts: FirewallOptions 
     const h = Object.hasOwn(cfg.agentHours, agent) ? cfg.agentHours[agent]! : undefined;
     if (h === undefined) return null;
     const now = new Date();
-    return inHours(h, now) ? null : `this agent pays only between ${h.from} and ${h.to}; the firewall's clock says ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    return inHours(h, now) ? null : `this agent pays only between ${h.from} and ${h.to}${h.days === undefined ? "" : ` on ${daysWords(h.days)}`}; the firewall's clock says ${h.days === undefined ? "" : `${DAY_NAMES[now.getDay()]} `}${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
   };
   const until = (ms: number | undefined): string => (ms === undefined ? "" : ` until ${new Date(ms).toISOString()}`);
   const pausedWhy = (agent: string): string | null => (cfg.paused ? PAUSED_REASON + until(cfg.pausedUntil)
@@ -943,8 +957,12 @@ export async function createFirewall(cfg: FirewallConfig, opts: FirewallOptions 
     const h = Object.hasOwn(cfg.agentHours, agent) ? cfg.agentHours[agent]! : undefined;
     if (h === undefined || inHours(h, new Date())) return null;
     const next = new Date(); next.setHours(Number(h.from.slice(0, 2)), Number(h.from.slice(3, 5)), 0, 0);
-    if (next.getTime() <= Date.now()) next.setDate(next.getDate() + 1);
-    return next.getTime();
+    // The next start of its hours that is still ahead and falls on one of its days; a week covers every case.
+    for (let k = 0; k < 8; k++) {
+      if (next.getTime() > Date.now() && (h.days === undefined || h.days.includes(next.getDay()))) return next.getTime();
+      next.setDate(next.getDate() + 1);
+    }
+    return null;
   };
   function setAgentPaused(agent: string, on: boolean): number {
     const i = cfg.pausedAgents.indexOf(agent);
@@ -1719,7 +1737,7 @@ const MAX_AGENT_END_MS = 5 * 366 * 86_400_000;
     agents: agentIds().map((id) => {
       const r = Object.hasOwn(policy.agents, id) ? policy.agents[id] : undefined;
       return { id, budget_usd: r?.budget_usd ?? null, cap_usd: r?.cap_usd ?? null, daily_budget_usd: r?.daily_budget_usd ?? null, weekly_budget_usd: r?.weekly_budget_usd ?? null, monthly_budget_usd: r?.monthly_budget_usd ?? null, seller_daily_budget_usd: r?.seller_daily_budget_usd ?? null, hosts: r?.hosts === undefined ? null : [...r.hosts], alerts: firewall.alerts.forAgent(id),
-        spent_day_usd: firewall.spentDay(id), revoked: cfg.revokedAgents.includes(id), paused: cfg.pausedAgents.includes(id), paused_until_ms: cfg.pausedAgents.includes(id) ? cfg.pausedAgentsUntil[id] ?? null : null, ends_ms: Object.hasOwn(cfg.agentEnds, id) ? cfg.agentEnds[id]! : null, ended: Object.hasOwn(cfg.agentEnds, id) && Date.now() >= cfg.agentEnds[id]!, hours: Object.hasOwn(cfg.agentHours, id) ? { ...cfg.agentHours[id]! } : null, off_hours: Object.hasOwn(cfg.agentHours, id) && !inHours(cfg.agentHours[id]!, new Date()), auto_paused_after: firewall.autoPausedAfter(id) };
+        spent_day_usd: firewall.spentDay(id), revoked: cfg.revokedAgents.includes(id), paused: cfg.pausedAgents.includes(id), paused_until_ms: cfg.pausedAgents.includes(id) ? cfg.pausedAgentsUntil[id] ?? null : null, ends_ms: Object.hasOwn(cfg.agentEnds, id) ? cfg.agentEnds[id]! : null, ended: Object.hasOwn(cfg.agentEnds, id) && Date.now() >= cfg.agentEnds[id]!, hours: Object.hasOwn(cfg.agentHours, id) ? cleanHours(cfg.agentHours[id]!) : null, off_hours: Object.hasOwn(cfg.agentHours, id) && !inHours(cfg.agentHours[id]!, new Date()), auto_paused_after: firewall.autoPausedAfter(id) };
     }),
     spent_day_usd: firewall.spentDay(),
     seller_rules: Object.fromEntries(Object.entries(policy.sellers ?? {}).map(([hn, r]) => [hn, { budget_usd: r.budget_usd ?? null, daily_budget_usd: r.daily_budget_usd ?? null, blocked: r.blocked === true }])),
@@ -2097,8 +2115,8 @@ const MAX_AGENT_END_MS = 5 * 366 * 86_400_000;
         return reply(res, 400, { error: `pause_minutes: a whole number from 1 to ${MAX_PAUSE_MINUTES}, and only with "paused": true` });
       }
       const agentUntil = typeof pm === "number" ? Date.now() + pm * 60_000 : undefined;
-      if (Object.hasOwn(v, "hours") && v["hours"] !== null && !isAgentHours(v["hours"])) return reply(res, 400, { error: 'hours: null, or { "from": "HH:MM", "to": "HH:MM" } with two different times of the day' });
-      const hours = Object.hasOwn(v, "hours") && v["hours"] !== null ? { from: (v["hours"] as AgentHours).from, to: (v["hours"] as AgentHours).to } : null;
+      if (Object.hasOwn(v, "hours") && v["hours"] !== null && !isAgentHours(v["hours"])) return reply(res, 400, { error: 'hours: null, or { "from": "HH:MM", "to": "HH:MM" } with two different times of the day, and optionally "days": numbers 0 (Sunday) to 6 (Saturday), each once' });
+      const hours = Object.hasOwn(v, "hours") && v["hours"] !== null ? cleanHours(v["hours"] as AgentHours) : null;
       // ends_ms: the time from which nothing is signed for this agent; null takes the end away. A new end is in the future.
       const ends = v["ends_ms"];
       if (Object.hasOwn(v, "ends_ms") && ends !== null && (typeof ends !== "number" || !Number.isSafeInteger(ends) || ends <= Date.now() || ends > Date.now() + MAX_AGENT_END_MS)) {

@@ -2412,4 +2412,41 @@ describe("M8 console", () => {
       assert.equal(((await r.adm("GET", "/admin/state")).json.agents as any[]).find((x) => x.id === "staying").ends_ms, null);
     } finally { await done(r); }
   });
+  it("an agent's hours on some days of the week: a weekday window is shut at the weekend, a night window belongs to the day it started on, and the firewall keeps the days", async () => {
+    // 2026-01-12 is a Monday.
+    const at = (day: number, hh: number, mm: number) => new Date(2026, 0, 12 + day, hh, mm, 30);
+    const office = { from: "09:00", to: "18:00", days: [1, 2, 3, 4, 5] };
+    assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map((d) => inHours(office, at(d, 12, 0))), [true, true, true, true, true, false, false], "Mon..Sun at noon");
+    assert.equal(inHours(office, at(0, 8, 59)), false);
+    const fridayNight = { from: "22:00", to: "06:00", days: [5] };
+    assert.deepEqual([[4, 21, 59], [4, 22, 0], [5, 3, 0], [5, 5, 59], [5, 6, 0], [5, 22, 0], [6, 3, 0], [3, 23, 0], [4, 3, 0]].map(([d, h, m]) => inHours(fridayNight, at(d!, h!, m!))),
+      [false, true, true, true, false, false, false, false, false], "Friday night runs into Saturday morning, and no other night does");
+    for (const bad of [[], [7], [1, 1], [1.5], "Mon", [0, 1, 2, 3, 4, 5, 6, 0]]) assert.equal(isAgentHours({ from: "09:00", to: "18:00", days: bad }), false, JSON.stringify(bad));
+    assert.equal(isAgentHours({ from: "09:00", to: "18:00", days: [6, 0] }), true);
+    const r = await rig();
+    const today = new Date().getDay(), tomorrow = (today + 1) % 7;
+    const agent = async () => ((await r.adm("GET", "/admin/state")).json.agents as any[]).find((a) => a.id === "agent-1");
+    const limits = async () => ((await (await fetch(`${r.base}/report`, { headers: { authorization: `Bearer ${TOKEN}` } })).json()) as any).limits;
+    try {
+      assert.equal((await r.adm("PUT", "/admin/agents/agent-1", { hours: { from: "00:00", to: "23:59", days: [] } })).status, 400);
+      // All day, today only: inside. (Skipped for the one minute of the day the window is shut.)
+      const lastMinute = new Date().getHours() === 23 && new Date().getMinutes() === 59;
+      assert.equal((await r.adm("PUT", "/admin/agents/agent-1", { hours: { from: "00:00", to: "23:59", days: [today] } })).status, 200);
+      if (!lastMinute) assert.equal((await r.call(`http://${r.seller.host}/d1`)).json.paid?.usd6, "10000", "refused on its day");
+      // All day, tomorrow only: outside, told the days and the day of the clock, and the moment is tomorrow at 00:00.
+      assert.equal((await r.adm("PUT", "/admin/agents/agent-1", { hours: { from: "00:00", to: "23:59", days: [tomorrow] } })).status, 200);
+      assert.deepEqual([(await agent()).hours, (await agent()).off_hours], [{ from: "00:00", to: "23:59", days: [tomorrow] }, true]);
+      assert.deepEqual(loadConfig(r.file).agentHours["agent-1"], { from: "00:00", to: "23:59", days: [tomorrow] });
+      const no = (await r.call(`http://${r.seller.host}/d2`)).json as any;
+      const D = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+      assert.match(no.refused?.reason, new RegExp(`^this agent pays only between 00:00 and 23:59 on ${D[tomorrow]}; the firewall's clock says ${D[today]} \\d\\d:\\d\\d$`));
+      const next = new Date((await limits()).resumesMs);
+      const want = new Date(); want.setDate(want.getDate() + 1); want.setHours(0, 0, 0, 0);
+      assert.equal(next.getTime(), want.getTime(), "it can pay again when tomorrow starts");
+      // All seven days are the same as no days: they are not kept.
+      assert.equal((await r.adm("PUT", "/admin/agents/agent-1", { hours: { from: "00:00", to: "23:59", days: [6, 5, 4, 3, 2, 1, 0] } })).status, 200);
+      assert.deepEqual((await agent()).hours, { from: "00:00", to: "23:59" });
+      assert.throws(() => parseConfig({ ...JSON.parse(fs.readFileSync(r.file, "utf8")), agentHours: { "agent-1": { from: "09:00", to: "18:00", days: [9] } } }), /agentHours must map/);
+    } finally { await done(r); }
+  });
 });

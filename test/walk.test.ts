@@ -315,6 +315,7 @@ it("the demo console, walked end to end, shows the owner no programming slip", a
     assert.deepEqual(out.agentEnd, ["This agent may pay until you pause or revoke it. Gi", "This agent may pay until X. After that nothing is signed for", "kept"], "an agent given an end, as its page says it");
     assert.equal(out.agentHours?.[0], "It may pay at any hour of the day. Gi", "an agent without hours, as its page says it");
     assert.match(out.agentHours?.[1] ?? "", /^It pays only between 09:00 and 18:00, by the clock of the machine the firewall runs on\. It is (inside|outside) those hours now$/, "an agent given hours, as its page says it");
+    assert.deepEqual(out.agentHours?.slice(2), ["It pays only between 09:00 and 18:00 on Mon Tue Wed Thu Fri, b", "1111100"], "an agent given hours on working days");
     assert.match(out.viewer?.shown ?? "", /^(64 hex|demo-view-only-token)$/, "the view-only token as it was shown");
     assert.deepEqual(out.errors, [], "script errors in the console");
     assert.ok(out.screens.length >= 25, `only ${out.screens.length} screens were looked at`);
@@ -595,6 +596,7 @@ it("the real console of a practice firewall, walked the same way, shows the owne
     assert.deepEqual(out.agentEnd, ["This agent may pay until you pause or revoke it. Gi", "This agent may pay until X. After that nothing is signed for", "kept"], "an agent given an end, as its page says it");
     assert.equal(out.agentHours?.[0], "It may pay at any hour of the day. Gi", "an agent without hours, as its page says it");
     assert.match(out.agentHours?.[1] ?? "", /^It pays only between 09:00 and 18:00, by the clock of the machine the firewall runs on\. It is (inside|outside) those hours now$/, "an agent given hours, as its page says it");
+    assert.deepEqual(out.agentHours?.slice(2), ["It pays only between 09:00 and 18:00 on Mon Tue Wed Thu Fri, b", "1111100"], "an agent given hours on working days");
     assert.match(out.viewer?.shown ?? "", /^(64 hex|demo-view-only-token)$/, "the view-only token as it was shown");
     assert.deepEqual(out.errors, [], "script errors in the console");
     assert.ok(out.screens.length >= 22, `only ${out.screens.length} screens were looked at`);

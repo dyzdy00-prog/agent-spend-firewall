@@ -269,6 +269,12 @@
       await need("the hours as the page says them", function () { return document.getElementById("agHrNone"); });
       out.agentHours.push(document.getElementById("agHrSays").innerText.replace(/ It is (inside|outside) those hours now.*$/, " It is $1 those hours now"));
       look("an agent with hours");
+      // The same hours on working days only: Saturday and Sunday unticked.
+      document.getElementById("agHrD6").click(); document.getElementById("agHrD0").click();
+      document.getElementById("agHrSet").click();
+      await need("the days as the page says them", function () { return / on Mon Tue Wed Thu Fri,/.test(document.getElementById("agHrSays").innerText); });
+      out.agentHours.push(document.getElementById("agHrSays").innerText.slice(0, 62), [1, 2, 3, 4, 5, 6, 0].map(function (d) { return document.getElementById("agHrD" + d).checked ? 1 : 0; }).join(""));
+      look("an agent with hours on working days");
       document.getElementById("agHrNone").click();
       await need("the hours taken away", function () { return !document.getElementById("agHrNone"); });
     }

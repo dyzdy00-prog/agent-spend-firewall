@@ -498,7 +498,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
       var till = function (ms) { return ms ? " until " + new Date(ms).toISOString() : ""; };
       if (paused) { var pw = "payments are paused by the owner" + till(pausedUntil); entry(req, { allow: false, code: "PAUSED", reason: pw }); return Promise.resolve({ kind: "refused", text: "REFUSED PAUSED: " + pw }); }
       if (!ag.paused && ag.ends_ms && Date.now() >= ag.ends_ms) { var over = "this agent was allowed to pay until " + new Date(ag.ends_ms).toISOString() + ": ask the owner for more time"; entry(req, { allow: false, code: "PAUSED", reason: over }); return Promise.resolve({ kind: "refused", text: "REFUSED PAUSED: " + over }); }
-      if (!ag.paused && offHours(ag)) { var dn = new Date(), off = "this agent pays only between " + ag.hours.from + " and " + ag.hours.to + "; the firewall's clock says " + ("0" + dn.getHours()).slice(-2) + ":" + ("0" + dn.getMinutes()).slice(-2); entry(req, { allow: false, code: "PAUSED", reason: off }); return Promise.resolve({ kind: "refused", text: "REFUSED PAUSED: " + off }); }
+      if (!ag.paused && offHours(ag)) { var dn = new Date(), off = "this agent pays only between " + ag.hours.from + " and " + ag.hours.to + (ag.hours.days ? " on " + daysWords(ag.hours.days) : "") + "; the firewall's clock says " + (ag.hours.days ? DAYS[dn.getDay()] + " " : "") + ("0" + dn.getHours()).slice(-2) + ":" + ("0" + dn.getMinutes()).slice(-2); entry(req, { allow: false, code: "PAUSED", reason: off }); return Promise.resolve({ kind: "refused", text: "REFUSED PAUSED: " + off }); }
       if (ag.paused) { var aw = "this agent is paused by the owner" + till(ag.paused_until_ms); entry(req, { allow: false, code: "PAUSED", reason: aw }); return Promise.resolve({ kind: "refused", text: "REFUSED PAUSED: " + aw }); }
       if (req.max != null && req.atoms > req.max) {
         var over = "asks $" + (req.atoms / 1e6).toFixed(2) + ", the agent agreed to at most $" + (req.max / 1e6).toFixed(2);
@@ -814,7 +814,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
           a.hosts = b.hosts;
         }
         if ("hours" in b) {
-          if (b.hours !== null && !(b.hours && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(b.hours.from) && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(b.hours.to) && b.hours.from !== b.hours.to)) return Promise.reject(new Error('hours: null, or { "from": "HH:MM", "to": "HH:MM" } with two different times of the day'));
+          if (b.hours !== null && !(b.hours && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(b.hours.from) && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(b.hours.to) && b.hours.from !== b.hours.to && (b.hours.days === undefined || (Array.isArray(b.hours.days) && b.hours.days.length >= 1 && b.hours.days.every(function (d) { return d >= 0 && d <= 6; }))))) return Promise.reject(new Error('hours: null, or { "from": "HH:MM", "to": "HH:MM" } with two different times of the day'));
           noteD([{ what: "agent", agent: id, key: "hours", was: a.hours || null, now: b.hours }]); a.hours = b.hours;
         }
         if ("ends_ms" in b) {
@@ -1235,7 +1235,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
       if (c.key === "created") return "Agent " + c.agent + " created, " + usd(c.now) + " an hour";
       if (c.key === "revoked") return "Agent " + c.agent + " revoked";
       if (c.key === "paused") return "Agent " + c.agent + (c.now ? " paused" : " resumed");
-      if (c.key === "hours") { var hw = function (x) { return x ? x.from + "\u2013" + x.to : "any hour"; }; return c.agent + ": hours it pays in: " + hw(c.was) + " \u2192 " + hw(c.now); }
+      if (c.key === "hours") return c.agent + ": hours it pays in: " + hoursWords(c.was) + " \u2192 " + hoursWords(c.now);
       if (c.key === "ends_ms") return c.agent + (c.now ? ": may pay until " + sinceWords(c.now) : ": no end any more, it may pay until paused or revoked");
       if (c.key === "hosts") return c.agent + ": sellers it may pay: " + (c.was ? val(c.was) : "any") + " \u2192 " + (c.now ? val(c.now) : "any");
       return c.agent + ": " + (AGENT_KEYS[c.key] || c.key) + " " + val(c.was) + " \u2192 " + val(c.now);
@@ -1820,7 +1820,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     return { saved: typeof doc.saved === "string" ? doc.saved.slice(0, 30) : "", rules: rules, agents: agents, changes: changes, skipped: skipped };
   }
   function backupCard() {
-    var show = function (v, what) { var hrs = / \u00b7 hours$/.test(what || ""); return v == null ? (hrs ? "any hour" : "off") : Array.isArray(v) ? (v.length ? v.join(", ") : "none") : hrs && typeof v === "object" ? String(v.from) + "\u2013" + String(v.to) : String(v); };
+    var show = function (v, what) { var hrs = / \u00b7 hours$/.test(what || ""); return v == null ? (hrs ? "any hour" : "off") : Array.isArray(v) ? (v.length ? v.join(", ") : "none") : hrs && typeof v === "object" ? hoursWords(v) : String(v); };
     var R = S.restore, fail = function (e) { S.restore = null; S.backupMsg = { ok: false, text: e.message }; render(); };
     var file = h("input", { type: "file", id: "bkFile", accept: "application/json,.json", style: "max-width:260px" });
     file.addEventListener("change", function () {
@@ -1854,16 +1854,26 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
   // For how long an agent may pay. After its end the firewall signs nothing for it until the owner gives it more time.
   function localInput(ms) { var d = new Date(ms - new Date(ms).getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); }
   // The hours of the day an agent pays in, by the clock of the machine the firewall runs on.
-  function offHours(a) { if (!a.hours) return false; var m = function (s) { return Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5)); }, d = new Date(), n = d.getHours() * 60 + d.getMinutes(), x = m(a.hours.from), y = m(a.hours.to); return !(x < y ? n >= x && n < y : n >= x || n < y); }
+  var DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], WEEK = [1, 2, 3, 4, 5, 6, 0];
+  function daysWords(days) { return WEEK.filter(function (d) { return days.indexOf(d) >= 0; }).map(function (d) { return DAYS[d]; }).join(" "); }
+  function hoursWords(x) { return x ? x.from + "\u2013" + x.to + (x.days ? " " + daysWords(x.days) : "") : "any hour"; }
+  // Hours through midnight belong to the day they started on, as the firewall counts them.
+  function offHours(a) { if (!a.hours) return false; var m = function (s) { return Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5)); }, d = new Date(), n = d.getHours() * 60 + d.getMinutes(), x = m(a.hours.from), y = m(a.hours.to);
+    if (!(x < y ? n >= x && n < y : n >= x || n < y)) return true;
+    return a.hours.days ? a.hours.days.indexOf(x > y && n < y ? (d.getDay() + 6) % 7 : d.getDay()) < 0 : false; }
   function hoursRow(a, fail) {
     var f = h("input", { type: "time", id: "agHrFrom", "aria-label": "This agent pays from" }), t = h("input", { type: "time", id: "agHrTo", "aria-label": "This agent pays until" });
     f.value = a.hours ? a.hours.from : "09:00"; t.value = a.hours ? a.hours.to : "18:00";
+    var boxes = WEEK.map(function (d) { var b = h("input", { type: "checkbox", id: "agHrD" + d }); b.checked = !a.hours || !a.hours.days || a.hours.days.indexOf(d) >= 0; return h("label", { style: "margin-right:10px;white-space:nowrap" }, [b, " " + DAYS[d]]); });
+    var picked = function () { return WEEK.filter(function (d) { return document.getElementById("agHrD" + d).checked; }); };
     return h("div", { id: "agHours", style: "margin-top:16px" }, [
       h("p", { id: "agHrSays", class: "why", text: !a.hours ? "It may pay at any hour of the day. Give it hours if it has no business paying at night."
-        : "It pays only between " + a.hours.from + " and " + a.hours.to + ", by the clock of the machine the firewall runs on. " + (offHours(a) ? "It is outside those hours now: nothing is signed for it." : "It is inside those hours now.") }),
+        : "It pays only between " + a.hours.from + " and " + a.hours.to + (a.hours.days ? " on " + daysWords(a.hours.days) : "") + ", by the clock of the machine the firewall runs on. " + (offHours(a) ? "It is outside those hours now: nothing is signed for it." : "It is inside those hours now.") }),
       h("div", { class: "row" }, [h("label", { for: "agHrFrom", text: "Pays only from " }), f, h("label", { for: "agHrTo", text: " to " }), t,
-        h("button", { class: "btn", id: "agHrSet", text: a.hours ? "Change the hours" : "Set the hours", onclick: function () { if (!f.value || !t.value || f.value === t.value) { S.oops = "Choose two different times of the day."; render(); return; } api.updateAgent(a.id, { hours: { from: f.value.slice(0, 5), to: t.value.slice(0, 5) } }).then(changed, fail); } }),
-        a.hours ? h("button", { class: "btn", id: "agHrNone", text: "Any hour", onclick: function () { api.updateAgent(a.id, { hours: null }).then(changed, fail); } }) : null])]);
+        h("button", { class: "btn", id: "agHrSet", text: a.hours ? "Change the hours" : "Set the hours", onclick: function () { if (!f.value || !t.value || f.value === t.value) { S.oops = "Choose two different times of the day."; render(); return; } var ds = picked(); if (!ds.length) { S.oops = "Choose at least one day of the week."; render(); return; }
+          var hrs = { from: f.value.slice(0, 5), to: t.value.slice(0, 5) }; if (ds.length < 7) hrs.days = ds.slice().sort(); api.updateAgent(a.id, { hours: hrs }).then(changed, fail); } }),
+        a.hours ? h("button", { class: "btn", id: "agHrNone", text: "Any hour", onclick: function () { api.updateAgent(a.id, { hours: null }).then(changed, fail); } }) : null]),
+      h("div", { class: "row", id: "agHrDays", style: "margin-top:8px" }, [h("span", { class: "why", text: "on " })].concat(boxes))]);
   }
   // Why an agent cannot pay right now, in a few words, or null when it can. One place for the first page and the Agents list.
   function stoppedWhy(a) {
@@ -2640,7 +2650,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
         return h("table", {}, [h("thead", {}, [h("tr", {}, ["Agent", "Activity", "Hourly budget", "Spent this hour", "Paid / stopped", "Status", ""].map(function (t) { return h("th", { text: t }); }))]),
           h("tbody", {}, list.map(function (a) { var m = stA.byAgent[a.id] || { paidN: 0, stopped: 0, ev: [] };
             return h("tr", {}, [h("td", {}, [lnk("agent", a.id)]), h("td", {}, [spark(m.ev, stA.since, S.state.rules.window_s)]), h("td", { class: "num", text: usd(a.budget_usd) + (a.daily_budget_usd ? " · " + usd(a.daily_budget_usd) + "/day" : "") }), h("td", { class: "num", text: usd(spentBy(a.id)) }), h("td", { class: "num", text: m.paidN + " / " + m.stopped }),
-            h("td", {}, [agentTag(a), stoppedWhy(a) ? h("div", { class: "why", style: "font-size:12px;margin-top:4px", text: stoppedWhy(a) }) : a.ends_ms ? h("div", { class: "why", style: "font-size:12px;margin-top:4px", text: "until " + sinceWords(a.ends_ms) }) : a.hours ? h("div", { class: "why", style: "font-size:12px;margin-top:4px", text: a.hours.from + "\u2013" + a.hours.to }) : null]),
+            h("td", {}, [agentTag(a), stoppedWhy(a) ? h("div", { class: "why", style: "font-size:12px;margin-top:4px", text: stoppedWhy(a) }) : a.ends_ms ? h("div", { class: "why", style: "font-size:12px;margin-top:4px", text: "until " + sinceWords(a.ends_ms) }) : a.hours ? h("div", { class: "why", style: "font-size:12px;margin-top:4px", text: hoursWords(a.hours) }) : null]),
             h("td", {}, [a.revoked ? null : pauseBtn(a), a.revoked ? null : h("button", { class: "btn sm red", text: "Revoke", onclick: function () { api.revokeAgent(a.id).then(changed); } })])]); }))]);
       }
     },
