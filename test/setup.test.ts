@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { parseConfig } from "../src/firewall.ts";
 import { ensureSetup, FIRST_AGENT, readAdminToken, replaceAdminToken } from "../src/setup.ts";
-import { checkReport, checkSetup, nodeIsNewEnough } from "../src/check.ts";
+import { checkReport, checkSetup, nodeIsNewEnough, zoneWords } from "../src/check.ts";
 import http from "node:http";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -161,6 +161,35 @@ describe("npm start -- --check", () => {
     assert.match(rep.text, /free for `npm start`/);
     assert.equal(snapshot(dir), before, "the check changed a file");
     for (const f of [s.agentTokenPath, s.adminTokenPath]) assert.ok(!rep.text.includes(fs.readFileSync(f, "utf8").trim()), "the check printed a token");
+  });
+
+  it("who cannot pay and why: a pause, an agent's pause, an end that came, an end ahead, hours and the clock they go by are notes, not faults", async () => {
+    const dir = path.join(tmpRoot, "chk-time");
+    ensureSetup(dir, path.join(dir, "keys"), template);
+    const file = path.join(dir, "config.json");
+    const raw = JSON.parse(fs.readFileSync(file, "utf8"));
+    const id = Object.keys(raw.policy.agents)[0]!;
+    // 2026-01-14 is a Wednesday; 12:00 by this machine's clock.
+    const now = new Date(2026, 0, 14, 12, 0, 0), plain = checkReport(await checkSetup(dir, { port: await freePort(), now }));
+    assert.equal(/paused|time ended|may pay until|pays only|machine's clock/.test(plain.text), false, "a fresh setup has nothing to say about time");
+    const write = (more: Record<string, unknown>) => fs.writeFileSync(file, JSON.stringify({ ...raw, ...more }, null, 2));
+    const past = now.getTime() - 3_600_000, ahead = now.getTime() + 86_400_000;
+    write({ paused: true, pausedUntil: ahead, pausedAgents: [id], agentEnds: { [id]: past }, agentHours: { [id]: { from: "09:00", to: "18:00", days: [1, 2, 3, 4, 5] } } });
+    const a = checkReport(await checkSetup(dir, { port: await freePort(), now }));
+    assert.equal(a.code, 0, a.text);
+    for (const line of [
+      `note All payments are paused until ${new Date(ahead).toISOString()}: nothing is signed for any agent`,
+      `note Agent ${id} is paused until the owner resumes it: nothing is signed for it`,
+      `note Agent ${id}'s time ended ${new Date(past).toISOString()}: nothing is signed for it until it is given more time in the console`,
+      `note Agent ${id} pays only between 09:00 and 18:00 on Mon Tue Wed Thu Fri: it is inside those hours now`,
+      `note The hours go by this machine's clock: 12:00 now, ${zoneWords(0 - now.getTimezoneOffset())}`,
+    ]) assert.ok(a.text.split("\n").includes(line), `missing: ${line}\n${a.text}`);
+    write({ agentEnds: { [id]: ahead }, agentHours: { [id]: { from: "22:00", to: "06:00" } } });
+    const b = checkReport(await checkSetup(dir, { port: await freePort(), now }));
+    assert.ok(b.text.includes(`note Agent ${id} may pay until ${new Date(ahead).toISOString()}\n`), b.text);
+    assert.ok(b.text.includes(`note Agent ${id} pays only between 22:00 and 06:00: it is outside those hours now\n`), b.text);
+    assert.equal(/All payments are paused|is paused/.test(b.text), false);
+    assert.deepEqual([0, 120, -210, 345, -60].map(zoneWords), ["UTC+0", "UTC+2", "UTC\u22123:30", "UTC+5:45", "UTC\u22121"]);
   });
 
   it("no settings yet: one note, nothing created", async () => {

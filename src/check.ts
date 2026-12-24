@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { loadConfig, type FirewallConfig } from "./firewall.ts";
+import { daysWords, inHours, loadConfig, type FirewallConfig } from "./firewall.ts";
 
 /** ok: true = as it should be; false = the owner should fix it (the text says how); null = a note. */
 export interface CheckLine { ok: boolean | null; text: string }
@@ -18,7 +18,37 @@ export function nodeIsNewEnough(v: string): boolean {
   return m !== null && (Number(m[1]) > 23 || (Number(m[1]) === 23 && Number(m[2]) >= 6));
 }
 
-export async function checkSetup(dir: string, o: { nodeVersion?: string; port?: number; posix?: boolean } = {}): Promise<CheckLine[]> {
+/** "UTC+2", "UTC−3:30": a clock's distance from UTC, from minutes east of it. */
+export function zoneWords(offsetMin: number): string {
+  const ab = Math.abs(offsetMin);
+  return `UTC${offsetMin < 0 ? "\u2212" : "+"}${Math.floor(ab / 60)}${ab % 60 ? `:${String(ab % 60).padStart(2, "0")}` : ""}`;
+}
+
+/** Who cannot pay by this config at this moment, and why; the ends and hours that are set; the clock the hours go by. Notes only: none of it is a fault. */
+export function timeNotes(cfg: FirewallConfig, now: Date = new Date()): CheckLine[] {
+  const out: CheckLine[] = [], ms = now.getTime(), iso = (t: number) => new Date(t).toISOString();
+  const ids = Object.keys(cfg.policy.agents);
+  if (cfg.paused) out.push({ ok: null, text: `All payments are paused${cfg.pausedUntil !== undefined ? ` until ${iso(cfg.pausedUntil)}` : " until the owner resumes them in the console"}: nothing is signed for any agent` });
+  let hours = false;
+  for (const id of ids) {
+    if (cfg.pausedAgents.includes(id)) {
+      const u = Object.hasOwn(cfg.pausedAgentsUntil, id) ? cfg.pausedAgentsUntil[id] : undefined;
+      out.push({ ok: null, text: `Agent ${id} is paused${u !== undefined ? ` until ${iso(u)}` : " until the owner resumes it"}: nothing is signed for it` });
+    }
+    if (Object.hasOwn(cfg.agentEnds, id)) {
+      const e = cfg.agentEnds[id]!;
+      out.push({ ok: null, text: ms >= e ? `Agent ${id}'s time ended ${iso(e)}: nothing is signed for it until it is given more time in the console` : `Agent ${id} may pay until ${iso(e)}` });
+    }
+    if (Object.hasOwn(cfg.agentHours, id)) {
+      const h = cfg.agentHours[id]!; hours = true;
+      out.push({ ok: null, text: `Agent ${id} pays only between ${h.from} and ${h.to}${h.days === undefined ? "" : ` on ${daysWords(h.days)}`}: it is ${inHours(h, now) ? "inside" : "outside"} those hours now` });
+    }
+  }
+  if (hours) out.push({ ok: null, text: `The hours go by this machine's clock: ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")} now, ${zoneWords(0 - now.getTimezoneOffset())}` });
+  return out;
+}
+
+export async function checkSetup(dir: string, o: { nodeVersion?: string; port?: number; posix?: boolean; now?: Date } = {}): Promise<CheckLine[]> {
   const out: CheckLine[] = [];
   const posix = o.posix ?? process.platform !== "win32";
   const node = o.nodeVersion ?? process.versions.node;
@@ -59,6 +89,7 @@ export async function checkSetup(dir: string, o: { nodeVersion?: string; port?: 
   }
 
   if (cfg !== null) {
+    out.push(...timeNotes(cfg, o.now));
     let keys: string[] = [];
     try { keys = fs.readdirSync(cfg.keyDir).filter((f) => fs.statSync(path.join(cfg!.keyDir, f)).isFile()); } catch { /* no keys yet */ }
     if (keys.length === 0) out.push({ ok: null, text: `No wallet key yet in ${cfg.keyDir}. The firewall makes a testnet key when it first starts.` });
