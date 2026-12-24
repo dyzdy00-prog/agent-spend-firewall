@@ -378,9 +378,21 @@
       await nav("Agents");
       var row = await need("the paused agent's row", function () { return [].slice.call(document.querySelectorAll("main tbody tr")).filter(function (r) { return r.querySelector("#agPause-" + CSS.escape(who)); })[0]; });
       out.stopped.row = /PAUSED\s+paused, resumes at /.test(row.innerText);
-      row.querySelector("#agPause-" + CSS.escape(who)).click();
-      await need("the agent resumed", function () { var b = document.getElementById("agPause-" + who); return b && b.innerText.trim() === "Pause"; });
-      await nav("Overview"); await sleep(300); out.stopped.gone = !document.getElementById("stoppedCard");
+      // Resumed from the first page, with the button next to its name.
+      await nav("Overview");
+      (await need("Resume, in the card of agents that cannot pay", function () { return document.getElementById("stRes-" + who); })).click();
+      await need("the card gone once the agent is resumed", function () { return !document.getElementById("stoppedCard"); });
+      out.stopped.gone = !window.__asfConsole.S.state.agents.filter(function (a) { return a.id === who; })[0].paused;
+      // An agent whose time ended a moment ago is given one more day from the same card.
+      await window.__asfConsole.api.updateAgent(who, { ends_ms: Date.now() + 1200 }); await sleep(1300); await window.__asfConsole.changed();
+      var md = await need("One more day, in the card of agents that cannot pay", function () { return document.getElementById("stDay-" + who); });
+      out.stopped.ended = document.getElementById("stoppedCard").innerText.replace(/\s+/g, " ").indexOf("Its time ended at ") > 0;
+      look("the first page with an agent whose time ended");
+      md.click();
+      await need("the card gone once the agent has a day more", function () { return !document.getElementById("stoppedCard"); });
+      var left = window.__asfConsole.S.state.agents.filter(function (a) { return a.id === who; })[0].ends_ms - Date.now();
+      out.stopped.day = left > 86000000 && left <= 86400000;
+      await window.__asfConsole.api.updateAgent(who, { ends_ms: null }); await window.__asfConsole.changed();
     }
     // The backup: an agent's hours are in the downloaded file, and Restore brings them back after they were taken away.
     {

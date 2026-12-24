@@ -1887,8 +1887,14 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     var rows = S.state.agents.map(function (a) { return [a, stoppedWhy(a)]; }).filter(function (x) { return x[1]; });
     if (!rows.length || S.state.paused) return null;
     return h("div", { class: "card", id: "stoppedCard" }, [h("h2", {}, ["Cannot pay right now", h("span", { text: plural(rows.length, "agent", "agents") })]),
-      h("table", {}, [h("tbody", {}, rows.map(function (x) { return h("tr", {}, [h("td", {}, [lnk("agent", x[0].id)]), h("td", { text: x[1].charAt(0).toUpperCase() + x[1].slice(1) })]); }))]),
-      h("div", { class: "body" }, [h("small", { class: "why", text: "Nothing is signed for these agents; free pages and answers already in the cache still work for them. Open one to resume it, give it more time or change its hours." })])]);
+      h("table", {}, [h("tbody", {}, rows.map(function (x) { var a = x[0], fail = function (e) { S.oops = e.message; render(); };
+        // The usual answer, one press away; someone who is only looking is not offered it.
+        var act = S.state.role === "viewer" ? null
+          : a.paused ? h("button", { class: "btn sm", id: "stRes-" + a.id, text: "Resume", onclick: function () { api.updateAgent(a.id, { paused: false }).then(changed, fail); } })
+          : a.ends_ms && Date.now() >= a.ends_ms ? h("button", { class: "btn sm", id: "stDay-" + a.id, text: "One more day", onclick: function () { api.updateAgent(a.id, { ends_ms: Date.now() + 86400000 }).then(changed, fail); } })
+          : null;
+        return h("tr", {}, [h("td", {}, [lnk("agent", a.id)]), h("td", { text: x[1].charAt(0).toUpperCase() + x[1].slice(1) }), h("td", { style: "text-align:right" }, [act])]); }))]),
+      h("div", { class: "body" }, [h("small", { class: "why", text: "Nothing is signed for these agents; free pages and answers already in the cache still work for them. Open one to give it another end or to change its hours." })])]);
   }
   function whenCard(a) {
     var has = !!a.ends_ms, over = has && Date.now() >= a.ends_ms;
