@@ -229,3 +229,24 @@ describe("the landing page's answers", () => {
     assert.ok(faq.includes("<code>exact</code>") && fs.readFileSync(path.join(ROOT, "README.md"), "utf8").includes("`exact` scheme only"), "the scheme");
   });
 });
+
+describe("the landing page's section on time", () => {
+  it("says only what the code does: an end at creation, the message, days, reading ahead, the two buttons", () => {
+    const page = fs.readFileSync(path.join(ROOT, "docs", "index.html"), "utf8");
+    const part = page.slice(page.indexOf('<section id="when"'), page.indexOf('<section id="how"'));
+    const src = (f: string) => fs.readFileSync(path.join(ROOT, "src", f), "utf8");
+    const con = src("console.html"), fw = src("firewall.ts");
+    assert.equal((part.match(/<dt>/g) ?? []).length, 4, "four facts");
+    assert.ok(part.includes("For a day, a week, a month") && con.includes('"for one day"') && con.includes('"for one week"') && con.includes('"for 30 days"'), "the three lengths the form offers");
+    assert.ok(part.includes("a message that its time ended") && src("notify.ts").includes("`Time ended: ${who} was allowed to pay until") && fw.includes("tellEndedAgents(nowS * 1000)"), "the message when the time ends");
+    assert.ok(part.includes("on working days") && con.includes('id: "agHrD" + d') && fw.includes("return h.days.includes(day);"), "days of the week");
+    assert.ok(part.includes("through midnight") && fw.includes("a > b && now < b ? (at.getDay() + 6) % 7"), "hours through midnight");
+    assert.ok(part.includes("until when it may pay and at which hours") && src("mcp.ts").includes("`You may pay until ${") && src("mcp.ts").includes("`You pay only between ${"), "what the agent reads ahead");
+    assert.ok(part.includes("why and from when it can pay again") && src("mcp.ts").includes("Paying is possible again from"), "what a stopped agent is told");
+    // The page counts the demo's trouble buttons; the count is held to the console.
+    const n = (/press the (\w+) buttons under \u201cWhen the firewall has trouble\u201d/.exec(page) ?? [])[1];
+    const made = con.slice(con.indexOf('text: "When the firewall has trouble"'), con.indexOf('return h("button", { class: "act", id: "tr-" + t[0]')).match(/^\s*\["[a-z]+", "/gm) ?? [];
+    assert.equal(n, ["zero", "one", "two", "three", "four", "five", "six", "seven"][made.length], `the page says ${n} buttons, the demo has ${made.length}`);
+    assert.ok(part.includes("Resume, or One more day") && con.includes('text: "Resume", onclick') && con.includes('text: "One more day", onclick') && con.includes('"Cannot pay right now"'), "the two buttons of the first page's card");
+  });
+});

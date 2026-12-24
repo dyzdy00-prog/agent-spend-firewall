@@ -353,7 +353,7 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 | Reading the bytes that would be signed (EVM, Solana), real and malformed | 155 | `test/evm.test.ts`, `test/svm.test.ts`, `test/svm-v1.test.ts` |
 | The firewall and its owner's API, against a seller on this machine | 125 | `test/firewall.test.ts`, `test/firewall-svm.test.ts`, `test/console.test.ts` |
 | The guard on internal addresses | 32 | `test/netguard.test.ts` |
-| State, keys, first-run set-up | 48 | `test/store.test.ts`, `test/keys-signers.test.ts`, `test/setup.test.ts` |
+| State, keys, first-run set-up | 49 | `test/store.test.ts`, `test/keys-signers.test.ts`, `test/setup.test.ts` |
 | Alerts and the public catalogs | 27 | `test/notify.test.ts`, `test/catalog.test.ts` |
 | The three ready-made agents and the optional Reader | 27 | `test/researcher.test.ts`, `test/shopper.test.ts`, `test/watcher.test.ts`, `test/reader.test.ts` |
 | The MCP server an agent talks to | 13 | `test/mcp.test.ts` |
@@ -424,6 +424,7 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 - the firewall’s clock: the state gives the moment and the distance from UTC; in the real console’s walk the sentence is on an agent’s page; the firewall’s word about an agent’s hours wins over what the browser’s clock would say, both ways
 - what a viewer is offered on the first page, in the real console’s walk: an agent’s time ends, the owner is offered **One more day**, and the same card seen with the view-only token has the agent, the reason and no button. In the demo’s walk the end is in the list of changes exactly once
 - an agent’s time ends while the firewall is stopped: started again, it tells the owner once and writes one line into the list of changes however many ticks follow; started a third time, it tells nothing and the line is still there
+- the landing page’s section on time says only what the code does: the three lengths the form offers, the message when the time ends, days of the week, hours through midnight, what the agent reads ahead and is told when stopped, the two buttons of the first page’s card; and the number of demo buttons the page names is the number the demo has
 - a walk that stands still says where: the last thing the page was waiting for, whether the page still answers, whether it counts as hidden and whether its timers still run (`ASF_WALK_GUARD_MS` shortens the ten-minute guard to see it)
 - nobody is sent a tour picture far bigger than their screen can show: each has a half-size copy (`docs/shots/small/`, made by the same `node scripts/shots.mjs`), and the walk fails when the picture a screen was sent is over 2.2 times as wide as the dots it fills; a phone and an ordinary desktop screen now fetch 888 KB for the whole tour instead of 2 MB
 - what the landing page costs before a visitor scrolls: everything fetched by then is added up (145 KB in 9 files) and may not pass 300 KB; the tour's pictures, 2 MB together, are fetched when the tour comes near the screen or is pressed, every picture below the first screen is marked to load late, and every picture states its size so the page does not jump

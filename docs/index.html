@@ -866,7 +866,7 @@ PAID $0.01</pre>
     <div><dt>A second key that only looks</dt><dd>For a teammate or an accountant: a view-only token shows every page and changes nothing. The firewall itself refuses whatever they press. Take it away and they are out at their next question.</dd></div>
     <div><dt>A pause that ends by itself</dt><dd>Stop every payment, or one agent, with one press, and tell the firewall to resume in 15 minutes or an hour. It does, whether or not you are at the console.</dd></div>
     <div><dt>Old numbers are called old</dt><dd>When the firewall stops answering or answers slowly, the console says so and since when. It does not show stale numbers as if they were now.</dd></div>
-    <div><dt>Try it</dt><dd><a href="console/index.html">Open the demo console</a> and press the four buttons under “When the firewall has trouble”. What is protected and what is not: <a href="https://github.com/dyzdy00-prog/agent-spend-firewall/blob/main/SECURITY.md">SECURITY.md</a>.</dd></div>
+    <div><dt>Try it</dt><dd><a href="console/index.html">Open the demo console</a> and press the five buttons under “When the firewall has trouble”. What is protected and what is not: <a href="https://github.com/dyzdy00-prog/agent-spend-firewall/blob/main/SECURITY.md">SECURITY.md</a>.</dd></div>
   </dl>
 </div></section>
 
@@ -876,10 +876,10 @@ PAID $0.01</pre>
     <p class="sub">Not every agent should be able to pay for ever, or at three in the morning. Say for how long and at which hours, and the firewall keeps to it when you have long forgotten.</p>
   </div>
   <dl class="facts facts4">
-    <div><dt>For a day, a week, a month</dt><dd>Create an agent for a trial or a contractor with its end already set. From that moment nothing is signed for it, until you give it more time.</dd></div>
-    <div><dt>Only at these hours</dt><dd>09:00 to 18:00, or 22:00 to 06:00 through midnight. Outside its hours an agent pays nothing; your other agents are not touched.</dd></div>
-    <div><dt>The agent is told when</dt><dd>A stopped agent is told why and from when it can pay again, so it waits for that time and does not try again and again.</dd></div>
-    <div><dt>You see who cannot pay</dt><dd>The first page lists every agent that is paused, past its end or outside its hours, with the reason. <a href="console/index.html#agents">Try it on an agent in the demo</a>.</dd></div>
+    <div><dt>For a day, a week, a month</dt><dd>Create an agent for a trial or a contractor with its end already set. From that moment nothing is signed for it, and you get a message that its time ended.</dd></div>
+    <div><dt>Only at these hours, on these days</dt><dd>09:00 to 18:00 on working days, or 22:00 to 06:00 through midnight. Outside its hours an agent pays nothing; your other agents are not touched.</dd></div>
+    <div><dt>The agent knows ahead</dt><dd>While it can still pay, an agent can read until when it may pay and at which hours. Once stopped, it is told why and from when it can pay again.</dd></div>
+    <div><dt>One press to let it go on</dt><dd>The first page lists every agent that cannot pay, with the reason, and a button: Resume, or One more day. <a href="console/index.html#agents">Try it on an agent in the demo</a>.</dd></div>
   </dl>
 </div></section>
 
@@ -984,19 +984,19 @@ PAID $0.01</pre>
   <div class="tool">
     <div class="tl"><div class="n">1</div><h3>The rules, one case at a time</h3><code>npm test</code>
       <p>Every rule that can refuse a payment has its cases written out: the amount exactly at the limit and one step past it, the hour that slides, the seller that swaps its wallet, the payment sent twice. The readers that decode what would be signed are tested on real and on malformed bytes.</p>
-      <p class="fig"><b>725</b> tests, about half a minute. A change that fails one is not merged.</p></div>
+      <p class="fig"><b>726</b> tests, about half a minute. A change that fails one is not merged.</p></div>
     <pre class="tr">tests by what they cover
 the rule engine                      278
 reading the bytes to be signed       155
 the firewall and its owner's API     125
 the guard on internal addresses       32
-the state it keeps, keys, set-up      48
+the state it keeps, keys, set-up      49
 alerts and the public catalogs        27
 the three ready-made agents           27
 the tools an agent is given (MCP)     13
 the practice payments                  7
 the browser walks                     13
-                                     725</pre>
+                                     726</pre>
   </div>
   <div class="tool">
     <div class="tl"><div class="n">2</div><h3>The console, walked by a browser</h3><code>test/walk.test.ts</code>
