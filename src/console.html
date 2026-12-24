@@ -715,7 +715,15 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
         if (t < slowUntil) return new Promise(function (r) { setTimeout(function () { r(state()); }, 2500); });
         return Promise.resolve(state());
       },
-      trouble: function (kind) { var t = Date.now(); if (kind === "gone") goneUntil = t + 8000; else if (kind === "slow") slowUntil = t + 12000; else { wrongD.count++; wrongD.last_ms = t; if (!wrongD.since_ms) wrongD.since_ms = t; } },
+      trouble: function (kind) { var t = Date.now(); if (kind === "gone") goneUntil = t + 8000; else if (kind === "slow") slowUntil = t + 12000;
+        else if (kind === "night") {
+          // The agent being played is given hours that start two hours from now, and asks to pay at once; pressed again, it may pay at any hour.
+          var na = agents.filter(function (a) { return a.id === S.actAgent && !a.revoked; })[0] || agents.filter(function (a) { return !a.revoked; })[0]; if (!na) return;
+          if (na.hours && na.nightDemo) { noteD([{ what: "agent", agent: na.id, key: "hours", was: na.hours, now: null }]); na.hours = null; na.nightDemo = false; }
+          else { var hm = function (ms) { var d = new Date(ms); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }, nh = { from: hm(t + 7200000), to: hm(t + 10800000) };
+            noteD([{ what: "agent", agent: na.id, key: "hours", was: na.hours || null, now: nh }]); na.hours = nh; na.nightDemo = true; act(na.id, "loopbuy"); }
+        }
+        else { wrongD.count++; wrongD.last_ms = t; if (!wrongD.since_ms) wrongD.since_ms = t; } },
       setAlerts: function (t) {
         var where = t.kind === "telegram" ? "chat " + t.chat : "";
         if (t.kind !== "telegram") { try { where = new URL(t.url).host; } catch (e) { return Promise.reject(new Error("url: not a URL")); } }
@@ -2891,8 +2899,9 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
         ["gone", "The firewall stops answering", "For eight seconds.", "It is out of reach now. Look at the top of the page: the console says its numbers are old and from when, and takes that away once the firewall answers again."],
         ["slow", "The firewall answers slowly", "For twelve seconds.", "Every answer now takes two and a half seconds. After two slow ones the console says so under the header, and stops saying it when the answers are quick again."],
         ["token", "Someone tries a wrong admin token", "The firewall refuses it.", "Refused, and counted. The first page now tells you, with the time; Seen puts it away until there is another try."],
-        ["viewer", "Look with the view-only token", "Press again to be the owner again.", "Pressed once, you are looking only: the bar at the top says so, every page is still here, and anything that would change the firewall is refused. Pressed again, you are the owner again."]
-      ].map(function (t) { return h("button", { class: "act", id: "tr-" + t[0], onclick: function () { api.trouble(t[0]); S.said = { kind: "", text: t[3] }; if (t[0] === "token") { go("overview"); changed(); } else if (t[0] === "viewer") changed(); else render(); } }, [t[1], h("small", { text: t[2] })]); })) : null]);
+        ["viewer", "Look with the view-only token", "Press again to be the owner again.", "Pressed once, you are looking only: the bar at the top says so, every page is still here, and anything that would change the firewall is refused. Pressed again, you are the owner again."],
+        ["night", "The agent asks outside its hours", "Press again to give it the whole day back.", "The agent you are playing now has hours that start two hours from now, and it has just asked to pay. Refused: it was told its hours and the time. The first page lists it under Cannot pay right now. Pressed again, it may pay at any hour."]
+      ].map(function (t) { return h("button", { class: "act", id: "tr-" + t[0], onclick: function () { api.trouble(t[0]); S.said = { kind: "", text: t[3] }; if (t[0] === "token" || t[0] === "night") { go("overview"); changed(); } else if (t[0] === "viewer") changed(); else render(); } }, [t[1], h("small", { text: t[2] })]); })) : null]);
   }
   var auto = { on: false };
   function autoStep() {

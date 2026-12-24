@@ -95,6 +95,15 @@
       document.getElementById("tr-viewer").click();
       await need("the demo as the owner again", function () { return !document.getElementById("viewBar") && !document.getElementById("stopBtn").hidden; });
       out.demoLooking.back = true; await nav("Overview");
+      // The demo's agent asks outside its hours: refused in the firewall's words, listed on the first page; pressed again, the whole day is back.
+      document.getElementById("tr-night").click();
+      var nc = await need("the demo's card of agents that cannot pay", function () { return document.getElementById("stoppedCard"); });
+      var nl = await need("the refusal in the demo's log", function () { return window.__asfConsole.S.log.filter(function (e) { return e.code === "PAUSED" && /^this agent pays only between \d\d:\d\d and \d\d:\d\d; the firewall's clock says \d\d:\d\d$/.test(e.reason || ""); })[0]; });
+      out.demoNight = { card: /Outside its hours, pays again from \d\d:\d\d/.test(nc.innerText.replace(/\s+/g, " ")), refused: !!nl };
+      look("the demo, an agent outside its hours");
+      document.getElementById("tr-night").click();
+      await need("the demo's agent with the whole day back", function () { return !document.getElementById("stoppedCard"); });
+      out.demoNight.back = true;
     }
     // The firewall goes quiet while the console is open (the real console only: the demo has no firewall to lose by itself).
     // The page says its numbers are old and from when; when the firewall answers again, it puts that away.
