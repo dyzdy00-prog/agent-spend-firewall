@@ -1890,6 +1890,10 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
           var hrs = { from: f.value.slice(0, 5), to: t.value.slice(0, 5) }; if (ds.length < 7) hrs.days = ds.slice().sort(); api.updateAgent(a.id, { hours: hrs }).then(changed, fail); } }),
         a.hours ? h("button", { class: "btn", id: "agHrNone", text: "Any hour", onclick: function () { api.updateAgent(a.id, { hours: null }).then(changed, fail); } }) : null]),
       h("div", { class: "row", id: "agHrDays", style: "margin-top:8px" }, [h("span", { class: "why", text: "on " })].concat(boxes)),
+      // The two usual answers, one press each.
+      h("div", { class: "row", style: "margin-top:8px" }, [h("span", { class: "why", text: "Or at once: " }),
+        h("button", { class: "btn sm", id: "agHrWork", text: "Working days, 09:00\u201318:00", onclick: function () { api.updateAgent(a.id, { hours: { from: "09:00", to: "18:00", days: [1, 2, 3, 4, 5] } }).then(changed, fail); } }),
+        h("button", { class: "btn sm", id: "agHrNight", text: "Nights, 22:00\u201306:00", onclick: function () { api.updateAgent(a.id, { hours: { from: "22:00", to: "06:00" } }).then(changed, fail); } })]),
       (function () { var k = fwClock(); return k ? h("p", { class: "why", id: "agHrClock", style: "margin:8px 0 0", text: "The firewall's clock says " + k.hm + " (" + k.zone + ")." + (k.other ? " This browser is on another clock: the hours above are the firewall's." : "") }) : null; })()]);
   }
   // Why an agent cannot pay right now, in a few words, or null when it can. One place for the first page and the Agents list.

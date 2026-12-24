@@ -278,6 +278,19 @@
       await need("the hours as the page says them", function () { return document.getElementById("agHrNone"); });
       out.agentHours.push(document.getElementById("agHrSays").innerText.replace(/ It is (inside|outside) those hours now.*$/, " It is $1 those hours now"));
       look("an agent with hours");
+      // The two usual hours, one press each; the page reads them back, and the boxes and the time fields follow.
+      {
+        var says = function () { return document.getElementById("agHrSays").innerText; };
+        document.getElementById("agHrWork").click();
+        await need("working days as the page says them", function () { return /between 09:00 and 18:00 on Mon Tue Wed Thu Fri,/.test(says()); });
+        out.presets = [[1, 2, 3, 4, 5, 6, 0].map(function (d) { return document.getElementById("agHrD" + d).checked ? 1 : 0; }).join("")];
+        document.getElementById("agHrNight").click();
+        await need("nights as the page says them", function () { return /between 22:00 and 06:00, by the clock/.test(says()); });
+        out.presets.push(document.getElementById("agHrFrom").value + "-" + document.getElementById("agHrTo").value, [1, 2, 3, 4, 5, 6, 0].map(function (d) { return document.getElementById("agHrD" + d).checked ? 1 : 0; }).join(""));
+        look("an agent on nights");
+        document.getElementById("agHrNone").click();
+        await need("the hours taken away after the two presses", function () { return !document.getElementById("agHrNone"); });
+      }
       // Another like it: with hours on the agent, a new one is made from its page and has the same budget and the same hours.
       {
         var LC = window.__asfConsole, src = document.getElementById("agLike").getAttribute("data-of");

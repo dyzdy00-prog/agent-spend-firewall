@@ -223,6 +223,8 @@ When an action fails: a button whose request did not go through (the firewall is
 
 When the firewall stops answering while the console is open, the page says so after the second missed answer: "The firewall is not answering. Last heard from at …", that what it shows is as it was then, that nothing pressed will reach it, and that if the firewall itself has stopped no agent can pay through it. Before, the page went on showing its last numbers as if they were live. The bar goes away by itself when an answer comes.
 
+The two usual hours: under the boxes for the days, **Working days, 09:00–18:00** and **Nights, 22:00–06:00** set an agent’s hours with one press.
+
 Another like it: an agent’s page has a card that makes a new agent with the same budgets, the sellers it may pay and its hours, under a new name and with its own token. What the first one has spent, a pause and an end are not carried over.
 
 A day before an agent’s time ends: the firewall sends “Ends soon: research may pay until …, less than a day from now” to the alert channel and writes it into the list of changes, once. It says nothing for an end the owner set less than a day ahead.
@@ -434,6 +436,7 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 - `--check` and time: a fresh setup says nothing about time; with a pause, a paused agent, an end that came and hours on working days, each is one exact line and none is a fault; an end ahead and a night window read the other way. Run on machines in three time zones
 - an agent’s time ends soon: nothing is told with three days or 25 hours left, or for an end set two hours ahead; with 23 hours left one message with the exact sentence and one line in the list of changes, however many ticks follow; a new end given later gets its own message
 - another agent like this one, in the walks of the demo and the real console: a name the firewall does not take is refused with a reason; with a good name the new agent has the same hourly budget and the same hours, and is not paused
+- working days and nights, one press each, in the walks of the demo and the real console: after the first the page says Monday to Friday and Saturday and Sunday are unticked; after the second the time fields read 22:00 and 06:00 and all seven days are ticked
 - a walk that stands still says where: the last thing the page was waiting for, whether the page still answers, whether it counts as hidden and whether its timers still run (`ASF_WALK_GUARD_MS` shortens the ten-minute guard to see it)
 - nobody is sent a tour picture far bigger than their screen can show: each has a half-size copy (`docs/shots/small/`, made by the same `node scripts/shots.mjs`), and the walk fails when the picture a screen was sent is over 2.2 times as wide as the dots it fills; a phone and an ordinary desktop screen now fetch 888 KB for the whole tour instead of 2 MB
 - what the landing page costs before a visitor scrolls: everything fetched by then is added up (145 KB in 9 files) and may not pass 300 KB; the tour's pictures, 2 MB together, are fetched when the tour comes near the screen or is pressed, every picture below the first screen is marked to load late, and every picture states its size so the page does not jump
