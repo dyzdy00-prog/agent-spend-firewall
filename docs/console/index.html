@@ -2685,28 +2685,33 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
       var share = function (a) { return a.revoked ? -1 : spentBy(a.id) / Number(a.budget_usd); }, stoppedOf = function (a) { return (stA.byAgent[a.id] || { stopped: 0 }).stopped; };
       var by = { near: function (a, b) { return share(b) - share(a); }, paid: function (a, b) { return spentBy(b.id) - spentBy(a.id); }, stopped: function (a, b) { return stoppedOf(b) - stoppedOf(a); }, name: function () { return 0; } };
       var holdR = h("div"), holdT = h("div"), holdW = h("div"), count = h("span", { class: "why", id: "agCount" });
+      // Only those that cannot pay right now: paused, past their time, outside their hours. Under each name, why.
+      var only = h("input", { type: "checkbox", id: "agStopOnly", "aria-label": "Only agents that cannot pay right now" }); only.checked = !!S.agStop;
+      var none = function () { var q = (S.agQ || "").trim(); return S.agStop ? (q ? "No agent with \u201c" + q + "\u201d in its name is stopped right now." : "Every agent can pay right now.") : "No agent has \u201c" + q + "\u201d in its name."; };
       // The lists are swapped in place: rebuilding the page would take the box away from under the cursor.
       var draw = function () {
-        var q = (S.agQ || "").trim().toLowerCase(), list = S.state.agents.filter(function (a) { return !q || a.id.toLowerCase().indexOf(q) >= 0; }), order = by[S.agSort || "made"];
+        var q = (S.agQ || "").trim().toLowerCase(), list = S.state.agents.filter(function (a) { return (!q || a.id.toLowerCase().indexOf(q) >= 0) && (!S.agStop || stoppedWhy(a)); }), order = by[S.agSort || "made"];
         if (order) list = list.slice().sort(function (a, b) { return order(a, b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0); });
-        holdR.textContent = ""; holdR.appendChild(list.length ? agentRings(stA, list) : emptyOf("No agent has \u201c" + (S.agQ || "").trim() + "\u201d in its name."));
+        holdR.textContent = ""; holdR.appendChild(list.length ? agentRings(stA, list) : emptyOf(none()));
         holdT.textContent = ""; holdT.appendChild(tableOf(list));
         holdW.textContent = ""; var w = weekTable("agent", q); if (w) holdW.appendChild(w);
-        count.textContent = q ? list.length + " of " + plural(n, "agent", "agents") : "";
+        count.textContent = q || S.agStop ? list.length + " of " + plural(n, "agent", "agents") : "";
       };
       box.addEventListener("input", function () { S.agQ = box.value; draw(); });
       sort.addEventListener("change", function () { S.agSort = sort.value; draw(); });
+      only.addEventListener("change", function () { S.agStop = only.checked; draw(); });
       draw();
       return [h("h1", { text: "Agents" }), h("p", { class: "sub", text: "Each agent gets its own token and its own budget. Pause one and nothing is signed for it until you resume; revoke a token and that agent can no longer spend anything, at once." }),
-        h("div", { class: "row noprint", style: "margin-bottom:12px" }, [box, sort, count]),
+        h("div", { class: "row noprint", style: "margin-bottom:12px" }, [box, sort, h("label", { class: "why", for: "agStopOnly", style: "white-space:nowrap" }, [only, " Only those that cannot pay now"]), count]),
         h("div", { class: "card" }, [h("h2", { text: "Budgets this hour" }), holdR]),
         h("div", { class: "card" }, [h("h2", { text: "Your agents" }), holdT]),
         holdW, wizardCard(), watchesCard(), researcherCard()];
       function tableOf(list) {
-        if (!list.length) return emptyOf("No agent has \u201c" + (S.agQ || "").trim() + "\u201d in its name.");
+        if (!list.length) return emptyOf(none());
         return h("table", {}, [h("thead", {}, [h("tr", {}, ["Agent", "Activity", "Hourly budget", "Spent this hour", "Paid / stopped", "Status", ""].map(function (t) { return h("th", { text: t }); }))]),
           h("tbody", {}, list.map(function (a) { var m = stA.byAgent[a.id] || { paidN: 0, stopped: 0, ev: [] };
-            return h("tr", {}, [h("td", {}, [lnk("agent", a.id)]), h("td", {}, [spark(m.ev, stA.since, S.state.rules.window_s)]), h("td", { class: "num", text: usd(a.budget_usd) + (a.daily_budget_usd ? " · " + usd(a.daily_budget_usd) + "/day" : "") }), h("td", { class: "num", text: usd(spentBy(a.id)) }), h("td", { class: "num", text: m.paidN + " / " + m.stopped }),
+            var whyNot = S.agStop ? stoppedWhy(a) : null;
+            return h("tr", {}, [h("td", {}, [lnk("agent", a.id), whyNot ? h("div", {}, [h("small", { class: "why agWhy", text: whyNot })]) : null]), h("td", {}, [spark(m.ev, stA.since, S.state.rules.window_s)]), h("td", { class: "num", text: usd(a.budget_usd) + (a.daily_budget_usd ? " · " + usd(a.daily_budget_usd) + "/day" : "") }), h("td", { class: "num", text: usd(spentBy(a.id)) }), h("td", { class: "num", text: m.paidN + " / " + m.stopped }),
             h("td", {}, [agentTag(a), stoppedWhy(a) ? h("div", { class: "why", style: "font-size:12px;margin-top:4px", text: stoppedWhy(a) }) : a.ends_ms ? h("div", { class: "why", style: "font-size:12px;margin-top:4px", text: "until " + sinceWords(a.ends_ms) }) : a.hours ? h("div", { class: "why", style: "font-size:12px;margin-top:4px", text: hoursWords(a.hours) }) : null]),
             h("td", {}, [a.revoked ? null : pauseBtn(a), a.revoked ? null : h("button", { class: "btn sm red", text: "Revoke", onclick: function () { api.revokeAgent(a.id).then(changed); } })])]); }))]);
       }

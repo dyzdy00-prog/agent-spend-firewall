@@ -216,6 +216,25 @@
     type(document.getElementById("agQ"), "no-such-agent"); look("agents, none found");
     out.agNone = document.querySelector("main .empty") ? document.querySelector("main .empty").innerText.trim() : "";
     type(document.getElementById("agQ"), "");
+    // Only those that cannot pay now: none at first; one after it is paused, with the reason under its name; all again when unticked.
+    {
+      var AC = window.__asfConsole, tick = function (v) { var b = document.getElementById("agStopOnly"); b.checked = v; b.dispatchEvent(new Event("change")); };
+      // A pause would refuse what the agent has waiting for the owner, and the walk approves one of those later. Hours that
+      // start two hours from now stop it just as well and touch nothing else.
+      var hh = function (plus) { var d = new Date(Date.now() + plus * 3600000); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }, later = hh(2);
+      var firstId = AC.S.state.agents.filter(function (a) { return !a.revoked && !a.paused; })[0].id, stoppedBefore = AC.S.state.agents.filter(function (a) { return a.paused && !a.revoked; }).length;
+      tick(true);
+      out.agStop = [stoppedBefore === 0 ? (document.querySelector("main .empty") || {}).innerText : "Every agent can pay right now."];
+      await AC.api.updateAgent(firstId, { hours: { from: later, to: hh(3) } }); await AC.changed();
+      var rowsNow = await need("the stopped agent alone in the list", function () { var c = cardOf(/^Your agents/i), r = c ? c.querySelectorAll("tbody tr") : []; return r.length === stoppedBefore + 1 && document.getElementById("agStopOnly").checked ? r : null; });
+      var mine = [].filter.call(rowsNow, function (r) { return r.cells[0].innerText.indexOf(firstId) === 0; })[0];
+      out.agStop.push(mine.querySelector(".agWhy").innerText.replace(later, "HH:MM"), document.getElementById("agCount").innerText.trim() === (stoppedBefore + 1) + " of " + allAgents.length + (allAgents.length === 1 ? " agent" : " agents"));
+      look("agents, only those that cannot pay");
+      await AC.api.updateAgent(firstId, { hours: null }); await AC.changed();
+      await need("the tick still on and the list empty of that agent", function () { var c = cardOf(/^Your agents/i); return document.getElementById("agStopOnly").checked && (!c || c.innerText.indexOf(firstId) < 0); });
+      tick(false);
+      out.agStop.push(agNames().length === allAgents.length);
+    }
     type(document.getElementById("agSort"), "name"); out.agByName = agNames(); look("agents, by name");
     type(document.getElementById("agSort"), "near"); look("agents, nearest its budget first");
     type(document.getElementById("agSort"), "made");
