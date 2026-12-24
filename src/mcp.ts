@@ -96,7 +96,7 @@ interface SpendReport {
   paid: { count: number; usd6: string }; delivered: { count: number; usd6: string }; undelivered: { count: number; usd6: string };
   refused: { count: number; byCode: Record<string, number> }; cached: { count: number; savedUsd6: string };
   bySeller: { host: string; paidUsd6: string; delivered: number; undelivered: number; refused: number; cachedSavedUsd6: string }[];
-  limits?: { paused: boolean; capUsd6: string; askAboveUsd6: string | null; windowLeftUsd6: string; dayLeftUsd6: string | null; canPayUsd6: string; why?: string | null; resumesMs?: number | null };
+  limits?: { paused: boolean; capUsd6: string; askAboveUsd6: string | null; windowLeftUsd6: string; dayLeftUsd6: string | null; canPayUsd6: string; why?: string | null; resumesMs?: number | null; endsMs?: number | null; hours?: { from: string; to: string; days?: number[] } | null };
 }
 
 type Id = string | number | null;
@@ -159,6 +159,13 @@ function reportText(j: SpendReport): string {
       now.push(`Right now one payment can be at most ${usd(L.canPayUsd6)} (${parts.join("; ")}).`);
       if (L.canPayUsd6 === "0") now.push("Nothing can be paid at the moment: wait for the budget to free up or tell your owner.");
       if (L.askAboveUsd6 !== null && BigInt(L.canPayUsd6) > BigInt(L.askAboveUsd6)) now.push(`A payment above ${usd(L.askAboveUsd6)} waits for the owner's approval and is refused if they do not answer.`);
+      // Said while the agent can still pay, so a long job can plan around its end and its hours.
+      if (typeof L.endsMs === "number") now.push(`You may pay until ${new Date(L.endsMs).toISOString()}. After that nothing is signed for you unless your owner gives you more time: finish paid work before then.`);
+      const H = L.hours;
+      if (H !== null && H !== undefined && typeof H.from === "string" && typeof H.to === "string") {
+        const days = Array.isArray(H.days) ? ` on ${[1, 2, 3, 4, 5, 6, 0].filter((d) => H.days!.includes(d)).map((d) => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d]).join(" ")}` : "";
+        now.push(`You pay only between ${H.from.slice(0, 5)} and ${H.to.slice(0, 5)}${days}, by the firewall's clock. Outside those hours payments are refused.`);
+      }
     }
   }
   const lines = [

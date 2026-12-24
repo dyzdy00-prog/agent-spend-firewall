@@ -1640,15 +1640,15 @@ describe("M8 console", () => {
     const u = (n: number) => `http://${r.seller.host}/l${n}`;
     try {
       // the agent's own per-payment limit is below the owner's; the shared budget is the tighter of the two budgets
-      assert.deepEqual(await rep(), { paused: false, capUsd6: "40000", askAboveUsd6: "500000", windowLeftUsd6: "60000", dayLeftUsd6: null, canPayUsd6: "40000", why: null, resumesMs: null });
+      assert.deepEqual(await rep(), { paused: false, capUsd6: "40000", askAboveUsd6: "500000", windowLeftUsd6: "60000", dayLeftUsd6: null, canPayUsd6: "40000", why: null, resumesMs: null, endsMs: null, hours: null });
       const made = await r.adm("POST", "/admin/agents", { id: "second", budget_usd: "0.02", cap_usd: null, daily_budget_usd: "0.03" });
       const second = made.json.token as string;
-      assert.deepEqual(await rep(second), { paused: false, capUsd6: "1000000", askAboveUsd6: "500000", windowLeftUsd6: "20000", dayLeftUsd6: "30000", canPayUsd6: "20000", why: null, resumesMs: null });
+      assert.deepEqual(await rep(second), { paused: false, capUsd6: "1000000", askAboveUsd6: "500000", windowLeftUsd6: "20000", dayLeftUsd6: "30000", canPayUsd6: "20000", why: null, resumesMs: null, endsMs: null, hours: null });
 
       // what one agent spends leaves less in the shared budget for the other
       assert.equal((await r.call(u(1), second)).json.paid?.usd6, "10000");
       assert.equal((await r.call(u(2), second)).json.paid?.usd6, "10000");
-      assert.deepEqual(await rep(second), { paused: false, capUsd6: "1000000", askAboveUsd6: "500000", windowLeftUsd6: "0", dayLeftUsd6: "10000", canPayUsd6: "0", why: null, resumesMs: null });
+      assert.deepEqual(await rep(second), { paused: false, capUsd6: "1000000", askAboveUsd6: "500000", windowLeftUsd6: "0", dayLeftUsd6: "10000", canPayUsd6: "0", why: null, resumesMs: null, endsMs: null, hours: null });
       const one = await rep();
       assert.deepEqual([one.windowLeftUsd6, one.canPayUsd6], ["40000", "40000"]);
       // the number is honest: a payment of exactly that size is still allowed, and then nothing is left
@@ -2472,6 +2472,22 @@ describe("M8 console", () => {
       while (Date.now() < end2 + 1000) await sleep(50);
       r.fw.tickSchedules(Math.floor(Date.now() / 1000));
       assert.deepEqual((await ended()).map((x) => x[1]).sort(), [end, end2]);
+    } finally { await done(r); }
+  });
+  it("an agent reads ahead: /report says until when it may pay and at which hours, while it still can; a second agent is told nothing of it", async () => {
+    const r = await rig();
+    const limits = async (tok = TOKEN) => ((await (await fetch(`${r.base}/report`, { headers: { authorization: `Bearer ${tok}` } })).json()) as any).limits;
+    try {
+      const second = (await r.adm("POST", "/admin/agents", { id: "second", budget_usd: "1", cap_usd: null })).json.token as string;
+      const end = Date.now() + 86_400_000, hours = { from: "00:00", to: "23:59", days: [0, 1, 2, 3, 4, 5] };
+      assert.equal((await r.adm("PUT", "/admin/agents/agent-1", { ends_ms: end, hours })).status, 200);
+      const L = await limits();
+      assert.deepEqual([L.endsMs, L.hours], [end, hours]);
+      const other = await limits(second);
+      assert.deepEqual([other.endsMs, other.hours], [null, null]);
+      assert.equal((await r.adm("PUT", "/admin/agents/agent-1", { ends_ms: null, hours: null })).status, 200);
+      const none = await limits();
+      assert.deepEqual([none.endsMs, none.hours], [null, null]);
     } finally { await done(r); }
   });
 });
