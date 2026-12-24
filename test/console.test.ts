@@ -2531,4 +2531,38 @@ describe("M8 console", () => {
       } finally { await third.close(); }
     } finally { await r.fw.close().catch(() => {}); await r.seller.close(); }
   });
+  it("an agent's time ends soon: the owner is told once when less than a day is left, not before, and not for an end set less than a day ahead", async () => {
+    const net = fakeNet();
+    const r = await rig({ notifier: { fetch: net.f } });
+    const lines = async (key: string) => ((await r.adm("GET", "/admin/changes")).json.changes as any[]).filter((c) => c.key === key).map((c) => [c.agent, c.now]);
+    const tickAt = async (ms: number) => { r.fw.tickSchedules(Math.floor(ms / 1000)); await sleep(30); };
+    try {
+      assert.equal((await r.adm("PUT", "/admin/alerts", { kind: "discord", url: HOOK })).status, 200);
+      const second = (await r.adm("POST", "/admin/agents", { id: "second", budget_usd: "1", cap_usd: null })).json.token as string;
+      assert.ok(second);
+      const end = Date.now() + 3 * 86_400_000, short = Date.now() + 2 * 3_600_000;
+      assert.equal((await r.adm("PUT", "/admin/agents/agent-1", { ends_ms: end })).status, 200);
+      assert.equal((await r.adm("PUT", "/admin/agents/second", { ends_ms: short })).status, 200);   // two hours: the owner has just chosen it
+      await sleep(40); net.texts.length = 0;
+      await tickAt(Date.now());
+      await tickAt(Date.now() + 3_600_000);                // an hour on: the two-hour end is near, and nothing is said of it
+      assert.deepEqual([await lines("ends_soon"), net.texts], [[], []], "told for an end two hours ahead, or with three days left");
+      await tickAt(end - 25 * 3_600_000);                  // the clock moved two days: the second agent's time has come by now
+      const soon = () => net.texts.filter((x) => x.startsWith("Ends soon"));
+      assert.deepEqual([await lines("ends_soon"), soon()], [[], []], "told with more than a day left");
+      await tickAt(end - 23 * 3_600_000);
+      await tickAt(end - 22 * 3_600_000);
+      await tickAt(end - 60_000);
+      assert.deepEqual(await lines("ends_soon"), [["agent-1", end]]);
+      assert.deepEqual(soon(), [`Ends soon: agent-1 may pay until ${new Date(end).toISOString()}, less than a day from now. After that nothing is signed for it. If it should go on, give it more time in the console, under Agents.`]);
+      assert.deepEqual(await lines("ended"), [["second", short]], "only the second agent's time has come");
+      // Given more time: the new end gets its own message when its day comes.
+      const end2 = Date.now() + 5 * 86_400_000;
+      assert.equal((await r.adm("PUT", "/admin/agents/agent-1", { ends_ms: end2 })).status, 200);
+      await sleep(40); net.texts.length = 0;
+      await tickAt(end2 - 3_600_000);
+      assert.deepEqual((await lines("ends_soon")).map((x) => x[1]).sort(), [end, end2]);
+      assert.equal(net.texts.length, 1);
+    } finally { await done(r); }
+  });
 });

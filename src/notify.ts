@@ -15,7 +15,7 @@ export type NotifyEvent =
   | { type: "refused"; agent: string; host: string; code: string; reason: string; usd?: string }
   | { type: "undelivered"; agent: string; host: string; usd: string }
   | { type: "budget"; agent: string; spentUsd: string; budgetUsd: string; pct: number; daily?: boolean }
-  | { type: "autopause"; agent: string; count: number; endedMs?: number }
+  | { type: "autopause"; agent: string; count: number; endedMs?: number; endsSoonMs?: number }
   | { type: "changed"; agent: string; task: string; detail?: string }
   | { type: "run"; agent: string; task: string; detail: string }
   | { type: "price"; agent: string; host: string; path: string; wasUsd: string; usd: string }
@@ -48,6 +48,7 @@ export function changeWords(c: { what: string; agent?: string; host?: string; ke
     if (c.key === "paused") return `agent ${who} ${c.now === true ? "paused" : "resumed"}`;
     if (c.key === "hours") { const hw = (x: unknown) => (typeof x === "object" && x !== null ? `${clean(String((x as Record<string, unknown>)["from"]), 5)} to ${clean(String((x as Record<string, unknown>)["to"]), 5)}${Array.isArray((x as Record<string, unknown>)["days"]) ? ` on ${[1, 2, 3, 4, 5, 6, 0].filter((d) => ((x as Record<string, unknown>)["days"] as unknown[]).includes(d)).map((d) => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d]).join(" ")}` : ""}` : "any hour"); return `agent ${who} pays at: ${hw(c.was)}, now ${hw(c.now)}`; }
     if (c.key === "ended") return `agent ${who}'s time ended`;
+    if (c.key === "ends_soon") return `agent ${who}'s time ends in less than a day`;
     if (c.key === "ends_ms") return typeof c.now === "number" ? `agent ${who} may pay until ${new Date(c.now).toISOString()}` : `agent ${who} has no end any more`;
     if (c.key === "hosts") return `${who}, sellers it may pay: ${c.was ? val(c.was) : "any"} to ${c.now ? val(c.now) : "any"}`;
     return `${who}, ${AGENT_WORDS[c.key] ?? c.key}: ${val(c.was)} to ${val(c.now)}`;
@@ -240,6 +241,7 @@ export function textOf(e: NotifyEvent): string {
     return `Budget warning: ${who} has used ${Math.floor(e.pct)}% of its budget, $${clean(e.spentUsd, 20)} of $${clean(e.budgetUsd, 20)} in the current window. At 100% its payments stop. Raise it in the console, Agents.`;
   }
   if (e.type === "autopause") {
+    if (typeof e.endsSoonMs === "number") return `Ends soon: ${who} may pay until ${new Date(e.endsSoonMs).toISOString()}, less than a day from now. After that nothing is signed for it. If it should go on, give it more time in the console, under Agents.`;
     if (typeof e.endedMs === "number") return `Time ended: ${who} was allowed to pay until ${new Date(e.endedMs).toISOString()}. Nothing is signed for it until you give it more time in the console, on the first page or under Agents.`;
     return `Paused: ${who} was refused ${Math.floor(e.count)} times in a row, so the firewall paused it. Nothing is signed for it until you resume it in the console, Agents.`;
   }
@@ -511,7 +513,7 @@ export function createNotifier(file: string, opts: NotifierOptions = {}): Notifi
       try {
         const ts = now();
         if (e.type !== "approval") {
-          const key = [e.type, e.agent, e.type === "budget" ? (e.daily === true ? "day" : "") : e.type === "autopause" || e.type === "token" ? "" : e.type === "changed" || e.type === "run" ? e.task : e.type === "rules" ? e.detail : e.host, e.type === "refused" ? e.code : e.type === "price" ? e.path : ""].join("\0");
+          const key = [e.type, e.agent, e.type === "budget" ? (e.daily === true ? "day" : "") : e.type === "autopause" ? String(e.endsSoonMs ?? e.endedMs ?? "") : e.type === "token" ? "" : e.type === "changed" || e.type === "run" ? e.task : e.type === "rules" ? e.detail : e.host, e.type === "refused" ? e.code : e.type === "price" ? e.path : ""].join("\0");
           const last = lastByKey.get(key);
           if (last !== undefined && ts - last < REPEAT_QUIET_S) return;
           lastByKey.delete(key);

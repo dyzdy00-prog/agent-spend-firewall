@@ -223,6 +223,8 @@ When an action fails: a button whose request did not go through (the firewall is
 
 When the firewall stops answering while the console is open, the page says so after the second missed answer: "The firewall is not answering. Last heard from at …", that what it shows is as it was then, that nothing pressed will reach it, and that if the firewall itself has stopped no agent can pay through it. Before, the page went on showing its last numbers as if they were live. The bar goes away by itself when an answer comes.
 
+A day before an agent’s time ends: the firewall sends “Ends soon: research may pay until …, less than a day from now” to the alert channel and writes it into the list of changes, once. It says nothing for an end the owner set less than a day ahead.
+
 The check and time: `npm start -- --check` also says, as notes, that payments are paused and until when, which agents are paused, whose time ended or when it ends, which hours each agent has and whether it is inside them now, and what this machine’s clock and zone are, since the hours go by them.
 
 The firewall’s clock: an agent’s hours follow the clock of the machine the firewall runs on, and the card now says what that clock shows (“The firewall’s clock says 14:05 (UTC+2)”), and that the browser is on another clock when it is. The OFF HOURS tag is the firewall’s own word, not the browser’s guess.
@@ -353,7 +355,7 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 |---|---|---|
 | The rule engine: every rule at its limit and one step past it | 278 | `test/policy.test.ts` |
 | Reading the bytes that would be signed (EVM, Solana), real and malformed | 155 | `test/evm.test.ts`, `test/svm.test.ts`, `test/svm-v1.test.ts` |
-| The firewall and its owner's API, against a seller on this machine | 125 | `test/firewall.test.ts`, `test/firewall-svm.test.ts`, `test/console.test.ts` |
+| The firewall and its owner's API, against a seller on this machine | 126 | `test/firewall.test.ts`, `test/firewall-svm.test.ts`, `test/console.test.ts` |
 | The guard on internal addresses | 32 | `test/netguard.test.ts` |
 | State, keys, first-run set-up | 50 | `test/store.test.ts`, `test/keys-signers.test.ts`, `test/setup.test.ts` |
 | Alerts and the public catalogs | 27 | `test/notify.test.ts`, `test/catalog.test.ts` |
@@ -428,6 +430,7 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 - an agent’s time ends while the firewall is stopped: started again, it tells the owner once and writes one line into the list of changes however many ticks follow; started a third time, it tells nothing and the line is still there
 - the landing page’s section on time says only what the code does: the three lengths the form offers, the message when the time ends, days of the week, hours through midnight, what the agent reads ahead and is told when stopped, the two buttons of the first page’s card; and the number of demo buttons the page names is the number the demo has
 - `--check` and time: a fresh setup says nothing about time; with a pause, a paused agent, an end that came and hours on working days, each is one exact line and none is a fault; an end ahead and a night window read the other way. Run on machines in three time zones
+- an agent’s time ends soon: nothing is told with three days or 25 hours left, or for an end set two hours ahead; with 23 hours left one message with the exact sentence and one line in the list of changes, however many ticks follow; a new end given later gets its own message
 - a walk that stands still says where: the last thing the page was waiting for, whether the page still answers, whether it counts as hidden and whether its timers still run (`ASF_WALK_GUARD_MS` shortens the ten-minute guard to see it)
 - nobody is sent a tour picture far bigger than their screen can show: each has a half-size copy (`docs/shots/small/`, made by the same `node scripts/shots.mjs`), and the walk fails when the picture a screen was sent is over 2.2 times as wide as the dots it fills; a phone and an ordinary desktop screen now fetch 888 KB for the whole tour instead of 2 MB
 - what the landing page costs before a visitor scrolls: everything fetched by then is added up (145 KB in 9 files) and may not pass 300 KB; the tour's pictures, 2 MB together, are fetched when the tour comes near the screen or is pressed, every picture below the first screen is marked to load late, and every picture states its size so the page does not jump

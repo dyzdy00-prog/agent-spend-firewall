@@ -1247,6 +1247,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
       if (c.key === "revoked") return "Agent " + c.agent + " revoked";
       if (c.key === "paused") return "Agent " + c.agent + (c.now ? " paused" : " resumed");
       if (c.key === "hours") return c.agent + ": hours it pays in: " + hoursWords(c.was) + " \u2192 " + hoursWords(c.now);
+      if (c.key === "ends_soon") return c.agent + ": its time ends in less than a day";
       if (c.key === "ended") return c.agent + ": its time ended; nothing is signed for it until it is given more time";
       if (c.key === "ends_ms") return c.agent + (c.now ? ": may pay until " + sinceWords(c.now) : ": no end any more, it may pay until paused or revoked");
       if (c.key === "hosts") return c.agent + ": sellers it may pay: " + (c.was ? val(c.was) : "any") + " \u2192 " + (c.now ? val(c.now) : "any");

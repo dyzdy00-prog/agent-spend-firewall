@@ -86,6 +86,8 @@ const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object
 
 import { VERSION } from "./version.ts";
 
+/** How long before an agent's end the owner is told that it is near. */
+export const END_SOON_MS = 24 * 3600 * 1000;
 export interface AgentHours { from: string; to: string; days?: number[] }
 export const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 /** The days as people say them, Monday first: "Mon Tue Wed Thu Fri". */
@@ -1612,7 +1614,17 @@ function makeAdmin(cfg: FirewallConfig, firewall: Firewall, configPath: string |
   // The list is the memory: an end that passed while the firewall was not running is told when it starts.
   const tellEndedAgents = (nowMs: number): void => {
     for (const [id, ends] of Object.entries(cfg.agentEnds)) {
-      if (nowMs < ends || !agentIds().includes(id)) continue;
+      if (!agentIds().includes(id)) continue;
+      if (nowMs < ends) {
+        // Less than a day left: told once, a day being when the owner can still do something about it.
+        // Not for an end the owner set less than a day ahead: they have just been looking at it.
+        if (ends - nowMs > END_SOON_MS || changeLog.some((c) => c.what === "agent" && c.agent === id && c.key === "ends_soon" && c.now === ends)) continue;
+        const set = changeLog.findLast((c) => c.what === "agent" && c.agent === id && c.key === "ends_ms" && c.now === ends);
+        if (set !== undefined && ends - set.ts * 1000 <= END_SOON_MS) continue;
+        noteChanges([{ what: "agent", agent: id, key: "ends_soon", was: null, now: ends }], false);
+        firewall.alerts.event({ type: "autopause", agent: id, count: 0, endsSoonMs: ends });
+        continue;
+      }
       if (changeLog.some((c) => c.what === "agent" && c.agent === id && c.key === "ended" && c.now === ends)) continue;
       noteChanges([{ what: "agent", agent: id, key: "ended", was: null, now: ends }], false);
       firewall.alerts.event({ type: "autopause", agent: id, count: 0, endedMs: ends });
