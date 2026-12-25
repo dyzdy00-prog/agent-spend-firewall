@@ -267,11 +267,17 @@ describe("the landing page's section on time", () => {
     const con = src("console.html"), fw = src("firewall.ts");
     assert.equal((part.match(/<dt>/g) ?? []).length, 4, "four facts");
     assert.ok(part.includes("For a day, a week, a month") && con.includes('"for one day"') && con.includes('"for one week"') && con.includes('"for 30 days"'), "the three lengths the form offers");
-    assert.ok(part.includes("a message that its time ended") && src("notify.ts").includes("`Time ended: ${who} was allowed to pay until") && fw.includes("tellEndedAgents(nowS * 1000)"), "the message when the time ends");
+    assert.ok(part.includes("a message when its time ends") && src("notify.ts").includes("`Time ended: ${who} was allowed to pay until") && fw.includes("tellEndedAgents(nowS * 1000)"), "the message when the time ends");
     assert.ok(part.includes("on working days") && con.includes('id: "agHrD" + d') && fw.includes("return h.days.includes(day);"), "days of the week");
     assert.ok(part.includes("through midnight") && fw.includes("a > b && now < b ? (at.getDay() + 6) % 7"), "hours through midnight");
     assert.ok(part.includes("until when it may pay and at which hours") && src("mcp.ts").includes("`You may pay until ${") && src("mcp.ts").includes("`You pay only between ${"), "what the agent reads ahead");
     assert.ok(part.includes("why and from when it can pay again") && src("mcp.ts").includes("Paying is possible again from"), "what a stopped agent is told");
+    // "A week or longer": the firewall stays silent for an end set a day ahead or less.
+    assert.ok(part.includes("for a week or longer also a day before") && fw.includes("END_SOON_MS = 24 * 3600 * 1000") && fw.includes("ends - set.ts * 1000 <= END_SOON_MS) continue;") && src("notify.ts").includes("`Ends soon: ${who} may pay until"), "the message a day before");
+    assert.ok(part.includes("one press each") && con.includes('hours: { from: "09:00", to: "18:00", days: [1, 2, 3, 4, 5] }') && con.includes('hours: { from: "22:00", to: "06:00" }'), "the two usual hours");
+    assert.ok(part.includes("told when less than a day is left") && src("mcp.ts").includes("That is less than a day from now."), "the agent near its end");
+    assert.ok(part.includes("those whose time ends within a day") && con.includes('"Time ends within a day"') && con.includes('id: "snDay-" + a.id, text: "One more day"'), "the card of agents about to end");
+    assert.ok(part.includes("Another like it copies the limits, not the token") && con.includes('text: "Another like it"'), "another agent like this one");
     // The page counts the demo's trouble buttons; the count is held to the console.
     const n = (/press the (\w+) buttons under \u201cWhen the firewall has trouble\u201d/.exec(page) ?? [])[1];
     const made = con.slice(con.indexOf('text: "When the firewall has trouble"'), con.indexOf('return h("button", { class: "act", id: "tr-" + t[0]')).match(/^\s*\["[a-z]+", "/gm) ?? [];
