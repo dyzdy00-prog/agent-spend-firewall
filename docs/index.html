@@ -623,7 +623,7 @@ reason,HOST,2,,,2,0.020000,,</pre>
   <dl class="facts facts4">
     <div><dt>Find a payment</dt><dd>Search Activity by agent, seller, amount or reason, across the last 30 days.</dd></div>
     <div><dt>What a seller charges</dt><dd>The last price of each address, and every time it changed: what it was, what it is now.</dd></div>
-    <div><dt>Keep a copy</dt><dd>Save the rules and each agent's limits as a file. Restoring shows what would change first.</dd></div>
+    <div><dt>Keep a copy</dt><dd>Save the rules and each agent's limits, sellers and hours as a file. Restoring shows what would change first.</dd></div>
     <div><dt>Try it</dt><dd><a href="console/index.html#rules">Open the console, Rules</a>. The limits, the alerts and the backup are all there.</dd></div>
   </dl>
 </div></section>
@@ -984,19 +984,19 @@ PAID $0.01</pre>
   <div class="tool">
     <div class="tl"><div class="n">1</div><h3>The rules, one case at a time</h3><code>npm test</code>
       <p>Every rule that can refuse a payment has its cases written out: the amount exactly at the limit and one step past it, the hour that slides, the seller that swaps its wallet, the payment sent twice. The readers that decode what would be signed are tested on real and on malformed bytes.</p>
-      <p class="fig"><b>730</b> tests, about half a minute. A change that fails one is not merged.</p></div>
+      <p class="fig"><b>731</b> tests, about half a minute. A change that fails one is not merged.</p></div>
     <pre class="tr">tests by what they cover
 the rule engine                      278
 reading the bytes to be signed       155
 the firewall and its owner's API     128
 the guard on internal addresses       32
-the state it keeps, keys, set-up      50
+the state it keeps, keys, set-up      51
 alerts and the public catalogs        27
 the three ready-made agents           27
 the tools an agent is given (MCP)     13
 the practice payments                  7
 the browser walks                     13
-                                     730</pre>
+                                     731</pre>
   </div>
   <div class="tool">
     <div class="tl"><div class="n">2</div><h3>The console, walked by a browser</h3><code>test/walk.test.ts</code>
@@ -1050,6 +1050,7 @@ every page alike, real money, a real phone</pre>
     <tr class="grp"><th colspan="2">Limits you set</th></tr>
     <tr><td><span class="tag live">LIVE</span></td><td>Daily limits: a ceiling over any 24 hours for all agents together and for each agent, on top of the hourly budget; an agent's limits can be changed without a new token</td></tr>
     <tr><td><span class="tag live">LIVE</span></td><td>Weekly and monthly limits for all agents together and for each agent; a list of the sellers one agent may pay</td></tr>
+    <tr><td><span class="tag live">LIVE</span></td><td>An agent's own limit for a single payment, below the rule for everyone; a new agent like one you have, made with all of its limits at once</td></tr>
     <tr><td><span class="tag live">LIVE</span></td><td>Seller limits: the most any one seller can be paid per hour and per day, all agents together</td></tr>
     <tr><td><span class="tag live">LIVE</span></td><td>Stop switch: one button pauses every agent's payments at once, and it stays paused across a restart until you resume</td></tr>
     <tr><td><span class="tag live">LIVE</span></td><td>Rules for one seller: an hourly and a daily limit of its own, or a block, set on its page or by name before any agent has met it; an agent’s daily limit for any one seller</td></tr>

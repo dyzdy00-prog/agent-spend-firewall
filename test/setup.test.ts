@@ -259,6 +259,22 @@ describe("the landing page's answers", () => {
   });
 });
 
+describe("the landing page on one agent's limits", () => {
+  it("names the limit for a single payment, the agent made whole and what the backup holds, as the code does them", () => {
+    const page = fs.readFileSync(path.join(ROOT, "docs", "index.html"), "utf8");
+    const src = (f: string) => fs.readFileSync(path.join(ROOT, "src", f), "utf8");
+    const con = src("console.html"), fw = src("firewall.ts"), policy = src("policy.ts");
+    assert.ok(page.includes("An agent's own limit for a single payment, below the rule for everyone") && policy.includes("if (ac < cap) cap = ac;") && con.includes('id: "lmCap"'), "the lower of the two holds");
+    const post = /for \(const k of Object\.keys\(v\)\) if \(!(\["id"[^\]]*\])/.exec(fw), kept = /var AGENT_LIMITS = (\[[^\]]*\])/.exec(con);
+    assert.ok(post && kept, "the two lists of fields");
+    const takes = JSON.parse(post[1]!) as string[], saves = JSON.parse(kept[1]!) as string[];
+    assert.ok(page.includes("made with all of its limits at once"));
+    // What the backup saves of an agent is what an agent can be made with: a limit added to one and not the other is caught here.
+    assert.deepEqual(takes.filter((k) => k !== "id" && k !== "ends_ms").sort(), [...saves].sort(), "an agent's limits: made with, and saved");
+    assert.ok(page.includes("each agent's limits, sellers and hours as a file") && saves.includes("hosts") && saves.includes("hours"), "what the file holds");
+  });
+});
+
 describe("the landing page's section on time", () => {
   it("says only what the code does: an end at creation, the message, days, reading ahead, the two buttons", () => {
     const page = fs.readFileSync(path.join(ROOT, "docs", "index.html"), "utf8");

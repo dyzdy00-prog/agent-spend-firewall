@@ -75,7 +75,7 @@ Everything below is in the owner console at `/app`. The demo console in `docs/co
 
 ### Limits
 
-Daily limits: the budget above is a rolling window (an hour by default) and refills as time moves on, so an agent that works around the clock can spend one budget after another. A **daily limit** counts everything paid in the last 24 hours and does not refill: set one for all agents together in Rules (`policy.daily_budget_usd`) and one per agent on the agent's page (`policy.agents.<id>.daily_budget_usd`). A payment that would pass it is refused with `DAILY_BUDGET`. An agent's hourly budget and daily limit can be changed on its page at any time; its token stays the same.
+Daily limits: the budget above is a rolling window (an hour by default) and refills as time moves on, so an agent that works around the clock can spend one budget after another. A **daily limit** counts everything paid in the last 24 hours and does not refill: set one for all agents together in Rules (`policy.daily_budget_usd`) and one per agent on the agent's page (`policy.agents.<id>.daily_budget_usd`). A payment that would pass it is refused with `DAILY_BUDGET`. An agent's limits can be changed on its page at any time; its token stays the same.
 
 Weekly and monthly limits: **Most per week and per month** in Rules (`policy.weekly_budget_usd`, `policy.monthly_budget_usd`) count all agents together over the last 7 and the last 30 days; a payment past either is refused with `LONG_BUDGET`. While one is set, spending is remembered that long. One agent can have its own week and month too (`policy.agents.<id>.weekly_budget_usd`, `monthly_budget_usd`), on its page under Its limits.
 
@@ -222,6 +222,8 @@ Keyboard: every button, link, box and menu shows the same ring when the Tab key 
 When an action fails: a button whose request did not go through (the firewall is down, the token ran out, the agent is gone) puts a bar at the top of whichever page is open, with the reason and “Nothing was changed by it”, until you put it away. Forms that have their own line for an error keep using it.
 
 When the firewall stops answering while the console is open, the page says so after the second missed answer: "The firewall is not answering. Last heard from at …", that what it shows is as it was then, that nothing pressed will reach it, and that if the firewall itself has stopped no agent can pay through it. Before, the page went on showing its last numbers as if they were live. The bar goes away by itself when an answer comes.
+
+An agent made whole: `POST /admin/agents` takes every limit an agent can have (`cap_usd`, `daily_budget_usd`, `weekly_budget_usd`, `monthly_budget_usd`, `seller_daily_budget_usd`, `hosts`, `hours`, `ends_ms`) beside `id` and `budget_usd`; one wrong field and nothing is created.
 
 An agent’s own limit for a single payment: among **Its limits** on the agent’s page, beside the rule for everyone; the lower of the two holds. A refusal because of it says “Above this agent’s own limit for a single payment” and leads to the agent’s page. Over the API it is `cap_usd` in `PUT /admin/agents/<id>`.
 
@@ -371,7 +373,7 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 | Reading the bytes that would be signed (EVM, Solana), real and malformed | 155 | `test/evm.test.ts`, `test/svm.test.ts`, `test/svm-v1.test.ts` |
 | The firewall and its owner's API, against a seller on this machine | 128 | `test/firewall.test.ts`, `test/firewall-svm.test.ts`, `test/console.test.ts` |
 | The guard on internal addresses | 32 | `test/netguard.test.ts` |
-| State, keys, first-run set-up | 50 | `test/store.test.ts`, `test/keys-signers.test.ts`, `test/setup.test.ts` |
+| State, keys, first-run set-up | 51 | `test/store.test.ts`, `test/keys-signers.test.ts`, `test/setup.test.ts` |
 | Alerts and the public catalogs | 27 | `test/notify.test.ts`, `test/catalog.test.ts` |
 | The three ready-made agents and the optional Reader | 27 | `test/researcher.test.ts`, `test/shopper.test.ts`, `test/watcher.test.ts`, `test/reader.test.ts` |
 | The MCP server an agent talks to | 13 | `test/mcp.test.ts` |
@@ -458,6 +460,7 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 - an agent made with every limit in one request: eight wrong bodies are refused and leave the config file as it was; the right one is read back field by field, its list of sellers holds from the first payment, and each limit is a line in the list of changes
 - the page signing itself out while a refresh is under way: its answer, let go afterwards, does not bring the console back; and someone looking only sees until when an agent with an hour left may pay, and no button beside it
 - the backup carries an agent’s own limit for a single payment beside its hours: both are taken away, the file names both as changes, and Restore brings both back; a file from an earlier version, which does not name the limit, says nothing about it
+- the landing page on one agent’s limits: its sentences are tied to the code, and the limits an agent can be made with are the ones the backup saves, so that a limit added to one and forgotten in the other fails here
 - a walk that stands still says where: the last thing the page was waiting for, whether the page still answers, whether it counts as hidden and whether its timers still run (`ASF_WALK_GUARD_MS` shortens the ten-minute guard to see it)
 - nobody is sent a tour picture far bigger than their screen can show: each has a half-size copy (`docs/shots/small/`, made by the same `node scripts/shots.mjs`), and the walk fails when the picture a screen was sent is over 2.2 times as wide as the dots it fills; a phone and an ordinary desktop screen now fetch 888 KB for the whole tour instead of 2 MB
 - what the landing page costs before a visitor scrolls: everything fetched by then is added up (145 KB in 9 files) and may not pass 300 KB; the tour's pictures, 2 MB together, are fetched when the tour comes near the screen or is pressed, every picture below the first screen is marked to load late, and every picture states its size so the page does not jump
