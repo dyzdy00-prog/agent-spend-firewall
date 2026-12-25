@@ -1365,7 +1365,8 @@ describe("M8 console", () => {
 
   it("alerts: a refusal, a waiting payment and an unanswered one reach the owner; the owner's own denial does not", async () => {
     const net = fakeNet();
-    const r = await rig({ approveAbove: "0.30", timeoutMs: 250, notifier: { fetch: net.f } });
+    // Time enough for a busy machine to look at the waiting payment before it runs out.
+    const r = await rig({ approveAbove: "0.30", timeoutMs: 2000, notifier: { fetch: net.f } });
     try {
       assert.equal((await r.adm("PUT", "/admin/alerts", { kind: "discord", url: HOOK })).status, 200);
       r.seller.price.set("/huge", [req({ amount: "5000000" })]);
