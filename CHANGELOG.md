@@ -4,6 +4,32 @@ What changed for the person running the firewall. The full list is the commit hi
 
 Versions before 1.0 are pre-releases: testnets and practice sellers only, not for real keys or real money.
 
+## 0.4.1 — 2026-12-25
+
+A fix for **Another like it**, which came with 0.4.0, and four smaller changes.
+
+### Fixed
+
+- **Another like it** could make an agent with more rights than the one it was made from. The first agent's own limit for a single payment was dropped without a word; it is carried over now. And when the request that sets the sellers, the hours and the longer limits failed, the new agent was left able to pay any seller at any hour; it is now paused, and the card says what to do. If you made an agent this way with 0.4.0, look at its limits on its page. The console does not show the limit for a single payment: it is `cap_usd` under `policy.agents` in `config.json`.
+
+### The owner
+
+- The first page has a card **Time ends within a day**: the agents that still pay and have less than a day left, with **One more day** beside each.
+- The Agents list can be put in the order **Time ends soonest first**.
+
+### The agent
+
+- When less than a day of its time is left, the MCP tool `spend_report` says so and tells the agent to ask its owner now if the work needs longer.
+
+### The landing page
+
+- The section on time says what 0.4.0 and this release added.
+
+### Not in this release
+
+- Still testnets and practice sellers only. No audit.
+- If the new agent cannot be paused either, the card says so and asks you to revoke it; nothing does that by itself.
+
 ## 0.4.0 — 2026-12-24
 
 Knowing who cannot pay, and why. Ten changes since 0.3.0.
