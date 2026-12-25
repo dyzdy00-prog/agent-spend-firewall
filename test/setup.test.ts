@@ -246,7 +246,7 @@ describe("the landing page's answers", () => {
   it("name only things that are there: the tools, the folder, the health address, the networks, the licence, the README heading", () => {
     const page = fs.readFileSync(path.join(ROOT, "docs", "index.html"), "utf8");
     const faq = page.slice(page.indexOf('<section id="faq">'), page.indexOf('<section id="start"'));
-    assert.equal((faq.match(/<details>/g) ?? []).length, 7, "seven questions");
+    assert.equal((faq.match(/<details>/g) ?? []).length, 8, "eight questions");
     const src = (f: string) => fs.readFileSync(path.join(ROOT, "src", f), "utf8");
     for (const tool of ["find_paid_resources", "fetch_paid_resource", "spend_report"]) assert.ok(faq.includes(`<code>${tool}</code>`) && src("mcp.ts").includes(`name: "${tool}"`), `the tool ${tool}`);
     assert.ok(faq.includes("<code>~/.agent-spend-firewall</code>") && src("setup.ts").includes(".agent-spend-firewall"), "the settings folder");
@@ -256,6 +256,10 @@ describe("the landing page's answers", () => {
     assert.ok(faq.includes("Apache-2.0") && fs.readFileSync(path.join(ROOT, "LICENSE"), "utf8").includes("Apache License"), "the licence");
     assert.ok(faq.includes("#limits-and-open-issues") && fs.readFileSync(path.join(ROOT, "README.md"), "utf8").includes("## Limits and open issues"), "the README heading it links to");
     assert.ok(faq.includes("<code>exact</code>") && fs.readFileSync(path.join(ROOT, "README.md"), "utf8").includes("`exact` scheme only"), "the scheme");
+    const log = fs.readFileSync(path.join(ROOT, "client-test", "results", "log.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
+    const signed = (name: string, client: string) => log.filter((x) => x.case === name && x.client === client && x.signed).map((x) => x.signed.authorization.value);
+    for (const c of ["fetch", "axios", "python"]) assert.deepEqual([signed("hundred_calls", c), signed("over_cap", c)], [Array(100).fill("990000"), []], `what ${c} signed, in the published log`);
+    assert.ok(faq.includes("they signed $0.99 a hundred times") && faq.includes("refuse more than $1 at a time"), "what the clients sign");
   });
 });
 
