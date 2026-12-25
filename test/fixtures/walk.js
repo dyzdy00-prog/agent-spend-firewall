@@ -365,12 +365,10 @@
         out.like = [refusedName, one("like-it").budget_usd === one(src).budget_usd, JSON.stringify(one("like-it").hours), one("like-it").paused === false || one("like-it").paused === undefined];
         await LC.api.updateAgent(src, { hours: null }); await LC.api.updateAgent("like-it", { hours: null }); await LC.changed();
         await need("no hours on either", function () { return !one(src).hours && !one("like-it").hours; });
-        // Every limit is carried over, the agent's own limit for a single payment too. That one is set in the config file
-        // and not over the API, so here the state is made to say that this agent has it.
-        var KEYS = ["cap_usd", "weekly_budget_usd", "monthly_budget_usd", "seller_daily_budget_usd", "hosts", "hours"], was = {}, realState = LC.api.state, realUpdate = LC.api.updateAgent;
-        KEYS.slice(1).forEach(function (k) { was[k] = one(src)[k] == null ? null : one(src)[k]; });
-        LC.api.state = function () { return realState.call(LC.api).then(function (s) { s.agents.forEach(function (a) { if (a.id === src) a.cap_usd = "0.04"; }); return s; }); };
-        await LC.api.updateAgent(src, { weekly_budget_usd: "40", monthly_budget_usd: "90", seller_daily_budget_usd: "0.10", hosts: ["data.example"], hours: { from: "00:00", to: "23:59" } }); await LC.changed();
+        // Every limit is carried over, in the one request that makes the agent: nothing is set on it afterwards.
+        var KEYS = ["cap_usd", "weekly_budget_usd", "monthly_budget_usd", "seller_daily_budget_usd", "hosts", "hours"], was = {}, realUpdate = LC.api.updateAgent, later = 0;
+        KEYS.forEach(function (k) { was[k] = one(src)[k] == null ? null : one(src)[k]; });
+        await LC.api.updateAgent(src, { cap_usd: "0.04", weekly_budget_usd: "40", monthly_budget_usd: "90", seller_daily_budget_usd: "0.10", hosts: ["data.example"], hours: { from: "00:00", to: "23:59" } }); await LC.changed();
         var press = async function (id) {
           await need("the card saying the sellers are carried over", function () { var k = document.getElementById("agLike"); return k && one(src).cap_usd === "0.04" && /the sellers it may pay and its hours/.test(k.innerText); });
           type(document.getElementById("agLikeId"), id); document.getElementById("agLikeGo").click();
@@ -378,16 +376,11 @@
           Array.prototype.filter.call(document.querySelectorAll(".modal button"), function (b) { return b.innerText.trim() === "Done"; })[0].click();
           await need(id + " in the state", function () { return one(id); });
         };
+        LC.api.updateAgent = function (id) { if (id === "like-all") later++; return realUpdate.apply(LC.api, arguments); };
         await press("like-all");
-        out.likeAll = KEYS.map(function (k) { return JSON.stringify(one("like-all")[k]) === JSON.stringify(one(src)[k]) && one(src)[k] != null; });
-        // The second request fails: the new agent is paused, not left able to pay anyone at any hour, and the page says so.
-        LC.api.updateAgent = function (id, b) { return id === "like-half" && b.hosts ? Promise.reject(new Error("no answer")) : realUpdate.call(LC.api, id, b); };
-        await press("like-half");
-        var half = await need("why the agent is paused", function () { var m = document.getElementById("agLikeMsg"); return m && /like-half/.test(m.innerText) ? m : null; });
-        out.likeHalf = [one("like-half").paused, half.innerText.trim()];
-        look("another agent like this one, its limits not all set");
-        LC.api.updateAgent = realUpdate; LC.api.state = realState;
-        await LC.api.revokeAgent("like-half"); await LC.api.revokeAgent("like-all"); await LC.api.updateAgent(src, was); await LC.changed();
+        LC.api.updateAgent = realUpdate;
+        out.likeAll = KEYS.map(function (k) { return JSON.stringify(one("like-all")[k]) === JSON.stringify(one(src)[k]) && one(src)[k] != null; }).concat(later === 0);
+        await LC.api.revokeAgent("like-all"); await LC.api.updateAgent(src, was); await LC.changed();
         await need("the hours taken away from both", function () { return !one(src).hours && !one("like-it").hours && !document.getElementById("agHrNone"); });
       }
       // The firewall's clock is on the page (the real console), and the firewall's word about the hours wins over this browser's clock.

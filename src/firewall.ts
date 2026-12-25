@@ -1491,6 +1491,10 @@ const DEC6 = /^[0-9]+(\.[0-9]{1,6})?$/;
 const AGENT_ID = /^[a-z0-9-]{1,40}$/;
 const AGENT_HOST = /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?(:[0-9]{1,5})?$/;
 const MAX_AGENT_HOSTS = 50;
+// The same two fields come when an agent is created and when it is changed: one reading, one wording.
+const HOSTS_ERR = `hosts: null, or 1 to ${MAX_AGENT_HOSTS} names like data.example or 127.0.0.1:4021`;
+const HOURS_ERR = 'hours: null, or { "from": "HH:MM", "to": "HH:MM" } with two different times of the day, and optionally "days": numbers 0 (Sunday) to 6 (Saturday), each once';
+const isAgentHosts = (x: unknown): x is string[] | null => x === null || (Array.isArray(x) && x.length > 0 && x.length <= MAX_AGENT_HOSTS && x.every((h) => typeof h === "string" && AGENT_HOST.test(h)));
 const MAX_SELLER_RULES = 200;
 const CHANGES_KEEP = 500;
 interface Change { ts: number; what: "agent" | "pause" | "alerts" | "seller" | "rule" | "token"; agent?: string; host?: string; key: string; was: unknown; now: unknown }
@@ -2064,7 +2068,7 @@ const MAX_AGENT_END_MS = 5 * 366 * 86_400_000;
       const b = await jsonBody(); if (!b.ok) return;
       const v = b.value as Record<string, unknown> | null;
       if (typeof v !== "object" || v === null || Array.isArray(v)) return reply(res, 400, { error: "body must be a JSON object" });
-      for (const k of Object.keys(v)) if (!["id", "budget_usd", "cap_usd", "daily_budget_usd", "ends_ms"].includes(k)) return reply(res, 400, { error: `${k}: unknown field` });
+      for (const k of Object.keys(v)) if (!["id", "budget_usd", "cap_usd", "daily_budget_usd", "ends_ms", "weekly_budget_usd", "monthly_budget_usd", "seller_daily_budget_usd", "hosts", "hours"].includes(k)) return reply(res, 400, { error: `${k}: unknown field` });
       // An agent made for a while: the same end that can be set on its page later.
       const made = v["ends_ms"] ?? null;
       if (made !== null && (typeof made !== "number" || !Number.isSafeInteger(made) || made <= Date.now() || made > Date.now() + MAX_AGENT_END_MS)) {
@@ -2078,12 +2082,23 @@ const MAX_AGENT_END_MS = 5 * 366 * 86_400_000;
       if (cap !== null && (typeof cap !== "string" || !DEC6.test(cap) || toAtoms(cap, 6) <= 0n)) return reply(res, 400, { error: "cap_usd: must be null or a decimal string greater than 0" });
       const daily = v["daily_budget_usd"] ?? null;
       if (daily !== null && (typeof daily !== "string" || !DEC6.test(daily) || toAtoms(daily, 6) <= 0n)) return reply(res, 400, { error: "daily_budget_usd: must be null or a decimal string greater than 0" });
+      const LONGER = ["weekly_budget_usd", "monthly_budget_usd", "seller_daily_budget_usd"] as const;
+      for (const k of LONGER) {
+        const x = v[k] ?? null;
+        if (x !== null && (typeof x !== "string" || !DEC6.test(x) || toAtoms(x, 6) <= 0n)) return reply(res, 400, { error: `${k}: must be null or a decimal string greater than 0` });
+      }
+      if (!isAgentHosts(v["hosts"] ?? null)) return reply(res, 400, { error: HOSTS_ERR });
+      const madeHours = v["hours"] ?? null;
+      if (madeHours !== null && !isAgentHours(madeHours)) return reply(res, 400, { error: HOURS_ERR });
       if (agentIds().includes(id)) return reply(res, 409, { error: "agent id already exists" });
       const token = randomBytes(32).toString("hex");
       const hash = createHash("sha256").update(token).digest("hex");
       const rule: Policy["agents"][string] = { budget_usd: budget };
       if (cap !== null) rule.cap_usd = cap as string;
       if (daily !== null) rule.daily_budget_usd = daily as string;
+      for (const k of LONGER) if (typeof v[k] === "string") rule[k] = v[k];
+      if (Array.isArray(v["hosts"])) rule.hosts = [...new Set(v["hosts"] as string[])];
+      const hoursOf = madeHours === null ? null : cleanHours(madeHours as AgentHours);
       try {
         persist((raw) => {
           raw.agents = raw.agents ?? {};
@@ -2092,13 +2107,16 @@ const MAX_AGENT_END_MS = 5 * 366 * 86_400_000;
           raw.policy.agents = raw.policy.agents ?? {};
           raw.policy.agents[id] = rule;
           if (made !== null) { raw.agentEnds = typeof raw.agentEnds === "object" && raw.agentEnds !== null ? raw.agentEnds : {}; raw.agentEnds[id] = made; }
+          if (hoursOf !== null) { raw.agentHours = typeof raw.agentHours === "object" && raw.agentHours !== null ? raw.agentHours : {}; raw.agentHours[id] = hoursOf; }
         });
       } catch { return reply(res, 500, { error: "cannot write the config file; nothing changed" }); }
       if (made !== null) cfg.agentEnds[id] = made as number;
+      if (hoursOf !== null) cfg.agentHours[id] = hoursOf;
       Object.defineProperty(policy.agents, id, { value: rule, enumerable: true, writable: true, configurable: true });
       Object.defineProperty(cfg.agents, hash, { value: id, enumerable: true, writable: true, configurable: true });
       entries.set(`${id}\0${hash}`, Buffer.from(hash, "hex"));
-      noteChanges([{ what: "agent", agent: id, key: "created", was: null, now: budget }, ...(made !== null ? [{ what: "agent" as const, agent: id, key: "ends_ms", was: null, now: made }] : [])]);
+      noteChanges([{ what: "agent", agent: id, key: "created", was: null, now: budget }, ...(made !== null ? [{ what: "agent" as const, agent: id, key: "ends_ms", was: null, now: made }] : []),
+        ...["cap_usd", "daily_budget_usd", ...LONGER, "hosts", "hours"].filter((k) => (v[k] ?? null) !== null).map((k) => ({ what: "agent" as const, agent: id, key: k, was: null, now: k === "hours" ? hoursOf : k === "hosts" ? rule.hosts : v[k] }))]);
       return reply(res, 201, { id, token });
     }
 
@@ -2129,14 +2147,8 @@ const MAX_AGENT_END_MS = 5 * 366 * 86_400_000;
       const keys = Object.keys(v);
       for (const k of keys) if (!["budget_usd", "cap_usd", "daily_budget_usd", "weekly_budget_usd", "monthly_budget_usd", "seller_daily_budget_usd", "paused", "pause_minutes", "ends_ms", "hours", "hosts"].includes(k)) return reply(res, 400, { error: `${k}: unknown field` });
       // The sellers this agent may pay: host[:port] as the firewall sees it, or null for any seller the other rules allow.
-      let hosts: string[] | null = null;
-      if (Object.hasOwn(v, "hosts") && v["hosts"] !== null) {
-        const list = v["hosts"];
-        if (!Array.isArray(list) || list.length === 0 || list.length > MAX_AGENT_HOSTS || !list.every((x) => typeof x === "string" && AGENT_HOST.test(x))) {
-          return reply(res, 400, { error: `hosts: null, or 1 to ${MAX_AGENT_HOSTS} names like data.example or 127.0.0.1:4021` });
-        }
-        hosts = [...new Set(list as string[])];
-      }
+      if (!isAgentHosts(v["hosts"] ?? null)) return reply(res, 400, { error: HOSTS_ERR });
+      const hosts = Array.isArray(v["hosts"]) ? [...new Set(v["hosts"] as string[])] : null;
       if (Object.hasOwn(v, "paused") && typeof v["paused"] !== "boolean") return reply(res, 400, { error: "paused: must be true or false" });
       // pause_minutes: with "paused": true, the pause of this agent ends by itself that long from now.
       const pm = v["pause_minutes"];
@@ -2144,7 +2156,7 @@ const MAX_AGENT_END_MS = 5 * 366 * 86_400_000;
         return reply(res, 400, { error: `pause_minutes: a whole number from 1 to ${MAX_PAUSE_MINUTES}, and only with "paused": true` });
       }
       const agentUntil = typeof pm === "number" ? Date.now() + pm * 60_000 : undefined;
-      if (Object.hasOwn(v, "hours") && v["hours"] !== null && !isAgentHours(v["hours"])) return reply(res, 400, { error: 'hours: null, or { "from": "HH:MM", "to": "HH:MM" } with two different times of the day, and optionally "days": numbers 0 (Sunday) to 6 (Saturday), each once' });
+      if (Object.hasOwn(v, "hours") && v["hours"] !== null && !isAgentHours(v["hours"])) return reply(res, 400, { error: HOURS_ERR });
       const hours = Object.hasOwn(v, "hours") && v["hours"] !== null ? cleanHours(v["hours"] as AgentHours) : null;
       // ends_ms: the time from which nothing is signed for this agent; null takes the end away. A new end is in the future.
       const ends = v["ends_ms"];

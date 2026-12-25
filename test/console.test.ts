@@ -2586,4 +2586,28 @@ describe("M8 console", () => {
       assert.equal((await r.call(u(1))).json.paid?.usd6, "10000");
     } finally { await done(r); }
   });
+  it("an agent is made with all of its limits at once, or not at all", async () => {
+    const r = await rig();
+    const cfgOf = () => JSON.parse(fs.readFileSync(r.file, "utf8"));
+    try {
+      const all = { id: "whole", budget_usd: "1", cap_usd: "0.04", daily_budget_usd: "2", weekly_budget_usd: "5", monthly_budget_usd: "9", seller_daily_budget_usd: "0.5", hosts: ["data.example"], hours: { from: "00:00", to: "23:59", days: [0, 1, 2, 3, 4, 5, 6] } };
+      const before = JSON.stringify(cfgOf());
+      for (const bad of [{ hosts: [] }, { hosts: ["Not A Host"] }, { hosts: "data.example" }, { hours: { from: "09:00", to: "09:00" } }, { hours: 5 }, { weekly_budget_usd: "0" }, { monthly_budget_usd: 9 }, { seller_daily_budget_usd: "x" }]) {
+        assert.equal((await r.adm("POST", "/admin/agents", { ...all, ...bad })).status, 400, JSON.stringify(bad));
+      }
+      assert.equal(JSON.stringify(cfgOf()), before, "a refused agent left something in the config");
+      const made = await r.adm("POST", "/admin/agents", all);
+      assert.equal(made.status, 201);
+      const a = (await r.adm("GET", "/admin/state")).json.agents.find((x: any) => x.id === "whole");
+      const { id: _id, hours, ...plain } = all;
+      for (const [k, v] of Object.entries(plain)) assert.deepEqual(a[k], v, k);
+      assert.deepEqual([a.hours.from, a.hours.to], [hours.from, hours.to]);
+      assert.deepEqual([cfgOf().policy.agents.whole.hosts, cfgOf().agentHours.whole.to], [["data.example"], "23:59"]);
+      // From its first payment: the practice seller is not on its list.
+      const stop = await r.call(`http://${r.seller.host}/one1`, made.json.token as string);
+      assert.equal(stop.json.refused?.code, "HOST");
+      const keys = ((await r.adm("GET", "/admin/changes")).json.changes as any[]).filter((c) => c.agent === "whole").map((c) => c.key).sort();
+      assert.deepEqual(keys, ["cap_usd", "created", "daily_budget_usd", "hosts", "hours", "monthly_budget_usd", "seller_daily_budget_usd", "weekly_budget_usd"]);
+    } finally { await done(r); }
+  });
 });
