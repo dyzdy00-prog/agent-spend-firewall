@@ -1,6 +1,6 @@
 # agent-spend-firewall
 
-A spend firewall for AI agents that pay over [x402](https://github.com/x402-foundation/x402). The signing key and the spending rules live in a separate process the agent cannot reach.
+A spend firewall for AI agents that pay over [x402](https://github.com/x402-foundation/x402). The signing key and the spending rules live in a separate process and are never given to the agent. Its files have to be kept from the agent too: whoever can read them has the key ([SECURITY.md](SECURITY.md)).
 
 **Status: MVP on testnets (Base Sepolia, Solana devnet). Pre-release, no audit. Do not use with real keys or real money.**
 
