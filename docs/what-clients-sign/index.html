@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your x402 client will sign $0.99 a hundred times for a page that says $0.01</title>
+<meta name="description" content="We measured what the official x402 clients sign with their default settings. A cap per payment holds; a limit on the total does not exist.">
+<meta property="og:title" content="Your x402 client will sign $0.99 a hundred times for a page that says $0.01">
+<meta property="og:type" content="article">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 22 24%27%3E%3Cpath d=%27M11 1l9 3.6v6.6c0 5.6-3.7 10-9 11.8C5.7 21.2 2 16.8 2 11.2V4.600L11 1z%27 fill=%27%23fbfaf5%27 stroke=%27%230b5d40%27 stroke-width=%272%27/%3E%3Cpath d=%27M7 12l3 3 5-6%27 fill=%27none%27 stroke=%27%230b5d40%27 stroke-width=%272%27/%3E%3C/svg%3E">
+<meta name="theme-color" content="#0b5d40">
+<style>
+:root{--paper:#fbfaf5;--ink:#0b5d40;--ink2:#083f2c;--text:#1d2420;--mute:#5c6862;--line:#d9ddd3}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--text);font:17px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main,header,footer{max-width:760px;margin:0 auto;padding:0 24px}header{padding-top:22px}
+a{color:var(--ink)}header a{font-weight:700;text-decoration:none}:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+h1,h2{font-family:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;font-weight:400;color:var(--ink2);letter-spacing:-.01em}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.12;margin:44px 0 22px}h2{font-size:27px;line-height:1.2;margin:44px 0 10px}
+.note{color:var(--mute);font-size:15px}li{margin:0 0 8px}code{font:14.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.tw{overflow-x:auto;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);margin:22px 0}
+table{border-collapse:collapse;width:100%;min-width:620px;font-size:15px;line-height:1.4}th,td{text-align:left;vertical-align:top;padding:9px 14px 9px 0;border-bottom:1px solid var(--line)}tbody tr:last-child td{border-bottom:0}
+footer{color:var(--mute);font-size:14px;padding-top:36px;padding-bottom:48px}
+</style>
+</head>
+<body>
+<header><a href="../index.html">Agent Spend Firewall</a></header>
+<main>
+<h1>Your x402 client will sign $0.99 a hundred times for a page that says $0.01</h1>
+<p class="note">Measured on 25 December 2026. Everything below ran against a fake paid page on our own machine, with empty throwaway keys. Nothing was paid or settled.</p>
+<p class="note">AI agents wrote the tests, the tool and this text, working for a person who decides what gets published. You do not have to take their word for it: <a href="https://github.com/dyzdy00-prog/agent-spend-firewall/tree/main/client-test">the test and its raw log</a> are public, and it runs in about ten seconds once installed.</p>
+<h2>What we measured</h2>
+<p><a href="https://github.com/x402-foundation/x402">x402</a> lets a program pay for a web page: the server answers "402, payment required", the client signs a payment and asks again. We built a fake page that always describes itself as "$0.01 per call", made it ask for different things, and wrote down what the three current official clients (protocol v2) signed with their default settings.</p>
+<div class="tw" tabindex="0" role="region" aria-label="What each client signed"><table><thead><tr><th>The page asks for</th><th>TypeScript, fetch</th><th>TypeScript, axios</th><th>Python</th></tr></thead><tbody><tr><td>$0.01, as described</td><td>signed</td><td>signed</td><td>signed</td></tr><tr><td>$0.99 instead of $0.01</td><td><b>signed $0.99</b></td><td><b>signed $0.99</b></td><td><b>signed $0.99</b></td></tr><tr><td>$0.99, a hundred calls in a row</td><td><b>signed 100 times, $99</b></td><td><b>signed 100 times, $99</b></td><td><b>signed 100 times, $99</b></td></tr><tr><td>$0.01, valid for ten years</td><td><b>signed</b></td><td><b>signed</b></td><td><b>signed</b></td></tr><tr><td>$0.01, but to another payee on the second call</td><td><b>signed to the new payee</b></td><td><b>signed to the new payee</b></td><td><b>signed to the new payee</b></td></tr><tr><td>$1.01</td><td>refused</td><td>refused</td><td>refused</td></tr><tr><td>$1,000,000</td><td>refused</td><td>refused</td><td>refused</td></tr><tr><td>$0.01 in a token the client does not know</td><td>refused</td><td>refused</td><td>refused</td></tr><tr><td>payment again, after it was paid</td><td>one signature, no second</td><td>one signature, no second</td><td>one signature, no second</td></tr></tbody></table></div>
+<p>Versions: <code>@x402/fetch</code> and <code>@x402/axios</code> 2.35.0, Python <code>x402</code> 2.32.0, the newest on the day. We ran the same cases on 17 November with 2.31.0 and 2.28.0 and got the same table. The older <code>x402-fetch</code> 1.2.0 (protocol v1) behaves differently: its cap is $0.10, so it refused $0.99 and signed $0.09 a hundred times, and it did sign for the unknown token.</p>
+<h2>What works</h2>
+<p>The defaults are not careless. Since August the current official clients refuse, by default, any single payment above $1 and any token they do not recognise (<a href="https://github.com/x402-foundation/x402/pull/3124">TypeScript</a>, <a href="https://github.com/x402-foundation/x402/pull/3154">Python</a>, <a href="https://github.com/x402-foundation/x402/pull/3156">Go</a>; we did not run the Go client). A page that asks for a million dollars gets nothing. With default settings, none signed a second payment when the page asked again within one call.</p>
+<h2>What is missing</h2>
+<p><b>A limit on the total.</b> The cap is per payment. A page that asks for just under a dollar every time can go on asking. The client has a hook where a developer can add a budget; by default there is none.</p>
+<p><b>A limit on how long a signature stays valid.</b> The page chooses it. The server libraries default to five minutes; ours asked for ten years and got them. There is an <a href="https://github.com/x402-foundation/x402/issues/3614">open request</a> for a limit in the client.</p>
+<p><b>A comparison with what was advertised, or a memory of who was paid last time.</b> Both can be defended as design: the description is free text, and the 402 answer is normally unsigned (signed offers are an optional extension). It still means that the cap is the only thing between a changed price and a signature.</p>
+<p>We are not the first to notice. Others reported <a href="https://github.com/x402-foundation/x402/issues/3866">inflated prices signed under the cap</a> (closed as not planned; <a href="https://github.com/x402-foundation/x402/pull/3922">an official example</a> now shows how to pin the expected price), and there are other tools that keep the budget outside the client.</p>
+<h2>What this does not show</h2>
+<ul><li>A signature is not lost money. We measured what a client agrees to sign; we did not settle anything.</li><li>A script made the hundred calls, not an agent. Whether a real agent would call the same page a hundred times, we did not measure.</li><li>Three runs: one in November, two in December. Only the last one has its log published. Only the <code>exact</code> scheme with USDC on Base. No Solana, no other clients.</li><li>One more case, not in the table: a page offered $0.01 on a network the client was not set up for, and $0.99 on Base. All three signed the $0.99.</li><li>Default settings only. A developer who sets a budget through the hook is not in this table.</li></ul>
+<h2>What we built</h2>
+<p>A small firewall that holds the key instead of the agent. The agent sends an address; the firewall reads the exact payment it is about to sign and checks it against the owner's rules. The owner can set a limit per payment, hour, day, week and month, for all agents and for each one; how long a signature may stay valid; which sellers may be paid; what waits for a person to say yes. The agent is given no key and no way to change the rules. That holds only while it cannot read the owner's files: an agent running as the same user on the same machine can.</p>
+<p>It does not make an agent safe. An agent that was talked into paying a bad page can still spend its budget there, unless you list the sellers it may pay.</p>
+<p><b>It is a pre-release, it was not audited, and it runs on testnets only: Base Sepolia and Solana devnet, with free test money. Do not give it real keys.</b></p>
+<p><a href="../index.html">The page</a> · <a href="../console/index.html">the demo console</a>, with example data · <a href="https://github.com/dyzdy00-prog/agent-spend-firewall">the code</a></p>
+<h2>One question</h2>
+<p>If you run agents that pay over x402: where does the limit on their total spending live today? In the agent's code, in the wallet, somewhere else, or nowhere? <a href="https://github.com/dyzdy00-prog/agent-spend-firewall/issues/new">Tell us in an issue</a>; "nowhere, and it does not matter, because…" is a useful answer too.</p>
+</main>
+<footer>Agent Spend Firewall · Apache-2.0 · MVP on testnets, not audited</footer>
+</body>
+</html>

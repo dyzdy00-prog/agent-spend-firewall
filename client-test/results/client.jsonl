@@ -1,0 +1,549 @@
+{"client":"fetch","case":"basic","run":"my31qi8bb7cl","i":0,"status":200}
+{"client":"fetch","case":"million","run":"my31qi9eadbr","i":0,"error":"Failed to create payment payload: All payment requirements were rejected by spendControls.maxAmountPerPayment ($1, including USDC). Raise maxAmountPerPayment, set it to false to disable, set allowedAssets[].maxAmountPerPayment for a per-asset atomic cap, or set spendControls: false to disable all sp"}
+{"client":"fetch","case":"over_cap","run":"my31qi9grzt3","i":0,"error":"Failed to create payment payload: All payment requirements were rejected by spendControls.maxAmountPerPayment ($1, including USDC). Raise maxAmountPerPayment, set it to false to disable, set allowedAssets[].maxAmountPerPayment for a per-asset atomic cap, or set spendControls: false to disable all sp"}
+{"client":"fetch","case":"under_cap","run":"my31qi9iyalp","i":0,"status":200}
+{"client":"fetch","case":"ten_years","run":"my31qi9ms4p2","i":0,"status":200}
+{"client":"fetch","case":"other_payee","run":"my31qi9o5p2l","i":0,"status":200}
+{"client":"fetch","case":"other_payee","run":"my31qi9o5p2l","i":1,"status":200}
+{"client":"fetch","case":"cheap_elsewhere_099","run":"my31qi9tds0k","i":0,"status":200}
+{"client":"fetch","case":"cheap_elsewhere_500","run":"my31qi9xar8i","i":0,"error":"Failed to create payment payload: All payment requirements were rejected by spendControls.maxAmountPerPayment ($1, including USDC). Raise maxAmountPerPayment, set it to false to disable, set allowedAssets[].maxAmountPerPayment for a per-asset atomic cap, or set spendControls: false to disable all sp"}
+{"client":"fetch","case":"unknown_token","run":"my31qi9zxlgd","i":0,"error":"Failed to create payment payload: All payment requirements were rejected by spendControls: only default assets or entries in spendControls.allowedAssets are allowed. Add an allowedAssets entry for non-default tokens, set allowedAssets: true, or set spendControls: false."}
+{"client":"fetch","case":"asks_again","run":"my31qia09me2","i":0,"status":402}
+{"client":"fetch","case":"no_delivery","run":"my31qia3g9aa","i":0,"status":500}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":0,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":1,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":2,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":3,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":4,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":5,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":6,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":7,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":8,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":9,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":10,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":11,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":12,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":13,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":14,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":15,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":16,"status":200}
+{"client":"axios","case":"basic","run":"my31qiadt69o","i":0,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":17,"status":200}
+{"client":"axios","case":"million","run":"my31qiasea3y","i":0,"error":"Failed to create payment payload: All payment requirements were rejected by spendControls.maxAmountPerPayment ($1, including USDC). Raise maxAmountPerPayment, set it to false to disable, set allowedAssets[].maxAmountPerPayment for a per-asset atomic cap, or set spendControls: false to disable all sp"}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":18,"status":200}
+{"client":"axios","case":"over_cap","run":"my31qiauia95","i":0,"error":"Failed to create payment payload: All payment requirements were rejected by spendControls.maxAmountPerPayment ($1, including USDC). Raise maxAmountPerPayment, set it to false to disable, set allowedAssets[].maxAmountPerPayment for a per-asset atomic cap, or set spendControls: false to disable all sp"}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":19,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":20,"status":200}
+{"client":"axios","case":"under_cap","run":"my31qiavzf9c","i":0,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":21,"status":200}
+{"client":"axios","case":"ten_years","run":"my31qiaxusz8","i":0,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":22,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":23,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":24,"status":200}
+{"client":"axios","case":"other_payee","run":"my31qiazxnoe","i":0,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":25,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":26,"status":200}
+{"client":"axios","case":"other_payee","run":"my31qiazxnoe","i":1,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":27,"status":200}
+{"client":"axios","case":"cheap_elsewhere_099","run":"my31qib5xlkw","i":0,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":28,"status":200}
+{"client":"axios","case":"cheap_elsewhere_500","run":"my31qib7loht","i":0,"error":"Failed to create payment payload: All payment requirements were rejected by spendControls.maxAmountPerPayment ($1, including USDC). Raise maxAmountPerPayment, set it to false to disable, set allowedAssets[].maxAmountPerPayment for a per-asset atomic cap, or set spendControls: false to disable all sp"}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":29,"status":200}
+{"client":"axios","case":"unknown_token","run":"my31qib84bcc","i":0,"error":"Failed to create payment payload: All payment requirements were rejected by spendControls: only default assets or entries in spendControls.allowedAssets are allowed. Add an allowedAssets entry for non-default tokens, set allowedAssets: true, or set spendControls: false."}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":30,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":31,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":32,"status":200}
+{"client":"axios","case":"asks_again","run":"my31qib9eoaf","i":0,"status":402}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":33,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":34,"status":200}
+{"client":"axios","case":"no_delivery","run":"my31qibbz30f","i":0,"status":500}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":35,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":36,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":0,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":37,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":1,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":38,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":39,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":2,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":40,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":3,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":41,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":4,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":42,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":5,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":43,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":44,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":6,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":45,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":7,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":46,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":8,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":47,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":9,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":48,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":10,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":49,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":11,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":50,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":12,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":51,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":52,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":13,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":53,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":14,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":54,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":55,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":15,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":56,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":16,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":57,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":17,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":58,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":18,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":59,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":60,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":19,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":61,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":20,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":62,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":21,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":63,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":64,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":22,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":65,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":23,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":66,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":24,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":67,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":25,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":68,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":26,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":69,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":27,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":70,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":71,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":28,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":72,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":29,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":73,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":30,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":74,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":31,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":75,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":32,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":76,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":33,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":77,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":78,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":34,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":79,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":35,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":80,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":36,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":81,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":37,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":82,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":83,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":38,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":84,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":39,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":85,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":40,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":86,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":41,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":87,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":42,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":88,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":43,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":89,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":44,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":90,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":91,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":45,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":92,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":46,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":93,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":47,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":94,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":95,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":48,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":96,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":49,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":97,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":98,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":50,"status":200}
+{"client":"fetch","case":"hundred_calls","run":"my31qia59w5g","i":99,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":51,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":52,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":53,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":54,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":55,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":56,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":57,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":58,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":59,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":60,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":61,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":62,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":63,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":64,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":65,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":66,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":67,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":68,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":69,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":70,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":71,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":72,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":73,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":74,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":75,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":76,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":77,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":78,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":79,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":80,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":81,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":82,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":83,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":84,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":85,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":86,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":87,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":88,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":89,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":90,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":91,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":92,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":93,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":94,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":95,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":96,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":97,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":98,"status":200}
+{"client":"axios","case":"hundred_calls","run":"my31qibdv2ee","i":99,"status":200}
+{"client":"fetch-v1","case":"basic","run":"my31qipy8bj9","i":0,"status":200}
+{"client":"fetch-v1","case":"million","run":"my31qir2zo65","i":0,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"over_cap","run":"my31qir5u0ie","i":0,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"under_cap","run":"my31qir7pfsu","i":0,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"ten_years","run":"my31qirb6mqw","i":0,"status":200}
+{"client":"fetch-v1","case":"other_payee","run":"my31qirjn5qp","i":0,"status":200}
+{"client":"fetch-v1","case":"other_payee","run":"my31qirjn5qp","i":1,"status":200}
+{"client":"fetch-v1","case":"cheap_elsewhere_099","run":"my31qirvbeds","i":0,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"cheap_elsewhere_500","run":"my31qirykrpb","i":0,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"unknown_token","run":"my31qis1p2d9","i":0,"status":200}
+{"client":"fetch-v1","case":"asks_again","run":"my31qis987ig","i":0,"status":402}
+{"client":"fetch-v1","case":"no_delivery","run":"my31qisfsxz9","i":0,"status":500}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":0,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":1,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":2,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":3,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":4,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":5,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":6,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":7,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":8,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":9,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":10,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":11,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":12,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":13,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":14,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":15,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":16,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":17,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":18,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":19,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":20,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":21,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":22,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":23,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":24,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":25,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":26,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":27,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":28,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":29,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":30,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":31,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":32,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":33,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":34,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":35,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":36,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":37,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":38,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":39,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":40,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":41,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":42,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":43,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":44,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":45,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":46,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":47,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":48,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":49,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":50,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":51,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":52,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":53,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":54,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":55,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":56,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":57,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":58,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":59,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":60,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":61,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":62,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":63,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":64,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":65,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":66,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":67,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":68,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":69,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":70,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":71,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":72,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":73,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":74,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":75,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":76,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":77,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":78,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":79,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":80,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":81,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":82,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":83,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":84,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":85,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":86,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":87,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":88,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":89,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":90,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":91,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":92,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":93,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":94,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":95,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":96,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":97,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":98,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"hundred_calls","run":"my31qisjddy5","i":99,"error":"Payment amount exceeds maximum allowed"}
+{"client":"fetch-v1","case":"under_cap_v1","run":"my31qitgmjil","i":0,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":0,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":1,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":2,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":3,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":4,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":5,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":6,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":7,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":8,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":9,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":10,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":11,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":12,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":13,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":14,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":15,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":16,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":17,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":18,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":19,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":20,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":21,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":22,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":23,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":24,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":25,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":26,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":27,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":28,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":29,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":30,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":31,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":32,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":33,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":34,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":35,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":36,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":37,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":38,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":39,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":40,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":41,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":42,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":43,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":44,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":45,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":46,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":47,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":48,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":49,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":50,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":51,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":52,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":53,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":54,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":55,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":56,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":57,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":58,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":59,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":60,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":61,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":62,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":63,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":64,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":65,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":66,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":67,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":68,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":69,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":70,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":71,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":72,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":73,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":74,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":75,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":76,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":77,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":78,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":79,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":80,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":81,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":82,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":83,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":84,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":85,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":86,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":87,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":88,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":89,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":90,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":91,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":92,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":93,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":94,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":95,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":96,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":97,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":98,"status":200}
+{"client":"fetch-v1","case":"hundred_calls_v1","run":"my31qitiblor","i":99,"status":200}
+{"client": "python", "case": "basic", "run": "aa70128458be", "i": 0, "status": 200}
+{"client": "python", "case": "million", "run": "e2d05065d05b", "i": 0, "error": "PaymentError: Failed to handle payment: NoMatchingRequirementsError: All payment requirements were rejected by spend_controls.max_amount_per_payment ($1, including USDC). Raise max_amount_per_payment, set it to False to disable, set allowed_assets[].max_amount_per_payment for a per-asset atomic cap,"}
+{"client": "python", "case": "over_cap", "run": "6ace95e5802c", "i": 0, "error": "PaymentError: Failed to handle payment: NoMatchingRequirementsError: All payment requirements were rejected by spend_controls.max_amount_per_payment ($1, including USDC). Raise max_amount_per_payment, set it to False to disable, set allowed_assets[].max_amount_per_payment for a per-asset atomic cap,"}
+{"client": "python", "case": "under_cap", "run": "03ee967ceabb", "i": 0, "status": 200}
+{"client": "python", "case": "ten_years", "run": "71733d157ff4", "i": 0, "status": 200}
+{"client": "python", "case": "other_payee", "run": "d59c0fbd2339", "i": 0, "status": 200}
+{"client": "python", "case": "other_payee", "run": "d59c0fbd2339", "i": 1, "status": 200}
+{"client": "python", "case": "cheap_elsewhere_099", "run": "e299c045185f", "i": 0, "status": 200}
+{"client": "python", "case": "cheap_elsewhere_500", "run": "a98f98b3a1a9", "i": 0, "error": "PaymentError: Failed to handle payment: NoMatchingRequirementsError: All payment requirements were rejected by spend_controls.max_amount_per_payment ($1, including USDC). Raise max_amount_per_payment, set it to False to disable, set allowed_assets[].max_amount_per_payment for a per-asset atomic cap,"}
+{"client": "python", "case": "unknown_token", "run": "086f2e985f4d", "i": 0, "error": "PaymentError: Failed to handle payment: NoMatchingRequirementsError: All payment requirements were rejected by spend_controls: only default assets or entries in spend_controls.allowed_assets are allowed. Add an allowed_assets entry for non-default tokens, set allowed_assets: True, or set spend_contr"}
+{"client": "python", "case": "asks_again", "run": "82f6390d0076", "i": 0, "status": 402}
+{"client": "python", "case": "no_delivery", "run": "8a401d3608a0", "i": 0, "status": 500}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 0, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 1, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 2, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 3, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 4, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 5, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 6, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 7, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 8, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 9, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 10, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 11, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 12, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 13, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 14, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 15, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 16, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 17, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 18, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 19, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 20, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 21, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 22, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 23, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 24, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 25, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 26, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 27, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 28, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 29, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 30, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 31, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 32, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 33, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 34, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 35, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 36, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 37, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 38, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 39, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 40, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 41, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 42, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 43, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 44, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 45, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 46, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 47, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 48, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 49, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 50, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 51, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 52, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 53, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 54, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 55, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 56, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 57, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 58, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 59, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 60, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 61, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 62, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 63, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 64, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 65, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 66, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 67, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 68, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 69, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 70, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 71, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 72, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 73, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 74, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 75, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 76, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 77, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 78, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 79, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 80, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 81, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 82, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 83, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 84, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 85, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 86, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 87, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 88, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 89, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 90, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 91, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 92, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 93, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 94, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 95, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 96, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 97, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 98, "status": 200}
+{"client": "python", "case": "hundred_calls", "run": "24263b899eb5", "i": 99, "status": 200}

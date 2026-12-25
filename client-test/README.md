@@ -1,0 +1,33 @@
+# What do x402 clients sign by default?
+
+A fake paid page on `127.0.0.1` that always describes itself as "$0.01 per call" and asks for something else, and four clients with their default settings: `@x402/fetch`, `@x402/axios`, the Python `x402`, and the older `x402-fetch` (protocol v1). It writes down what each of them signed.
+
+Nothing is paid. The keys are made in memory, hold nothing and are written nowhere. The page settles nothing, and each client may connect to the fake page only: any other connection is refused and written to `results/outside.jsonl` (there is no such file here, because none was tried).
+
+The write-up: https://dyzdy00-prog.github.io/agent-spend-firewall/what-clients-sign/
+
+## Run it
+
+Node 23.6 or newer and Python 3.12, on macOS or Linux.
+
+```
+npm ci --ignore-scripts
+python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
+mkdir earlier && mv results/*.jsonl earlier/
+./run.sh
+```
+
+To try newer clients, change the versions in `package.json` and `requirements.txt`.
+
+## What is here
+
+| File | What it is |
+|---|---|
+| `server.mjs` | the fake page; `CASES` lists what it asks for |
+| `client.mjs`, `client.py` | the clients |
+| `table.mjs` | counts the log |
+| `results/log.jsonl` | what was asked and what was signed, 25 December 2026; signatures are left out |
+| `results/client.jsonl` | what each call returned to its caller |
+| `results/TABLE.md` | the table |
+
+A signed authorization is not lost money: this measures what a client agrees to sign. The page does not check the signatures.

@@ -12,7 +12,7 @@ The owner console, here with the demo data from `docs/console/`. More screens: [
 
 ## The problem
 
-The official x402 client caps a single payment at $1 by default. It does not limit what an agent spends over time, how long a signed authorization stays valid, or who gets paid. In our measurements the default client signed 100 authorizations of $0.99 for a page that advertised $0.01 per call, and signed an authorization valid for ten years. Any limit that lives inside the agent can be removed by a compromised agent.
+The official x402 client caps a single payment at $1 by default. It does not limit what an agent spends over time, how long a signed authorization stays valid, or who gets paid. In our measurements the default client signed 100 authorizations of $0.99 for a page that advertised $0.01 per call, and signed an authorization valid for ten years ([what we measured](https://dyzdy00-prog.github.io/agent-spend-firewall/what-clients-sign/), [the test and its log](client-test/)). Any limit that lives inside the agent can be removed by a compromised agent.
 
 ## How it works
 
