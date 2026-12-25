@@ -800,7 +800,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
         if (!dec.test(a.budget_usd) || !(Number(a.budget_usd) > 0)) return Promise.reject(new Error("budget must be a positive amount"));
         if (a.daily_budget_usd != null && (!dec.test(a.daily_budget_usd) || !(Number(a.daily_budget_usd) > 0))) return Promise.reject(new Error("daily limit must be a positive amount"));
         if (a.ends_ms != null && (typeof a.ends_ms !== "number" || a.ends_ms <= Date.now())) return Promise.reject(new Error("ends_ms: null, or a time in the future (milliseconds since 1970), at most five years from now"));
-        agents.push({ id: a.id, budget_usd: a.budget_usd, cap_usd: null, daily_budget_usd: a.daily_budget_usd || null, revoked: false, ends_ms: a.ends_ms || null });
+        agents.push({ id: a.id, budget_usd: a.budget_usd, cap_usd: a.cap_usd || null, daily_budget_usd: a.daily_budget_usd || null, revoked: false, ends_ms: a.ends_ms || null });
         noteD([{ what: "agent", agent: a.id, key: "created", was: null, now: a.budget_usd }].concat(a.ends_ms ? [{ what: "agent", agent: a.id, key: "ends_ms", was: null, now: a.ends_ms }] : []));
         var b = new Uint8Array(32); crypto.getRandomValues(b);
         return Promise.resolve({ id: a.id, token: Array.prototype.map.call(b, function (x) { return ("0" + x.toString(16)).slice(-2); }).join("") });
@@ -1941,13 +1941,18 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
   function likeCard(a) {
     var nm = h("input", { type: "text", id: "agLikeId", placeholder: "name of the new agent", maxlength: "40", "aria-label": "Name of the new agent" });
     var go = function () {
-      var id = nm.value.trim(), body = { id: id, budget_usd: a.budget_usd, cap_usd: null }, more = {}, n = 0;
+      var id = nm.value.trim(), body = { id: id, budget_usd: a.budget_usd, cap_usd: a.cap_usd || null }, more = {}, n = 0;
       if (a.daily_budget_usd) body.daily_budget_usd = a.daily_budget_usd;
       ["weekly_budget_usd", "monthly_budget_usd", "seller_daily_budget_usd", "hosts", "hours"].forEach(function (k) { if (a[k] != null) { more[k] = a[k]; n++; } });
       S.likeMsg = null;
       api.createAgent(body).then(function (r) {
         return (n ? api.updateAgent(id, more) : Promise.resolve()).then(function () { tokenModal(r); changed(); },
-          function (e) { S.likeMsg = "The agent \u201c" + id + "\u201d was created with the hourly" + (a.daily_budget_usd ? " and daily" : "") + " budget only: " + e.message + ". Set the rest on its page."; tokenModal(r); changed(); });
+          // Without the rest it could pay sellers, or at hours, that this one may not: it is paused until the owner has looked.
+          function (e) {
+            var said = function (end) { S.likeMsg = "The agent \u201c" + id + "\u201d was created, but not all of its limits could be set: " + e.message + ". " + end; tokenModal(r); changed(); };
+            return api.updateAgent(id, { paused: true }).then(function () { said("It is paused. Set the rest on its page, then resume it."); },
+              function () { said("It could not be paused either, and may pay more freely than this one: revoke it, or set the rest on its page now."); });
+          });
       }, function (e) { S.likeMsg = plainErr(e.message, AGENT_KEYS); render(); });
     };
     var carried = ["its budgets"].concat(a.hosts ? ["the sellers it may pay"] : [], a.hours ? ["its hours"] : []);
