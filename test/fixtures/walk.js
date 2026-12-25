@@ -440,6 +440,11 @@
       await sleep(2500); out.idle.early = !document.querySelector("nav");                       // touched a moment ago: still in
       // The page's checker runs every two seconds, and at its first sight of a fresh sign-in it starts the time anew. On a slow
       // machine that can come after this line, so the old time is written again whenever the checker has put a new one there.
+      // Here too a refresh is under way: its answer is held back until the page has signed itself out.
+      var letGo2, gate2 = new Promise(function (r) { letGo2 = r; }), held2 = 0;
+      OC.api.state = function () { return stateWas.call(OC.api).then(function (s) { held2++; return gate2.then(function () { return s; }); }); };
+      OC.changed();
+      await need("an answer held back while the page is left open", function () { return held2; });
       await need("the token box after being left open", function () {
         var box = document.getElementById("loginTok"); if (box) return box;
         if (Date.now() - Number(sessionStorage.getItem("asf-touched")) < 15 * 60000) sessionStorage.setItem("asf-touched", String(Date.now() - 16 * 60000));
@@ -447,6 +452,8 @@
       });
       out.idle.said = document.querySelector(".login .sub").innerText.replace(/\s+/g, " ").trim().slice(0, 73);
       out.idle.token = sessionStorage.getItem("asf-admin") === null ? "forgotten" : "kept";
+      OC.api.state = stateWas; letGo2(); await sleep(2000);
+      out.idle.stayed = !!document.getElementById("loginTok") && !document.querySelector("nav");
       document.getElementById("loginTok").value = held; document.getElementById("loginGo").click();
       await need("the console again, after being left open", function () { return document.querySelector("nav"); });
       await sleep(4500); out.idle.back = !!document.querySelector("nav");                         // the old time does not sign the owner out again
@@ -463,10 +470,14 @@
       var ownerOffered = !!(await need("One more day, offered to the owner", function () { return document.getElementById("stDay-" + va); }));
       document.getElementById("outBtn").click();
       (await need("the token box, for the view-only token", function () { return document.getElementById("loginTok"); })).value = viewTok; document.getElementById("loginGo").click();
-      var vb = await need("the bar that says looking only", function () { return document.getElementById("viewBar"); });
+      var vb = await need("the bar that says looking only", function () { return document.getElementById("viewBar"); }), barSays = vb.innerText.replace(/\s+/g, " ").trim().slice(0, 68);
       var vcard = await need("the card of agents that cannot pay, as the viewer sees it", function () { return document.getElementById("stoppedCard"); });
       var offered = [ownerOffered, /Its time ended at /.test(vcard.innerText.replace(/\s+/g, " ")), vcard.querySelectorAll("button").length];
-      out.looking = { bar: vb.innerText.replace(/\s+/g, " ").trim().slice(0, 68), stop: !document.getElementById("stopBtn").hidden, card: !!document.getElementById("viewCard"), offered: offered };
+      // The same for an agent that still pays and has an hour left: the viewer sees until when, and no button. The end is set with the owner's token.
+      var ownPut = await fetch("/admin/agents/" + encodeURIComponent(va), { method: "PUT", headers: { authorization: "Bearer " + held, "content-type": "application/json" }, body: JSON.stringify({ ends_ms: Date.now() + 3600000 }) });
+      var scard = await need("the card of agents about to end, as the viewer sees it", function () { return document.getElementById("soonCard"); });
+      offered.push(ownPut.status, /May pay until /.test(scard.innerText), scard.querySelectorAll("button").length);
+      out.looking = { bar: barSays, stop: !document.getElementById("stopBtn").hidden, card: !!document.getElementById("viewCard"), offered: offered };
       look("looking only");
       var seenPages = 0;
       for (var vp of ["Overview", "Approvals", "Activity", "Agents", "Sellers", "Report", "Rules", "Connect"]) { await nav(vp); await sleep(300); if (document.getElementById("viewBar") && document.querySelector("main").innerText.length > 200) seenPages++; look("looking only: " + vp); }
