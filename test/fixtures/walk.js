@@ -295,6 +295,20 @@
     (await need("an agent's page", function () { return [].slice.call(document.querySelectorAll("main a.lnk")).filter(function (x) { return /^#agent\//.test(x.getAttribute("href")); })[0]; })).click();
     type(await need("its hourly budget", function () { return document.getElementById("lmBudget"); }), "0.90");
     (await btn(/^Save limits$/)).click(); await need("saved", function () { var m = document.getElementById("lmMsg"); return m && /Saved/.test(m.innerText); });
+    // Its own limit for a single payment, among the others: wrong, set, and taken away.
+    {
+      var cid = document.getElementById("agLike").getAttribute("data-of"), capNow = function () { return window.__asfConsole.S.state.agents.filter(function (a) { return a.id === cid; })[0].cap_usd; };
+      var setCap = async function (v, re) {
+        type(await need("its limit for a single payment", function () { return document.getElementById("lmCap"); }), v);
+        (await btn(/^Save limits$/)).click();
+        return (await need("the answer to " + (v || "an empty limit"), function () { var m = document.getElementById("lmMsg"); return m && re.test(m.innerText) ? m : null; })).innerText.trim();
+      };
+      out.agCap = [await setCap("abc", /single payment/i)];
+      await setCap("0.02", /^Saved/); await need("the limit in the state", function () { return capNow() === "0.02"; });
+      look("an agent with its own limit for a single payment");
+      out.agCap.push(document.getElementById("lmCap").value, window.__asfConsole.whyOf({ code: "CAP", reason: "payment exceeds this agent's own per-payment cap" }), window.__asfConsole.whyOf({ code: "CAP", reason: "payment exceeds per-payment cap" }));
+      await setCap("", /^Saved/); await need("the limit taken away", function () { return capNow() == null; });
+    }
     // On the same page the agent is given an end, a week from now, and the end is taken away again.
     {
       var endIn = await need("the end of an agent", function () { return document.getElementById("agEndIn"); });

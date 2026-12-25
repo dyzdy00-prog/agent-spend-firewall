@@ -2127,7 +2127,7 @@ const MAX_AGENT_END_MS = 5 * 366 * 86_400_000;
       const v = b.value as Record<string, unknown> | null;
       if (typeof v !== "object" || v === null || Array.isArray(v)) return reply(res, 400, { error: "body must be a JSON object" });
       const keys = Object.keys(v);
-      for (const k of keys) if (!["budget_usd", "daily_budget_usd", "weekly_budget_usd", "monthly_budget_usd", "seller_daily_budget_usd", "paused", "pause_minutes", "ends_ms", "hours", "hosts"].includes(k)) return reply(res, 400, { error: `${k}: unknown field` });
+      for (const k of keys) if (!["budget_usd", "cap_usd", "daily_budget_usd", "weekly_budget_usd", "monthly_budget_usd", "seller_daily_budget_usd", "paused", "pause_minutes", "ends_ms", "hours", "hosts"].includes(k)) return reply(res, 400, { error: `${k}: unknown field` });
       // The sellers this agent may pay: host[:port] as the firewall sees it, or null for any seller the other rules allow.
       let hosts: string[] | null = null;
       if (Object.hasOwn(v, "hosts") && v["hosts"] !== null) {
@@ -2155,13 +2155,13 @@ const MAX_AGENT_END_MS = 5 * 366 * 86_400_000;
       const amount = (x: unknown): x is string => typeof x === "string" && DEC6.test(x) && toAtoms(x, 6) > 0n;
       if (Object.hasOwn(v, "budget_usd") && !amount(v["budget_usd"])) return reply(res, 400, { error: "budget_usd: must be a decimal string greater than 0" });
       if (Object.hasOwn(v, "daily_budget_usd") && v["daily_budget_usd"] !== null && !amount(v["daily_budget_usd"])) return reply(res, 400, { error: "daily_budget_usd: must be null or a decimal string greater than 0" });
-      for (const k of ["weekly_budget_usd", "monthly_budget_usd", "seller_daily_budget_usd"]) {
+      for (const k of ["cap_usd", "weekly_budget_usd", "monthly_budget_usd", "seller_daily_budget_usd"]) {
         if (Object.hasOwn(v, k) && v[k] !== null && !amount(v[k])) return reply(res, 400, { error: `${k}: must be null or a decimal string greater than 0` });
       }
       const snap = (): Record<string, unknown> => ({ ...(stateJson().agents.find((a) => a.id === id) as Record<string, unknown> | undefined) });
       const wasAgent = snap();
       const set = (r: Record<string, unknown>) => {
-        for (const k of ["weekly_budget_usd", "monthly_budget_usd", "seller_daily_budget_usd"]) if (Object.hasOwn(v, k)) { if (v[k] === null) delete r[k]; else r[k] = v[k]; }
+        for (const k of ["cap_usd", "weekly_budget_usd", "monthly_budget_usd", "seller_daily_budget_usd"]) if (Object.hasOwn(v, k)) { if (v[k] === null) delete r[k]; else r[k] = v[k]; }
         if (Object.hasOwn(v, "budget_usd")) r["budget_usd"] = v["budget_usd"];
         if (Object.hasOwn(v, "daily_budget_usd")) { if (v["daily_budget_usd"] === null) delete r["daily_budget_usd"]; else r["daily_budget_usd"] = v["daily_budget_usd"]; }
         if (Object.hasOwn(v, "hosts")) { if (hosts === null) delete r["hosts"]; else r["hosts"] = hosts; }

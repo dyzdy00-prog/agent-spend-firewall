@@ -87,7 +87,7 @@ function evaluate(intent               , policy        , view           , now   
     const ac = toAtoms(agent.cap_usd, 6);
     if (ac < cap) cap = ac;
   }
-  if (usd6 > cap) return refuse("CAP", "payment exceeds per-payment cap");
+  if (usd6 > cap) return refuse("CAP", cap < toAtoms(policy.cap_usd, 6) ? "payment exceeds this agent's own per-payment cap" : "payment exceeds per-payment cap");
 
   // 6 VALIDITY
   if (intent.validUntil <= now) return refuse("VALIDITY", "payment already expired");

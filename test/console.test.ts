@@ -1885,7 +1885,7 @@ describe("M8 console", () => {
     try {
       const before = (await r.adm("GET", "/admin/state")).json;
       assert.deepEqual([before.agents[0].daily_budget_usd, before.agents[0].spent_day_usd, before.spent_day_usd], [null, "0.00", "0.00"]);
-      for (const bad of [{}, { daily_budget_usd: "0" }, { daily_budget_usd: 2 }, { daily_budget_usd: "abc" }, { budget_usd: null }, { budget_usd: "0" }, { cap_usd: "1" }]) {
+      for (const bad of [{}, { daily_budget_usd: "0" }, { daily_budget_usd: 2 }, { daily_budget_usd: "abc" }, { budget_usd: null }, { budget_usd: "0" }, { cap: "1" }]) {
         assert.equal((await r.adm("PUT", "/admin/agents/agent-1", bad)).status, 400, JSON.stringify(bad));
       }
       assert.equal((await r.adm("PUT", "/admin/agents/nobody", { daily_budget_usd: "1" })).status, 404);
@@ -2563,6 +2563,27 @@ describe("M8 console", () => {
       await tickAt(end2 - 3_600_000);
       assert.deepEqual((await lines("ends_soon")).map((x) => x[1]).sort(), [end, end2]);
       assert.equal(net.texts.length, 1);
+    } finally { await done(r); }
+  });
+  it("an agent's own limit for a single payment: set and taken away over the API, the refusal says whose it was, the other agent is not touched", async () => {
+    const r = await rig();
+    const u = (n: number) => `http://${r.seller.host}/one${n}`;
+    const capOf = (j: any) => j.agents.find((a: any) => a.id === "agent-1").cap_usd;
+    try {
+      const second = (await r.adm("POST", "/admin/agents", { id: "second", budget_usd: "1", cap_usd: null })).json.token as string;
+      for (const bad of ["0", "-1", "x", 1]) assert.equal((await r.adm("PUT", "/admin/agents/agent-1", { cap_usd: bad })).status, 400, String(bad));
+      const set = await r.adm("PUT", "/admin/agents/agent-1", { cap_usd: "0.005" });   // the seller asks 0.01
+      assert.deepEqual([set.status, capOf(set.json)], [200, "0.005"]);
+      assert.equal(JSON.parse(fs.readFileSync(r.file, "utf8")).policy.agents["agent-1"].cap_usd, "0.005");
+      const stop = await r.call(u(1));
+      assert.deepEqual([stop.json.refused?.code, stop.json.refused?.reason], ["CAP", "payment exceeds this agent's own per-payment cap"]);
+      assert.equal((await r.call(u(2), second)).json.paid?.usd6, "10000");
+      const line = ((await r.adm("GET", "/admin/changes")).json.changes as any[]).find((c) => c.key === "cap_usd");
+      assert.deepEqual([line.agent, line.was, line.now], ["agent-1", null, "0.005"]);
+      const off = await r.adm("PUT", "/admin/agents/agent-1", { cap_usd: null });
+      assert.equal(capOf(off.json), null);
+      assert.equal("cap_usd" in JSON.parse(fs.readFileSync(r.file, "utf8")).policy.agents["agent-1"], false);
+      assert.equal((await r.call(u(1))).json.paid?.usd6, "10000");
     } finally { await done(r); }
   });
 });

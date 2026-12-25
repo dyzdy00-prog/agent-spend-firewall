@@ -223,6 +223,8 @@ When an action fails: a button whose request did not go through (the firewall is
 
 When the firewall stops answering while the console is open, the page says so after the second missed answer: "The firewall is not answering. Last heard from at …", that what it shows is as it was then, that nothing pressed will reach it, and that if the firewall itself has stopped no agent can pay through it. Before, the page went on showing its last numbers as if they were live. The bar goes away by itself when an answer comes.
 
+An agent’s own limit for a single payment: among **Its limits** on the agent’s page, beside the rule for everyone; the lower of the two holds. A refusal because of it says “Above this agent’s own limit for a single payment” and leads to the agent’s page. Over the API it is `cap_usd` in `PUT /admin/agents/<id>`.
+
 The agent near its end: when less than a day of an agent’s time is left, the MCP tool `spend_report` adds “That is less than a day from now. If your work needs longer, tell your owner now: only they can give you more time.”
 
 Whose time runs out first: the Agents list has the order **Time ends soonest first**. Agents with an end come first, the nearest end on top; those without an end follow; revoked ones are last.
@@ -367,7 +369,7 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 |---|---|---|
 | The rule engine: every rule at its limit and one step past it | 278 | `test/policy.test.ts` |
 | Reading the bytes that would be signed (EVM, Solana), real and malformed | 155 | `test/evm.test.ts`, `test/svm.test.ts`, `test/svm-v1.test.ts` |
-| The firewall and its owner's API, against a seller on this machine | 126 | `test/firewall.test.ts`, `test/firewall-svm.test.ts`, `test/console.test.ts` |
+| The firewall and its owner's API, against a seller on this machine | 127 | `test/firewall.test.ts`, `test/firewall-svm.test.ts`, `test/console.test.ts` |
 | The guard on internal addresses | 32 | `test/netguard.test.ts` |
 | State, keys, first-run set-up | 50 | `test/store.test.ts`, `test/keys-signers.test.ts`, `test/setup.test.ts` |
 | Alerts and the public catalogs | 27 | `test/notify.test.ts`, `test/catalog.test.ts` |
@@ -452,6 +454,7 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 - the agent near its end: with an hour left the sentence stands right under “You may pay until …”; with three days left, and for an end already past, it is not there
 - another agent like this one, every limit: single payment, week, month, one seller a day, the list of sellers and the hours are read back from the new agent and equal the first one’s; when the second request fails the new agent is paused and the page says so
 - signing out while a refresh is under way: its answer is held back until after the sign-out and then let go; the page still asks for the token two seconds later
+- an agent’s own limit for a single payment: set below the seller’s price it stops this agent with a reason that names whose limit it was, and not another agent; it is kept in the config file and in the list of changes; taken away, the same purchase goes through. In the walks: a word instead of an amount is refused in plain words, 0.02 is saved and shown, and emptied again
 - a walk that stands still says where: the last thing the page was waiting for, whether the page still answers, whether it counts as hidden and whether its timers still run (`ASF_WALK_GUARD_MS` shortens the ten-minute guard to see it)
 - nobody is sent a tour picture far bigger than their screen can show: each has a half-size copy (`docs/shots/small/`, made by the same `node scripts/shots.mjs`), and the walk fails when the picture a screen was sent is over 2.2 times as wide as the dots it fills; a phone and an ordinary desktop screen now fetch 888 KB for the whole tour instead of 2 MB
 - what the landing page costs before a visitor scrolls: everything fetched by then is added up (145 KB in 9 files) and may not pass 300 KB; the tour's pictures, 2 MB together, are fetched when the tour comes near the screen or is pressed, every picture below the first screen is marked to load late, and every picture states its size so the page does not jump
