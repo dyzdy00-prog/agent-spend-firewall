@@ -898,13 +898,17 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
   // answer like any other: it counts towards the bar that says the firewall is not answering, which speaks for all of them.
   window.addEventListener("unhandledrejection", function (ev) { var r = ev.reason; if (r && (r.lost || r.name === "AbortError" || r instanceof TypeError && /fetch|network|load failed/i.test(r.message))) { missed(); return; } oops(r); });
   function snapshot() { return JSON.stringify([S.state, S.pending, S.log.length, S.log[0] && S.log[0].ts]); }
+  // Which sign-in the page is in. An answer asked for before the owner signed out belongs to the one before: it is dropped,
+  // whether it is data or an error, or it would draw again what has just been put away.
+  var visit = 0;
   function load() {
+    var mine = visit, dropped = new Promise(function () {});
     var hist = api.runs("?limit=60").then(function (j) { return j.runs; }, function () { return []; });
     var sched = api.schedules().then(function (j) { return j.schedules; }, function () { return []; });
     var wat = api.watches().then(function (j) { return j.watches; }, function () { return []; });
     api.alertLog().then(function (j) { S.alertLog = j.log; }, function () { S.alertLog = []; });
     api.changes().then(function (j) { S.changes = j.changes; }, function () { S.changes = []; });
-    return Promise.all([api.state(), api.approvals(), api.activity(), hist, sched, wat]).then(function (r) { S.state = r[0]; S.pending = r[1]; S.log = r[2]; S.logTop = r[2].length ? r[2].length + "|" + r[2][0].ts + "|" + r[2][r[2].length - 1].ts : "";S.history = r[3].filter(function (x) { return x.done; }); S.schedules = r[4]; S.watches = r[5]; noticeNew(); });
+    return Promise.all([api.state(), api.approvals(), api.activity(), hist, sched, wat]).then(function (r) { if (mine !== visit) return dropped; S.state = r[0]; S.pending = r[1]; S.log = r[2]; S.logTop = r[2].length ? r[2].length + "|" + r[2][0].ts + "|" + r[2][r[2].length - 1].ts : "";S.history = r[3].filter(function (x) { return x.done; }); S.schedules = r[4]; S.watches = r[5]; noticeNew(); }, function (e) { if (mine !== visit) return dropped; throw e; });
   }
   function stats() {
     var since = Date.now() / 1000 - S.state.rules.window_s, spent = 0, kept = 0, cached = 0, refused = 0, paid = 0, cachedN = 0, byCode = {}, byAgent = {}, bySeller = {};
@@ -3094,7 +3098,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
   function shutOut(msg, why) {
     // The firewall says when the token this page holds is the one that was replaced; then the owner is told that, not left to guess.
     if (!msg && why && typeof why.replaced === "number") msg = "The admin token was replaced at " + new Date(why.replaced).toLocaleTimeString() + ", from a console of this firewall. This page still held the one before it, which opens nothing now, so what was on the screen has been put away. If it was you, paste the new one: the one line in the file admin.token in the firewall\u2019s settings folder. If it was not you, someone else holds a token to your firewall: sign in, look at Changes, and replace the token again.";
-    clearInterval(timer); timer = null; S.state = null; S.oops = null; if (api.forget) api.forget();
+    visit++; clearInterval(timer); timer = null; S.state = null; S.oops = null; if (api.forget) api.forget();
     var bar = $("lost"); bar.hidden = true; bar.textContent = ""; slowRuns = 0; $("slow").hidden = true; $("stopBtn").hidden = true; $("outBtn").hidden = true;
     $("mode").textContent = "console"; $("mode").className = "pill";
     login(msg || "The firewall no longer accepts the token this page was opened with: it was started again with a new one, or the token was changed. What was on the screen has been put away. Paste the token it uses now: the one line in the file admin.token in the firewall\u2019s settings folder.");

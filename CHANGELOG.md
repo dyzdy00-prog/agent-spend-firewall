@@ -6,11 +6,12 @@ Versions before 1.0 are pre-releases: testnets and practice sellers only, not fo
 
 ## 0.4.1 — 2026-12-25
 
-A fix for **Another like it**, which came with 0.4.0, and four smaller changes.
+A fix for **Another like it**, which came with 0.4.0, one for signing out, and four smaller changes.
 
 ### Fixed
 
 - **Another like it** could make an agent with more rights than the one it was made from. The first agent's own limit for a single payment was dropped without a word; it is carried over now. And when the request that sets the sellers, the hours and the longer limits failed, the new agent was left able to pay any seller at any hour; it is now paused, and the card says what to do. If you made an agent this way with 0.4.0, look at its limits on its page. The console does not show the limit for a single payment: it is `cap_usd` under `policy.agents` in `config.json`.
+- After signing out, or after the page signed itself out, an answer that was still on its way could draw the console again with what had just been put away. The token was already forgotten, so nothing could be changed from there. Such an answer is dropped now. Earlier versions have this too.
 
 ### The owner
 

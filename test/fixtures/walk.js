@@ -409,11 +409,17 @@
     // Signing out (the real console only): the screen is put away and the browser no longer holds the token; pasted again, it opens.
     if (!out.demo) {
       var held = sessionStorage.getItem("asf-admin");
-      (await need("the Sign out button", function () { var b = document.getElementById("outBtn"); return b && !b.hidden ? b : null; })).click();
+      var outB = await need("the Sign out button", function () { var b = document.getElementById("outBtn"); return b && !b.hidden ? b : null; });
+      // A refresh is under way when the owner signs out: its answer is held back here and let go afterwards.
+      var OC = window.__asfConsole, stateWas = OC.api.state, letGo, gate = new Promise(function (r) { letGo = r; }), heldBack = 0;
+      OC.api.state = function () { return stateWas.call(OC.api).then(function (s) { heldBack++; return gate.then(function () { return s; }); }); };
+      OC.changed();
+      await need("an answer held back", function () { return heldBack; });
+      outB.click(); OC.api.state = stateWas;
       var again = await need("the token box after signing out", function () { return document.getElementById("loginTok"); });
       out.signedOut = { said: document.querySelector(".login .sub").innerText.replace(/\s+/g, " ").trim().slice(0, 60), nav: !!document.querySelector("nav"), token: sessionStorage.getItem("asf-admin") === null ? "forgotten" : "kept", button: !document.getElementById("outBtn").hidden };
       look("signed out");
-      await sleep(2000); out.signedOut.stayed = !!document.getElementById("loginTok");      // no refresh brings the console back by itself
+      letGo(); await sleep(2000); out.signedOut.stayed = !!document.getElementById("loginTok");      // no refresh brings the console back by itself
       again = document.getElementById("loginTok"); again.value = held; document.getElementById("loginGo").click();
       await need("the console again, after the token was pasted", function () { return document.querySelector("nav"); });
       out.signedIn = true;
