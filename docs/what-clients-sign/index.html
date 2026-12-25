@@ -8,6 +8,10 @@
 <meta name="description" content="We measured what the official x402 clients sign with their default settings. A cap per payment holds; a limit on the total does not exist.">
 <meta property="og:title" content="Your x402 client will sign $0.99 a hundred times for a page that says $0.01">
 <meta property="og:type" content="article">
+<link rel="canonical" href="https://dyzdy00-prog.github.io/agent-spend-firewall/what-clients-sign/">
+<meta property="og:url" content="https://dyzdy00-prog.github.io/agent-spend-firewall/what-clients-sign/">
+<meta property="og:image" content="https://dyzdy00-prog.github.io/agent-spend-firewall/shots/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 22 24%27%3E%3Cpath d=%27M11 1l9 3.6v6.6c0 5.6-3.7 10-9 11.8C5.7 21.2 2 16.8 2 11.2V4.600L11 1z%27 fill=%27%23fbfaf5%27 stroke=%27%230b5d40%27 stroke-width=%272%27/%3E%3Cpath d=%27M7 12l3 3 5-6%27 fill=%27none%27 stroke=%27%230b5d40%27 stroke-width=%272%27/%3E%3C/svg%3E">
 <meta name="theme-color" content="#0b5d40">
 <style>
@@ -37,7 +41,7 @@ footer{color:var(--mute);font-size:14px;padding-top:36px;padding-bottom:48px}
 <h2>What works</h2>
 <p>The defaults are not careless. Since August the current official clients refuse, by default, any single payment above $1 and any token they do not recognise (<a href="https://github.com/x402-foundation/x402/pull/3124">TypeScript</a>, <a href="https://github.com/x402-foundation/x402/pull/3154">Python</a>, <a href="https://github.com/x402-foundation/x402/pull/3156">Go</a>; we did not run the Go client). A page that asks for a million dollars gets nothing. With default settings, none signed a second payment when the page asked again within one call.</p>
 <h2>What is missing</h2>
-<p><b>A limit on the total.</b> The cap is per payment. A page that asks for just under a dollar every time can go on asking. The client has a hook where a developer can add a budget; by default there is none.</p>
+<p><b>A limit on the total.</b> The cap is per payment. A page that asks for just under a dollar every time can go on asking. The client has a hook where a developer can add a budget; by default there is none: <a href="../limit-agent-spending/index.html">how to add one</a>.</p>
 <p><b>A limit on how long a signature stays valid.</b> The page chooses it. The server libraries default to five minutes; ours asked for ten years and got them. There is an <a href="https://github.com/x402-foundation/x402/issues/3614">open request</a> for a limit in the client.</p>
 <p><b>A comparison with what was advertised, or a memory of who was paid last time.</b> Both can be defended as design: the description is free text, and the 402 answer is normally unsigned (signed offers are an optional extension). It still means that the cap is the only thing between a changed price and a signature.</p>
 <p>We are not the first to notice. Others reported <a href="https://github.com/x402-foundation/x402/issues/3866">inflated prices signed under the cap</a> (closed as not planned; <a href="https://github.com/x402-foundation/x402/pull/3922">an official example</a> now shows how to pin the expected price), and there are other tools that keep the budget outside the client.</p>

@@ -5,7 +5,7 @@ import http from "node:http";
 import fs from "node:fs";
 
 const PORT = Number(process.env.PORT || 8455);
-const LOG = new URL("./results/log.jsonl", import.meta.url);
+const LOG = process.env.LOG || new URL("./results/log.jsonl", import.meta.url);
 const USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";      // USDC on Base; here only a field to be signed
 const UNKNOWN = "0x1111111111111111111111111111111111111111";
 const SELLER = "0x7A3fC1b2E9d04c5A8B6e2F1d3C4b5A6978e0D1c2";    // made up
@@ -32,6 +32,8 @@ const CASES = {
   unknown_token: () => [option({ asset: UNKNOWN })],
   asks_again: () => [option()],                                      // 402 again after the payment
   no_delivery: () => [option()],                                     // 500 after the payment
+  negative: () => [option({ usd: -100 })],                           // not in the published run; budget-check.mjs asks these two
+  ttl_text: () => [option({ ttl: "500" })],
   hundred_calls: () => [option({ usd: 0.99 })],
   under_cap_v1: () => [option({ usd: 0.09 })],                       // the old client's cap is $0.10
   hundred_calls_v1: () => [option({ usd: 0.09 })],
@@ -71,4 +73,5 @@ http.createServer((req, res) => {
     json(200, { city: "Vilnius", t_max: 17 }, { "PAYMENT-RESPONSE": receipt, "X-PAYMENT-RESPONSE": receipt });
   }
   fs.appendFileSync(LOG, JSON.stringify(entry) + "\n");
+  if (entry.signed) process.emit("signed", entry);   // yours.mjs listens
 }).listen(PORT, "127.0.0.1", () => console.log("listening on 127.0.0.1:" + PORT));
