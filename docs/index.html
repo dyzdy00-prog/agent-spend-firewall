@@ -315,7 +315,7 @@ footer{padding:28px 0 48px;color:var(--mute);font-size:13.5px}
     <h1>Give your AI agent a budget. Not your wallet.</h1>
     <p class="lead">Your agent finds paid APIs, pays for them and tells you what it spent. You set the limits and say yes to the big payments. The key stays in a separate process the agent cannot reach.</p>
     <div class="btns"><a class="btn solid" href="console/index.html">Open the live console</a><a class="btn" href="#start">Run it yourself</a></div>
-    <p class="fineprint">An MCP server for x402 payments · open source, Apache-2.0 · one command on your machine · testnets only for now</p>
+    <p class="fineprint">An MCP server for x402 payments · open source, Apache-2.0 · runs on your machine · testnets only, not audited</p>
   </div>
 </div>
 
@@ -984,7 +984,7 @@ PAID $0.01</pre>
   <div class="tool">
     <div class="tl"><div class="n">1</div><h3>The rules, one case at a time</h3><code>npm test</code>
       <p>Every rule that can refuse a payment has its cases written out: the amount exactly at the limit and one step past it, the hour that slides, the seller that swaps its wallet, the payment sent twice. The readers that decode what would be signed are tested on real and on malformed bytes.</p>
-      <p class="fig"><b>731</b> tests, about half a minute. A change that fails one is not merged.</p></div>
+      <p class="fig"><b>731</b> tests, in one to two minutes. A change that fails one is not merged.</p></div>
     <pre class="tr">tests by what they cover
 the rule engine                      278
 reading the bytes to be signed       155
@@ -1099,8 +1099,8 @@ every page alike, real money, a real phone</pre>
 </div></section>
 
 <section id="start" style="padding-top:0"><div class="wrap">
-  <h2>Run it yourself with one command.</h2>
-  <p class="sub">It sets itself up, starts the firewall on your machine and opens this console in your browser, signed in. Testnet money only.</p>
+  <h2>Run it yourself in four lines.</h2>
+  <p class="sub">You need git and Node 23.6 or newer. It sets itself up, starts the firewall on your machine and opens this console in your browser, signed in. Testnet money only.</p>
   <div class="two">
     <div><h3 class="s">1 · Start it</h3>
 <pre>git clone \
