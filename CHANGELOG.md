@@ -4,6 +4,35 @@ What changed for the person running the firewall. The full list is the commit hi
 
 Versions before 1.0 are pre-releases: testnets and practice sellers only, not for real keys or real money.
 
+## 0.5.0 — 2026-12-25
+
+An agent's own limit for a single payment, in plain sight, and a fix for the backup that left it out.
+
+### Fixed
+
+- The backup of the rules left out an agent's own limit for a single payment (`cap_usd`). An agent made again on another machine and given its limits back from such a file could pay more in one go than you had allowed, up to the limit for everyone, and nothing said so. Files saved from now on carry it. A file from an earlier version does not name the limit; restoring it leaves the limit as it is. If you restored rules from a backup, look at **Its limits** on the page of each agent that had such a limit, and save a new copy.
+
+### The owner
+
+- **Its limits** on an agent's page shows the agent's own limit for a single payment and lets you change it. The console did not show it before. The lower of it and the limit for everyone holds.
+- A payment refused because of it says “Above this agent's own limit for a single payment”, and not that the limit for everyone was passed.
+- **Another like it** makes the new agent with all of its limits in one request: it is made whole or not at all.
+
+### The API
+
+- `PUT /admin/agents/<id>` takes `cap_usd`.
+- `POST /admin/agents` takes every limit an agent can have: also `weekly_budget_usd`, `monthly_budget_usd`, `seller_daily_budget_usd`, `hosts` and `hours`. One wrong field and nothing is created.
+
+### The page
+
+- The landing page and the demo console are public: https://dyzdy00-prog.github.io/agent-spend-firewall/
+- The page and the README said that the agent cannot reach the key. What is true: the agent is never given it. Whoever can read the firewall's folder has the key, and an agent running as the same user on the same machine can. Keep that folder from it.
+
+### Not in this release
+
+- Still testnets and practice sellers only. No audit.
+- The list of what a backup would change names the limit by its field name, `cap_usd`, as it does the others.
+
 ## 0.4.1 — 2026-12-25
 
 A fix for **Another like it**, which came with 0.4.0, one for signing out, and four smaller changes.
