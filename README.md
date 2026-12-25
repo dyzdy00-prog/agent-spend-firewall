@@ -4,6 +4,8 @@ A spend firewall for AI agents that pay over [x402](https://github.com/x402-foun
 
 **Status: MVP on testnets (Base Sepolia, Solana devnet). Pre-release, no audit. Do not use with real keys or real money.**
 
+**[See the page](https://dyzdy00-prog.github.io/agent-spend-firewall/)** · **[Try the demo console](https://dyzdy00-prog.github.io/agent-spend-firewall/console/index.html)**: it runs in your browser, with example data; nothing is paid.
+
 <img src="docs/shots/overview.jpg" width="760" alt="The owner console: two agents, the firewall between them and the sellers; $0.05 spent, $5.01 stopped, one payment waiting for approval, two watches">
 
 The owner console, here with the demo data from `docs/console/`. More screens: [approvals](docs/shots/approvals.jpg) · [agents](docs/shots/agents.jpg) · [rules](docs/shots/rules.jpg) · [sellers](docs/shots/sellers.jpg) · [a watch](docs/shots/watch.jpg) · [report](docs/shots/report.jpg).
