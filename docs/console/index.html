@@ -57,6 +57,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 tr:last-child td{border-bottom:0}
+.tight th,.tight td{padding-left:8px;padding-right:8px}.tight th:first-child,.tight td:first-child{padding-left:12px}
 td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
 .tag{font:700 11px/1 var(--mono);letter-spacing:.05em;padding:4px 6px;border-radius:3px;white-space:nowrap}
 .tag.ok{background:var(--okbg);color:var(--ink)}.tag.no{background:var(--nobg);color:var(--stamp)}.tag.wait{background:var(--wbg);color:var(--warn)}.tag.cache{background:#eceee8;color:var(--mute)}
@@ -906,7 +907,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
   function oops(e) { if (e && e.message === "auth" && S.state) return shutOut(null, e); var m = String((e && e.message) || e || "").replace(/\s+/g, " ").trim().slice(0, 200); var was = S.oops; S.oops = m ? (/[.!?]$/.test(m) ? m : m + ".") : "The firewall did not answer."; if (S.state && S.oops !== was) render(); }
   // A request that never reached the firewall (the browser's own "Failed to fetch", "Load failed", "NetworkError") is a missed
   // answer like any other: it counts towards the bar that says the firewall is not answering, which speaks for all of them.
-  window.addEventListener("unhandledrejection", function (ev) { var r = ev.reason; if (r && (r.lost || r.name === "AbortError" || r instanceof TypeError && /fetch|network|load failed/i.test(r.message))) { missed(); return; } oops(r); });
+  window.addEventListener("unhandledrejection", function (ev) { var r = ev.reason; if (r && (r.lost || r.name === "AbortError" || r instanceof TypeError && /fetch|network|load failed/i.test(r.message))) { ev.preventDefault(); missed(); return; } oops(r); });
   function snapshot() { return JSON.stringify([S.state, S.pending, S.log.length, S.log[0] && S.log[0].ts]); }
   // Which sign-in the page is in. An answer asked for before the owner signed out belongs to the one before: it is dropped,
   // whether it is data or an error, or it would draw again what has just been put away.
@@ -1117,7 +1118,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     if (limit) hosts = hosts.slice(0, limit);
     if (!all.length) return emptyOf("No seller has been asked for anything this hour.");
     if (!hosts.length) return h("div", { class: "empty", text: "No seller asked this hour has \u201c" + q + "\u201d in its name." });
-    return h("table", {}, [h("thead", {}, [h("tr", {}, ["Seller", "Activity", "Paid", "Stopped", "From cache", "Wallet", "Status"].map(function (t) { return h("th", { text: t }); }))]),
+    return h("table", { class: "tight" }, [h("thead", {}, [h("tr", {}, ["Seller", "Activity", "Paid", "Stopped", "From cache", "Wallet", "Status"].map(function (t) { return h("th", { text: t }); }))]),
       h("tbody", {}, hosts.map(function (hn) { var m = st.bySeller[hn], mine = !!((S.state.seller_rules || {})[hn] || {}).blocked, blocked = mine || blk > 0 && m.und >= blk;
         return h("tr", {}, [h("td", {}, [lnk("seller", hn)]), h("td", {}, [spark(m.ev, st.since, S.state.rules.window_s)]), h("td", { class: "num", text: usd(m.paid) + " · " + m.paidN }), h("td", { class: "num", text: m.stoppedN ? usd(m.stopped) + " · " + m.stoppedN : "—" }),
           h("td", { class: "num", text: String(m.cachedN) }), h("td", { class: "num", text: m.payee ? short(m.payee) : "—" }),
@@ -2976,8 +2977,8 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
         ["gone", "The firewall stops answering", "For eight seconds.", "It is out of reach now. Look at the top of the page: the console says its numbers are old and from when, and takes that away once the firewall answers again."],
         ["slow", "The firewall answers slowly", "For twelve seconds.", "Every answer now takes two and a half seconds. After two slow ones the console says so under the header, and stops saying it when the answers are quick again."],
         ["token", "Someone tries a wrong admin token", "The firewall refuses it.", "Refused, and counted. The first page now tells you, with the time; Seen puts it away until there is another try."],
-        ["viewer", "Look with the view-only token", "Press again to be the owner again.", "Pressed once, you are looking only: the bar at the top says so, every page is still here, and anything that would change the firewall is refused. Pressed again, you are the owner again."],
-        ["night", "The agent asks outside its hours", "Press again to give it the whole day back.", "The agent you are playing now has hours that start two hours from now, and it has just asked to pay. Refused: it was told its hours and the time. The first page lists it under Cannot pay right now. Pressed again, it may pay at any hour."]
+        ["viewer", "Look with the view-only token", "You see everything and change nothing. A second press makes you the owner again.", "Pressed once, you are looking only: the bar at the top says so, every page is still here, and anything that would change the firewall is refused. Pressed again, you are the owner again."],
+        ["night", "The agent asks outside its hours", "Refused until its hours begin. A second press gives it the whole day back.", "The agent you are playing now has hours that start two hours from now, and it has just asked to pay. Refused: it was told its hours and the time. The first page lists it under Cannot pay right now. Pressed again, it may pay at any hour."]
       ].map(function (t) { return h("button", { class: "act", id: "tr-" + t[0], onclick: function () { api.trouble(t[0]); S.said = { kind: "", text: t[3] }; if (t[0] === "token" || t[0] === "night") { go("overview"); changed(); } else if (t[0] === "viewer") changed(); else render(); } }, [t[1], h("small", { text: t[2] })]); })) : null]);
   }
   var auto = { on: false };

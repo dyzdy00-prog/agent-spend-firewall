@@ -5,7 +5,7 @@
   var P = window.ASFPolicy, $ = function (id) { return document.getElementById(id); };
   if (!P || !$("gWhat")) return;
   var NET = "eip155:84532", USDC = "0x036CbD53842c5426634e7929541eC2318f3dCF7e";
-  var money = function (n) { return "$" + (n >= 100 ? Math.round(n).toLocaleString("en-US") : n.toFixed(n < 0.1 ? 3 : 2).replace(/0$/, n < 0.1 ? "" : "0")); };
+  var money = function (n) { return "$" + (n >= 100 ? Math.round(n).toLocaleString("en-US") : (n < 0.1 ? n.toFixed(6).replace(/0{1,4}$/, "") : n.toFixed(2))); };
   var dec = function (n) { return (Math.round(n * 1e6) / 1e6).toFixed(6).replace(/0+$/, "").replace(/\.$/, ""); };
   // An answer outside its range is said, not quietly replaced; until it is mended the numbers stay as they were.
   var ASK = { gPrice: [0.001, 10000, 0.01, "The price per call"], gCalls: [1, 100000, 60, "The number of calls"], gLose: [0.01, 100000, 5, "The most you can afford to lose"] }, good = {};
@@ -70,7 +70,7 @@
     $("gCap").textContent = money(b.cap); $("gBudget").textContent = money(b.budget); $("gNormal").textContent = money(b.normal);
     $("gNo").textContent = money(0.99 * 3600);
     $("gYes").textContent = money(Math.max(a.usd, big.usd));
-    $("gLoopA").textContent = "A loop at your usual price (" + money(b.price) + " a call, one a second for an hour): " + a.signed + " calls signed, " + money(a.usd) + ", then refused (" + (a.code || "—") + ").";
+    $("gLoopA").textContent = "A loop at your usual price (" + money(b.price) + " a call, one a second for an hour): " + a.signed + (a.signed === 1 ? " call" : " calls") + " signed, " + money(a.usd) + ", then refused (" + (a.code || "—") + ").";
     $("gLoopB").textContent = "A loop at $0.99 a call, just under the standard client's $1 limit: " + big.signed + " signed" + (big.code ? ", refused (" + big.code + ")." : ".");
     $("gWarn").textContent = err ? "This policy would not load: " + err : b.price > b.cap ? "One call (" + money(b.price) + ") costs more than you said you can lose (" + money(b.lose) + "): the agent could not buy anything." : b.lose < b.normal ? "Your usual hour (" + money(b.normal) + ") costs more than you said you can lose (" + money(b.lose) + "): the agent will be stopped part-way through a normal hour." : "";
     $("gOut").textContent = JSON.stringify(b.config, null, 2);
