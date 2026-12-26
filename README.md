@@ -375,7 +375,7 @@ Claude Code: `claude mcp add spend-firewall -e ASF_AGENT_TOKEN_FILE=$HOME/.agent
 | Reading the bytes that would be signed (EVM, Solana), real and malformed | 155 | `test/evm.test.ts`, `test/svm.test.ts`, `test/svm-v1.test.ts` |
 | The firewall and its owner's API, against a seller on this machine | 128 | `test/firewall.test.ts`, `test/firewall-svm.test.ts`, `test/console.test.ts` |
 | The guard on internal addresses | 32 | `test/netguard.test.ts` |
-| State, keys, first-run set-up | 52 | `test/store.test.ts`, `test/keys-signers.test.ts`, `test/setup.test.ts` |
+| State, keys, first-run set-up | 53 | `test/store.test.ts`, `test/keys-signers.test.ts`, `test/setup.test.ts` |
 | Alerts and the public catalogs | 27 | `test/notify.test.ts`, `test/catalog.test.ts` |
 | The three ready-made agents and the optional Reader | 27 | `test/researcher.test.ts`, `test/shopper.test.ts`, `test/watcher.test.ts`, `test/reader.test.ts` |
 | The MCP server an agent talks to | 13 | `test/mcp.test.ts` |
