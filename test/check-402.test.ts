@@ -32,6 +32,8 @@ describe("the page that reads a 402 answer", () => {
       assert.equal(JSON.stringify(C.read(text).page), json, text.slice(0, 40));
     assert.match(C.read("").error, /Paste the answer/);
     assert.match(C.read("hello").error, /No request to pay found/);
+    assert.match(C.read("hello there how much is this page going to cost me today my friend").error, /No request to pay found/);
+    assert.equal(JSON.stringify(C.read(`HTTP/2 402\nreport-to: {"group":"a"}\n\n${json}`).page), json);
     assert.match(C.read(`payment-required: ${b64.slice(0, 50)}`).error, /cut short/);
     assert.match(C.read("{}").error, /no list of ways to pay/);
     assert.match(C.read('{"x402Version":2,"accepts":[]}').error, /empty or broken/);
@@ -42,7 +44,8 @@ describe("the page that reads a 402 answer", () => {
     const see = (change: object) => { const p = structuredClone(answers[0]![1]) as any; Object.assign(p.accepts[0], change); return C.notes(p, C.judge(p, 1_800_000_000)); };
     assert.equal(see({}).length, 1);
     assert.match(see({ amount: "990000" })[0], /as \$0\.01 and asks for \$0\.99/);
-    assert.match(see({ maxTimeoutSeconds: 315_360_000 })[0], /used for 10 years/);
+    assert.match(see({ maxTimeoutSeconds: 315_360_000 })[0], /used for 10 years\./);
+    assert.match(see({ maxTimeoutSeconds: 5400 })[0], /used for 1 hour 30 minutes\./);
     assert.match(see({ maxTimeoutSeconds: "500" })[0], /is text/);
     assert.equal(C.units("1000000000000", 6), "1,000,000.00");
     assert.equal(C.units("1500", 6), "0.0015");

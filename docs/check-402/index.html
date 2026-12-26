@@ -43,12 +43,12 @@ footer{color:var(--mute);font-size:14px;padding-top:36px;padding-bottom:48px}
 <div class="out" id="out" role="status"><p class="verdict" id="verdict">This needs JavaScript.</p><p class="why" id="why"></p><dl id="facts"></dl><h3 id="noticeH" hidden>What to notice</h3><ul id="notes"></ul></div>
 <h2>Where to get the answer</h2>
 <p>Ask the paid page with no payment and paste everything it prints:</p>
-<pre><code>curl -i https://the-paid-page.example/data</code></pre>
+<pre><code>curl -i https://paid.example/data</code></pre>
 <p>The <code>PAYMENT-REQUIRED</code> header alone is enough, and so is the JSON.</p>
 <h2>How to stop what you did not like</h2>
 <p>Three limits are not in the client by default: on the total, on how long a signature is good for, and on who is paid. <a href="../limit-agent-spending/index.html">Code for them, and where it stops helping</a>. If an agent runs your program, keep the limits where it cannot change them: that is what <a href="https://github.com/dyzdy00-prog/agent-spend-firewall">the firewall we build</a> is for.</p>
 <h2>What this does not know</h2>
-<ul><li>It follows the official TypeScript client, <code>@x402/fetch</code> 2.35.0, with the <code>exact</code> scheme set up for every EVM network and nothing else changed. The same answers were given to that client, and it signed or refused as this page says. <a href="https://github.com/dyzdy00-prog/agent-spend-firewall/blob/main/test/check-402.test.ts">The test</a>.</li><li>Other clients differ. Coinbase's own signs far more as it comes: <a href="../what-clients-sign/index.html">what we measured</a>.</li><li>No verdict for Solana, for version 1, or for schemes other than <code>exact</code>.</li><li>It cannot know whether the address belongs to the seller, or whether the page delivers what it sells.</li></ul>
+<ul><li>It follows the official TypeScript client, <code>@x402/fetch</code> 2.35.0, with the <code>exact</code> scheme set up for every EVM network and nothing else changed. The same answers were given to that client, and it signed or refused as this page says. <a href="https://github.com/dyzdy00-prog/agent-spend-firewall/blob/main/test/check-402.test.ts">The test</a>.</li><li>Other clients differ. Coinbase's own client signs far more with its default settings: <a href="../what-clients-sign/index.html">see what we measured</a>.</li><li>No verdict for Solana, for version 1, or for schemes other than <code>exact</code>.</li><li>It cannot know whether the address belongs to the seller, or whether the page delivers what it sells.</li></ul>
 </main>
 <footer>Agent Spend Firewall · Apache-2.0 · MVP on testnets, not audited</footer>
 <script src="check.js"></script>

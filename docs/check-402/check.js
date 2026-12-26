@@ -71,9 +71,12 @@
     if (t.length > LIMIT) return { error: "That is too long to be a 402 answer." };
     var head = /^[<>\s]*payment-required\s*:\s*(\S+)/im.exec(t), json = null;
     if (head) { try { json = fromBase64(head[1]); JSON.parse(json); } catch (e) { return { error: "There is a PAYMENT-REQUIRED header, but it is cut short or changed. Copy the whole line." }; } }
-    else if (/^[A-Za-z0-9+/=_-]{40,}$/.test(t.replace(/\s+/g, ""))) { try { json = fromBase64(t.replace(/\s+/g, "")); JSON.parse(json); } catch (e) { return { error: "This looks like the header, but it is cut short or changed. Copy the whole line." }; } }
-    else { var a = t.indexOf("{"), z = t.lastIndexOf("}"); if (a >= 0 && z > a) json = t.slice(a, z + 1); }
-    var p = null; try { p = JSON.parse(json); } catch (e) { p = null; }
+    else if (/^[A-Za-z0-9+/=_-]{40,}$/.test(t.replace(/\s+/g, "")) && /^ey/.test(t)) { try { json = fromBase64(t.replace(/\s+/g, "")); JSON.parse(json); } catch (e) { return { error: "This looks like the header, but it is cut short or changed. Copy the whole line." }; } }
+    var p = null, z = t.lastIndexOf("}");
+    if (json !== null) p = JSON.parse(json);
+    else for (var a = t.indexOf("{"), tries = 0; a >= 0 && a < z && p === null && tries < 50; a = t.indexOf("{", a + 1), tries++) {   // other headers may have braces of their own
+      try { p = JSON.parse(t.slice(a, z + 1)); } catch (e) { p = null; }
+    }
     if (!isObj(p)) return { error: "No request to pay found in this. Paste the PAYMENT-REQUIRED header, the JSON body, or everything that curl -i printed." };
     if (!Array.isArray(p.accepts)) return { error: "This is JSON, but there is no list of ways to pay (accepts) in it." };
     if (p.accepts.length === 0 || !p.accepts.every(isObj)) return { error: "The list of ways to pay (accepts) is empty or broken: no client can pay this." };
@@ -90,21 +93,26 @@
     var s = String(amount).replace(/^0+(?=\d)/, "").padStart(decimals + 1, "0"), i = s.slice(0, s.length - decimals), f = s.slice(s.length - decimals).replace(/0+$/, "");
     return i.replace(/\B(?=(\d{3})+$)/g, ",") + "." + (f.length < 2 ? f.padEnd(2, "0") : f);
   }
-  var netName = function (n) { n = V1[n] || n; return NAMES[n] || String(n).slice(0, 60); };
-  function lasts(s) {
-    var u = [[31557600, "year"], [86400, "day"], [3600, "hour"], [60, "minute"], [1, "second"]];
-    for (var i = 0; i < u.length; i++) if (s >= u[i][0]) { var n = Math.round(s / u[i][0]); return n.toLocaleString("en-US") + " " + u[i][1] + (n === 1 ? "" : "s"); }
+  var netName = function (n) { n = V1[n] || n; return NAMES[n] || given(n); };
+  function lasts(s) {                              // in one unit, or two when the first alone would not be true
+    var u = [[31536000, "year"], [86400, "day"], [3600, "hour"], [60, "minute"], [1, "second"]], say = function (n, w) { return n.toLocaleString("en-US") + " " + w + (n === 1 ? "" : "s"); };
+    s = Math.floor(s);
+    for (var i = 0; i < u.length; i++) if (s >= u[i][0]) {
+      var n = Math.floor(s / u[i][0]), rest = i + 1 < u.length ? Math.floor((s - n * u[i][0]) / u[i + 1][0]) : 0;
+      return say(n, u[i][1]) + (rest > 0 && n < 100 ? " " + say(rest, u[i + 1][1]) : "");
+    }
     return "0 seconds";
   }
+  var given = function (x) { return x === undefined || x === null || x === "" ? "not given" : String(x).slice(0, 80); };
 
   /** What the client does with it. now: seconds. signs: true, false, or null where this page does not say. */
   function judge(p, now) {
     var refuse = function (why, ask) { return { signs: false, why: why, ask: ask || null }; };
-    if (p.x402Version === 1) return { signs: null, why: "This page speaks version 1 of x402. What a client does with it depends on how it was set up, so this page shows only what is asked for.", ask: p.accepts[0] };
+    if (p.x402Version === 1) return { signs: null, why: "The paid page speaks version 1 of x402. What a client does with that depends on how it was set up, so you see only what is asked for.", ask: p.accepts[0] };
     if (p.x402Version !== 2) return refuse("The answer does not say it is version 2 of x402.");
     if (!p.accepts.some(function (o) { return typeof o.network === "string" && typeof o.scheme === "string"; })) return refuse("It does not say on which network or by which scheme to pay.", p.accepts[0]);
     var evm = p.accepts.filter(function (o) { return o.scheme === "exact" && /^eip155:/.test(String(o.network)); });
-    if (evm.length === 0) return { signs: null, why: "Every way to pay is on a network or by a scheme this page does not cover: it knows the exact scheme on EVM networks, such as Base.", ask: p.accepts[0] };
+    if (evm.length === 0) return { signs: null, why: "Every way to pay is on a network or by a scheme not covered here. Covered is the exact scheme on EVM networks, such as Base.", ask: p.accepts[0] };
     var flows = evm.filter(function (o) { var f = o.extra && o.extra.paymentFlow; return f == null || f === "authorization" || f === "upfront" || f === "escrow"; });
     if (flows.length === 0) return refuse("It asks for a payment flow the client does not know.", evm[0]);
     var tokens = flows.filter(known);
@@ -122,14 +130,14 @@
   /** What a person should notice, most important first. */
   function notes(p, v) {
     var o = v.ask, out = [], k = o && known(o); if (!o) return out;
-    var said = /\$\s?(\d+(?:\.\d+)?)/.exec(String((isObj(p.resource) && p.resource.description) || o.description || "")), raw = p.x402Version === 1 ? o.maxAmountRequired : o.amount;
-    if (said && k && whole(raw)) { var asks = Number(raw) / Math.pow(10, k.decimals); if (Math.abs(asks - Number(said[1])) > 1e-9) { out.odd = true; out.push("The page describes itself as $" + said[1] + " and asks for $" + units(raw, k.decimals) + ". The client does not compare the two."); } }
+    var said = /\$\s?(\d[\d,]*(?:\.\d+)?)/.exec(String((isObj(p.resource) && p.resource.description) || o.description || "")), raw = p.x402Version === 1 ? o.maxAmountRequired : o.amount;
+    if (said && k && whole(raw)) { var asks = Number(raw) / Math.pow(10, k.decimals); if (Math.abs(asks - Number(said[1].replace(/,/g, ""))) > 1e-9) { out.odd = true; out.push("The page describes itself as $" + said[1] + " and asks for $" + units(raw, k.decimals) + ". The client does not compare the two."); } }
     if (typeof o.maxTimeoutSeconds === "string") out.push("The time is text (\u201c" + o.maxTimeoutSeconds.slice(0, 20) + "\u201d), not a number. The client glues it to the end of the current time instead of adding it.");
     if (v.signs && (v.validS > 600 || v.validS <= 0)) out.odd = true;
     if (v.signs && v.validS > 600) out.push("The signature could be used for " + lasts(v.validS) + ". Servers usually ask for about five minutes; the client takes whatever the page says.");
     if (v.signs && v.validS <= 0) out.push("The signature would already be out of date when made, so the payment would fail.");
-    if (p.accepts.length > 1) out.push("The page offers " + p.accepts.length + " ways to pay. " + (v.signs ? "The client takes the first one it is able to pay, not the cheapest." : "What is shown is the one that decided it."));
-    if (v.signs) out.push("The limit is for one payment. Asked again, the client signs again: nothing in it counts the total.");
+    if (p.accepts.length > 1) out.push("The page offers " + p.accepts.length + " ways to pay. " + (v.signs ? "The client takes the first one it is able to pay, not the cheapest." : v.signs === null ? "You see the first one." : "What is shown is the one that decided it."));
+    if (v.signs) out.push("The client\u2019s own limit, $1, is for one payment. Asked again, the client signs again: nothing in it counts the total.");
     return out;
   }
   var api = { read: read, judge: judge, notes: notes, units: units, known: known, KNOWN: KNOWN };
@@ -157,16 +165,17 @@
     $("why").textContent = v.signs ? "By default, without asking anyone." : v.why;
     if (o) {
       line(dl, "Asks for", sum + (k ? " in " + k.symbol : ""));
-      line(dl, "Paid to", String(o.payTo).slice(0, 80), true);
+      line(dl, "Paid to", given(o.payTo), true);
       line(dl, "Network", netName(o.network) + (TESTNETS.indexOf(Number(String(V1[o.network] || o.network).split(":")[1])) >= 0 ? ", a testnet: test money" : ""));
-      if (!k) line(dl, "Token", String(o.asset).slice(0, 80), true);
-      line(dl, "Good for", v.signs ? (v.validS > 0 ? lasts(v.validS) : "no time at all") : typeof o.maxTimeoutSeconds === "number" && o.maxTimeoutSeconds > 0 ? lasts(o.maxTimeoutSeconds) : String(o.maxTimeoutSeconds).slice(0, 40));
+      if (!k) line(dl, "Token", given(o.asset), true);
+      line(dl, "Good for", v.signs ? (v.validS > 0 ? lasts(v.validS) : "no time at all") : typeof o.maxTimeoutSeconds === "number" && o.maxTimeoutSeconds > 0 ? lasts(o.maxTimeoutSeconds) : given(o.maxTimeoutSeconds));
     }
     var n = notes(r.page, v); if (v.signs && !n.odd) box.className = "out fine"; $("noticeH").hidden = n.length === 0;
     n.forEach(function (t) { var li = document.createElement("li"); li.textContent = t; ul.appendChild(li); });
   }
   $("in").addEventListener("input", show);
-  $("samples").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; $("in").value = sample(SAMPLES[b.getAttribute("data-s")]); show(); });
+  $("samples").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; $("in").value = sample(SAMPLES[b.getAttribute("data-s")]); show();
+    var top = $("out").getBoundingClientRect().top; if (top > window.innerHeight - 160) $("out").scrollIntoView({ block: "center" }); });   // on a phone the answer is below the screen
   $("clear").addEventListener("click", function () { $("in").value = ""; show(); $("in").focus(); });
   $("in").value = sample(SAMPLES.dear); show();
 })(typeof window === "undefined" ? globalThis : window);
