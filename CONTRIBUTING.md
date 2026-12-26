@@ -15,4 +15,8 @@ Example: `test: M1 boundary vectors for CAP and BUDGET`.
 
 ## Never committed
 
-Keys, `.env`, keypair files, local state databases. The pre-commit hook (`scripts/secret-scan.mjs`) refuses them.
+Keys, `.env`, keypair files, local state databases. A pre-commit hook refuses them (`scripts/secret-scan.mjs`). Git does not take hooks from a clone by itself; switch it on once:
+
+```
+git config core.hooksPath .githooks
+```

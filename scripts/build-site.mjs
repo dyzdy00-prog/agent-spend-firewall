@@ -15,7 +15,17 @@ const out =
 // The public demo console: src/console.html with an in-browser backend switched on.
 const consoleSrc = fs.readFileSync(new URL("../src/console.html", import.meta.url), "utf8");
 if (!consoleSrc.includes("<!--DEMO-->")) throw new Error("src/console.html lost its <!--DEMO--> marker");
+const SITE = "https://dyzdy00-prog.github.io/agent-spend-firewall/", ABOUT = "What the owner of an AI agent sees: what it spent, what was stopped, and what waits for a yes. A demo with a pretend agent; nothing is paid.";
+if (!consoleSrc.includes("<!--ABOUT-->")) throw new Error("src/console.html lost its <!--ABOUT--> marker");
 const consoleOut = consoleSrc
+  .replace("<!--ABOUT-->", `<meta name="description" content="${ABOUT}">
+<meta property="og:title" content="Demo console · Agent Spend Firewall">
+<meta property="og:description" content="${ABOUT}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="${SITE}console/">
+<link rel="canonical" href="${SITE}console/">
+<meta property="og:image" content="${SITE}shots/share.jpg">
+<meta name="twitter:card" content="summary_large_image">`)
   .replace("<!--DEMO-->", '<script>window.ASF_DEMO = true;</script>\n<script src="../policy.js"></script>')
   .replace('<a class="brand" href="./">', '<a class="brand" href="../">')
   .replace("<title>Console · Agent Spend Firewall</title>", "<title>Demo console · Agent Spend Firewall</title>");
