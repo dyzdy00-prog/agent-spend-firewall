@@ -19,13 +19,23 @@ mkdir earlier && mv results/*.jsonl earlier/
 
 To try newer clients, change the versions in `package.json` and `requirements.txt`.
 
+## Try your own client
+
+```
+node yours.mjs
+```
+
+It needs no install. It starts the same fake page, lists the addresses to fetch and says what your client signed at each. Ctrl+C prints a table you can paste into [an issue](https://github.com/dyzdy00-prog/agent-spend-firewall/issues/new?template=tried.yml). Use a throwaway key.
+
 ## What is here
 
 | File | What it is |
 |---|---|
 | `server.mjs` | the fake page; `CASES` lists what it asks for |
 | `client.mjs`, `client.py` | the clients |
+| `yours.mjs` | the fake page for a client of your own |
 | `table.mjs` | counts the log |
+| `budget.mjs`, `budget-check.mjs` | a 24-hour budget added through the client's own hook, and a run of it against the fake page: `node budget-check.mjs` |
 | `results/log.jsonl` | what was asked and what was signed, 25 December 2026; signatures are left out |
 | `results/client.jsonl` | what each call returned to its caller |
 | `results/TABLE.md` | the table |

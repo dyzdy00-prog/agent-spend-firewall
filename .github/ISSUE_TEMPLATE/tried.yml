@@ -1,0 +1,28 @@
+name: I tried it
+description: What happened when you tried the firewall, the demo console or the client test. One line is enough.
+body:
+  - type: dropdown
+    id: what
+    attributes:
+      label: What did you try?
+      options:
+        - The demo console in the browser
+        - The firewall on my machine
+        - The client test (client-test/)
+        - I only read the pages
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened?
+      description: What worked, where you got stuck, or the table from node yours.mjs. No keys, tokens or wallet addresses you want to keep private.
+    validations:
+      required: true
+  - type: textarea
+    id: limit
+    attributes:
+      label: Where does the limit on your agent's total spending live today?
+      description: In the agent's code, in the wallet, somewhere else, or nowhere.
+    validations:
+      required: false
