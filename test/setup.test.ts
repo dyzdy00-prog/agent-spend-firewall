@@ -276,9 +276,24 @@ describe("the landing page's answers", () => {
         assert.ok(fs.existsSync(path.join(docs, p, href!.replace(/[?#].*$/, ""))), `${p}: ${href}`);
       }
     }
-    const shown = fs.readFileSync(path.join(docs, "limit-agent-spending", "index.html"), "utf8").match(/<pre tabindex="0"><code>([\s\S]*?)<\/code>/)![1]!;
-    const plain = shown.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
-    assert.equal(plain, fs.readFileSync(path.join(ROOT, "client-test", "budget.mjs"), "utf8").trimEnd(), "the code on the page");
+    for (const [page, file] of [["limit-agent-spending", "budget.mjs"], ["signature-validity", "validity.mjs"]] as const) {
+      const shown = fs.readFileSync(path.join(docs, page, "index.html"), "utf8").match(/<pre tabindex="0"><code>([\s\S]*?)<\/code>/)![1]!;
+      const plain = shown.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
+      assert.equal(plain, fs.readFileSync(path.join(ROOT, "client-test", file), "utf8").trimEnd(), `the code on the page ${page}`);
+    }
+  });
+
+  it("what the pages say about Coinbase's client and about how long a signature is valid is in the published logs", () => {
+    const read = (f: string) => fs.readFileSync(path.join(ROOT, "client-test", "results", f), "utf8").trim().split("\n").map((l) => JSON.parse(l));
+    const signed = (log: any[], client: string, name: string) => log.filter((x) => x.client === client && x.case === name && x.signed).map((x) => ({ usd6: Number(x.signed.authorization.value), s: Number(x.signed.authorization.validBefore) - Date.parse(x.t) / 1000 }));
+    const cdp = read("cdp-log.jsonl"), log = read("log.jsonl"), sums = (c: string, n: string) => signed(cdp, c, n).map((x) => x.usd6);
+    assert.deepEqual(["over_cap", "million", "unknown_token"].map((n) => sums("cdp", n)), [[1_010_000], [1_000_000_000_000], [10_000]]);
+    assert.deepEqual(["under_cap", "over_cap", "million", "ten_years"].map((n) => sums("cdp-limits", n)), [[], [], [], []]);
+    assert.deepEqual([sums("cdp-limits", "hundred_calls_v1"), sums("cdp-limits", "unknown_token"), sums("cdp-limits", "other_payee").length], [Array(11).fill(90_000), [10_000], 2]);
+    for (const [l, c] of [[log, "fetch"], [log, "axios"], [log, "python"], [log, "fetch-v1"], [cdp, "cdp"]] as const) {
+      assert.ok(Math.abs(signed(l, c, "basic")[0]!.s - 300) < 5 && signed(l, c, "ten_years")[0]!.s > 315_000_000, c);
+    }
+    assert.ok(Math.abs(signed(cdp, "cdp", "ttl_text")[0]!.s / 31_557_600 - 57_000) < 500, "the number sent as text");
   });
 });
 
