@@ -6,6 +6,14 @@
 <!-- The console talks to the firewall that served it and to nobody else: whatever runs on this page cannot send what it sees anywhere. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; img-src 'self' data: blob:; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>Demo console · Agent Spend Firewall</title>
+<meta name="description" content="What the owner of an AI agent sees: what it spent, what was stopped, and what waits for a yes. A demo with a pretend agent; nothing is paid.">
+<meta property="og:title" content="Demo console · Agent Spend Firewall">
+<meta property="og:description" content="What the owner of an AI agent sees: what it spent, what was stopped, and what waits for a yes. A demo with a pretend agent; nothing is paid.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://dyzdy00-prog.github.io/agent-spend-firewall/console/">
+<link rel="canonical" href="https://dyzdy00-prog.github.io/agent-spend-firewall/console/">
+<meta property="og:image" content="https://dyzdy00-prog.github.io/agent-spend-firewall/shots/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 22 24%27%3E%3Cpath d=%27M11 1l9 3.6v6.6c0 5.6-3.7 10-9 11.8C5.7 21.2 2 16.8 2 11.2V4.600L11 1z%27 fill=%27%23fbfaf5%27 stroke=%27%230b5d40%27 stroke-width=%272%27/%3E%3Cpath d=%27M7 12l3 3 5-6%27 fill=%27none%27 stroke=%27%230b5d40%27 stroke-width=%272%27/%3E%3C/svg%3E">
 <meta name="theme-color" content="#0b5d40">
 <style>
@@ -535,7 +543,8 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
       var m = function (k) { return n[k] != null && !dec.test(String(n[k])); };
       if (m("cap_usd") || !(Number(n.cap_usd) > 0)) return "cap_usd must be a positive amount";
       if (m("budget_usd") || Number(n.budget_usd) < Number(n.cap_usd)) return "budget_usd must be at least the per-payment cap";
-      if (n.approve_above_usd != null && (m("approve_above_usd") || !(Number(n.approve_above_usd) < Number(n.cap_usd)))) return "approve_above_usd must be below the per-payment cap";
+      if (n.approve_above_usd != null && m("approve_above_usd")) return "approve_above_usd must be an amount like 0.03";
+      if (n.approve_above_usd != null && ( !(Number(n.approve_above_usd) < Number(n.cap_usd)))) return "approve_above_usd must be below the per-payment cap";
       if (!(n.block_after_undelivered >= 0 && n.block_after_undelivered <= 100)) return "block_after_undelivered must be 0–100";
       if (!(Number.isInteger(n.approval_timeout_s) && n.approval_timeout_s >= 10 && n.approval_timeout_s <= 3600)) return "approval_timeout_s must be a whole number from 10 to 3600";
       if (n.new_seller_cap_usd != null && (m("new_seller_cap_usd") || !(Number(n.new_seller_cap_usd) > 0) || !(Number(n.new_seller_cap_usd) < Number(n.cap_usd)))) return "new_seller_cap_usd must be above 0 and below the per-payment cap";
@@ -796,7 +805,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
       dropViewer: function () { if (viewerSince) noteD([{ what: "token", key: "viewer_token", was: true, now: false }]); viewerSince = null; return Promise.resolve(state()); },
       replaceToken: function () { noteD([{ what: "token", key: "admin_token", was: "the token until now", now: "a new token" }]); return Promise.resolve({ file: "~/.agent-spend-firewall/admin.token", token: null }); },
       createAgent: function (a) {
-        if (!/^[a-z0-9-]{1,40}$/.test(a.id)) return Promise.reject(new Error("id: 1–40 characters, a–z, 0–9 or -"));
+        if (!/^[a-z0-9-]{1,40}$/.test(a.id)) return Promise.reject(new Error("id: 1-40 characters from a-z, 0-9 and -"));
         if (agents.some(function (x) { return x.id === a.id; })) return Promise.reject(new Error("an agent with this id already exists"));
         if (!dec.test(a.budget_usd) || !(Number(a.budget_usd) > 0)) return Promise.reject(new Error("budget must be a positive amount"));
         if (a.daily_budget_usd != null && (!dec.test(a.daily_budget_usd) || !(Number(a.daily_budget_usd) > 0))) return Promise.reject(new Error("daily limit must be a positive amount"));
@@ -1539,7 +1548,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     var repName = ""; try { repName = (localStorage.getItem("asf-report-name") || "").slice(0, 60); } catch (e) {}
     var stampLine = function (n) { return "Agent Spend Firewall · owner report" + (n ? " · " + n : ""); };
     var stamp = h("p", { class: "printonly", id: "repStamp", text: stampLine(repName) });
-    var nameIn = h("input", { type: "text", id: "repName", maxlength: "60", placeholder: "e.g. your company or team", value: repName, style: "max-width:280px" });
+    var nameIn = h("input", { type: "text", id: "repName", maxlength: "60", placeholder: "e.g. your company or team", value: repName, style: "width:280px;max-width:100%" });
     nameIn.addEventListener("input", function () { var v = nameIn.value.trim().slice(0, 60); try { if (v) localStorage.setItem("asf-report-name", v); else localStorage.removeItem("asf-report-name"); } catch (e) {} stamp.textContent = stampLine(v); if (S.rep) S.rep.name = v; });
     if (S.rep && !S.rep.error) S.rep.name = repName;
     var nameRow = h("div", { class: "row noprint", style: "margin:-6px 0 18px;align-items:center" }, [h("label", { for: "repName", class: "why", text: "Name on the printed report" }), nameIn]);
@@ -1748,7 +1757,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
         S.agentMsg = null; S.wiz = { tpl: w.tpl, id: "", budget: "0.10", daily: "", task: "" };
         if (res) { S.runAgent = id; S.runTask = task; S.run = null; S.runMsg = null; S.runTpl = w.tpl; }
         tokenModal(r); changed();
-      }, function (e) { S.agentMsg = e.message; render(); });
+      }, function (e) { S.agentMsg = String(e.message).replace(/^id: /, "Name: "); render(); });
     };
     return h("div", { class: "card", id: "wizard" }, [h("h2", { text: "Create an agent" }), h("div", { class: "body" }, [h("div", { class: "form", style: "max-width:none" }, [
       h("div", {}, [h("p", { class: "why", style: "margin:0 0 8px", text: "1 · What should it do?" }), h("div", { class: "picks" }, [
@@ -1795,13 +1804,13 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
   }
   // What became of the payments that waited for the owner, over the last 30 days, read from the decision log.
   function approvalHistory() {
-    var nowS = Date.now() / 1000, H = S.apHist;
-    if (!H || (!H.loading && nowS - H.at > 20)) {
-      S.apHist = { loading: true, at: nowS, list: H ? H.list : null };
+    var nowS = Date.now() / 1000, H = S.apHist, last = S.log.filter(function (e) { return e.approved || e.code === "APPROVAL"; })[0], mark = last ? last.ts + last.host + last.usd + !!last.approved : "";
+    if (!H || (!H.loading && (nowS - H.at > 20 || H.mark !== mark))) {      // read again after an answer, and now and then
+      S.apHist = { loading: true, at: nowS, mark: mark, list: H ? H.list : null };
       api.history(Math.floor(nowS) - 30 * 86400).then(function (r) {
-        S.apHist = { at: Date.now() / 1000, list: r.entries.filter(function (e) { return e.approved || e.code === "APPROVAL"; }).sort(function (a, b) { return b.ts - a.ts; }), truncated: !!r.truncated };
+        S.apHist = { at: Date.now() / 1000, mark: mark, list: r.entries.filter(function (e) { return e.approved || e.code === "APPROVAL"; }).sort(function (a, b) { return b.ts - a.ts; }), truncated: !!r.truncated };
         if (S.tab === "approvals") render();
-      }, function () { S.apHist = { at: Date.now() / 1000, list: [] }; });
+      }, function () { S.apHist = { at: Date.now() / 1000, mark: mark, list: [] }; });
       H = S.apHist;
     }
     var list = H.list;
@@ -1952,7 +1961,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
       // All in one request: the agent is made with every limit, or not at all.
       ["daily_budget_usd", "weekly_budget_usd", "monthly_budget_usd", "seller_daily_budget_usd", "hosts", "hours"].forEach(function (k) { if (a[k] != null) body[k] = a[k]; });
       S.likeMsg = null;
-      api.createAgent(body).then(function (r) { tokenModal(r); changed(); }, function (e) { S.likeMsg = plainErr(e.message, AGENT_KEYS); render(); });
+      api.createAgent(body).then(function (r) { tokenModal(r); changed(); }, function (e) { S.likeMsg = plainErr(e.message, AGENT_KEYS).replace(/^id: /, "Name: "); render(); });
     };
     var carried = ["its budgets"].concat(a.hosts ? ["the sellers it may pay"] : [], a.hours ? ["its hours"] : []);
     return h("div", { class: "card", id: "agLike", "data-of": a.id }, [h("h2", { text: "Another like it" }), h("div", { class: "body" }, [
@@ -2532,7 +2541,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
           h("div", { class: "tiles" }, [
             h("div", { class: "tile" }, [h("div", { class: "k", text: "Spent" }), h("div", { class: "v", text: usd(st.spent) }), h("small", { text: "of its " + usd(a.budget_usd) + " hourly budget" }), h("div", { class: "meter" + (pct >= 100 ? " hot" : "") }, [h("i", { style: "width:" + pct + "%" })])]),
             h("div", { class: "tile" }, [h("div", { class: "k", text: "Stopped" }), h("div", { class: "v red", text: usd(st.kept) }), h("small", { text: st.refused + (st.refused === 1 ? " payment refused" : " payments refused") })]),
-            h("div", { class: "tile" }, [h("div", { class: "k", text: "Saved by cache" }), h("div", { class: "v", text: usd(st.cached) }), h("small", { text: st.cachedN + " repeat requests" })]),
+            h("div", { class: "tile" }, [h("div", { class: "k", text: "Saved by cache" }), h("div", { class: "v", text: usd(st.cached) }), h("small", { text: plural(st.cachedN, "repeat request", "repeat requests") })]),
             h("div", { class: "tile" }, [h("div", { class: "k", text: "Sellers" }), h("div", { class: "v", text: String(Object.keys(st.bySeller).length) }), h("small", { text: "asked this hour" })])]),
           S.pending.length ? h("div", { class: "card" }, [h("h2", { text: "Needs your approval" }), approvalCards()]) : null,
           a.revoked ? null : limitsCard(a),
@@ -2619,7 +2628,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
           h("div", { class: "tiles" }, [
             h("div", { class: "tile" }, [h("div", { class: "k", text: "Paid" }), h("div", { class: "v", text: usd(m.paid) }), h("small", { text: m.paidN + " payments" + (S.state.rules.host_budget_usd ? " \u00b7 limit " + usd(S.state.rules.host_budget_usd) + " an hour" : "") + (S.state.rules.host_daily_budget_usd ? " \u00b7 " + usd(S.state.rules.host_daily_budget_usd) + " a day" : "") })]),
             h("div", { class: "tile" }, [h("div", { class: "k", text: "Stopped" }), h("div", { class: "v red", text: usd(m.stopped) }), h("small", { text: m.stoppedN + (m.stoppedN === 1 ? " payment refused" : " payments refused") })]),
-            h("div", { class: "tile" }, [h("div", { class: "k", text: "From cache" }), h("div", { class: "v", text: String(m.cachedN) }), h("small", { text: "repeat requests, $0" })]),
+            h("div", { class: "tile" }, [h("div", { class: "k", text: "From cache" }), h("div", { class: "v", text: String(m.cachedN) }), h("small", { text: (m.cachedN === 1 ? "repeat request" : "repeat requests") + ", $0" })]),
             h("div", { class: "tile" }, [h("div", { class: "k", text: "Not delivered" }), h("div", { class: "v" + (m.und ? " red" : ""), text: String(m.und) }), h("small", { text: blk > 0 ? "blocked after " + blk : "blocking is off" })])]),
           S.pending.length ? h("div", { class: "card" }, [h("h2", { text: "Needs your approval" }), approvalCards()]) : null,
           weekCmp("seller", hn, function (e) { return e.host === hn; }, "sellerCmp"),
