@@ -44,7 +44,7 @@
     miss("no mark for the browser's tab", !head.icon);
     miss("the language of the page is not said", !head.lang);
     if (!head.image) miss("no picture for a preview", true);
-    else { var pic = new Image(); pic.src = head.image; await new Promise(function (r) { pic.onload = r; pic.onerror = r; }); head.imageSize = pic.naturalWidth + "x" + pic.naturalHeight; miss("the preview's picture " + head.image + " is " + head.imageSize + ", not the 1200x630 its tags say", head.imageSize !== meta('meta[property="og:image:width"]') + "x" + meta('meta[property="og:image:height"]') || head.imageSize !== "1200x630"); }
+    else { var pic = new Image(); pic.src = head.image.replace("https://dyzdy00-prog.github.io/agent-spend-firewall/", ""); /* the tag needs its full public address; the file is the one here */ await new Promise(function (r) { pic.onload = r; pic.onerror = r; }); head.imageSize = pic.naturalWidth + "x" + pic.naturalHeight; miss("the preview's picture " + head.image + " is " + head.imageSize + ", not the 1200x630 its tags say", head.imageSize !== meta('meta[property="og:image:width"]') + "x" + meta('meta[property="og:image:height"]') || head.imageSize !== "1200x630"); }
     // 1. links: a part of this page must exist, a page of this site must answer, a file in the repository is checked by the test
     var links = [].slice.call(document.querySelectorAll("a[href]"));
     out.links = links.length;

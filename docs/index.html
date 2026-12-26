@@ -11,11 +11,13 @@
 <meta property="og:title" content="Agent Spend Firewall">
 <meta property="og:description" content="Give your agent an allowance, not your wallet. Try to break the firewall in your browser.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="shots/share.jpg">
+<meta property="og:image" content="https://dyzdy00-prog.github.io/agent-spend-firewall/shots/share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The owner report: in the last 7 days your agents asked to pay 92 times, the firewall stopped 15 requests">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://dyzdy00-prog.github.io/agent-spend-firewall/">
+<meta property="og:url" content="https://dyzdy00-prog.github.io/agent-spend-firewall/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 22 24%27%3E%3Cpath d=%27M11 1l9 3.6v6.6c0 5.6-3.7 10-9 11.8C5.7 21.2 2 16.8 2 11.2V4.600L11 1z%27 fill=%27%23fbfaf5%27 stroke=%27%230b5d40%27 stroke-width=%272%27/%3E%3Cpath d=%27M7 12l3 3 5-6%27 fill=%27none%27 stroke=%27%230b5d40%27 stroke-width=%272%27/%3E%3C/svg%3E">
 <meta name="theme-color" content="#0b5d40">
 <style>
@@ -984,19 +986,19 @@ PAID $0.01</pre>
   <div class="tool">
     <div class="tl"><div class="n">1</div><h3>The rules, one case at a time</h3><code>npm test</code>
       <p>Every rule that can refuse a payment has its cases written out: the amount exactly at the limit and one step past it, the hour that slides, the seller that swaps its wallet, the payment sent twice. The readers that decode what would be signed are tested on real and on malformed bytes.</p>
-      <p class="fig"><b>731</b> tests, in one to two minutes. A change that fails one is not merged.</p></div>
+      <p class="fig"><b>732</b> tests, in one to two minutes. A change that fails one is not merged.</p></div>
     <pre class="tr">tests by what they cover
 the rule engine                      278
 reading the bytes to be signed       155
 the firewall and its owner's API     128
 the guard on internal addresses       32
-the state it keeps, keys, set-up      51
+the state it keeps, keys, set-up      52
 alerts and the public catalogs        27
 the three ready-made agents           27
 the tools an agent is given (MCP)     13
 the practice payments                  7
 the browser walks                     13
-                                     731</pre>
+                                     732</pre>
   </div>
   <div class="tool">
     <div class="tl"><div class="n">2</div><h3>The console, walked by a browser</h3><code>test/walk.test.ts</code>
@@ -1089,7 +1091,7 @@ every page alike, real money, a real phone</pre>
   <p class="sub">Short answers. The long ones are in the README and in SECURITY.md.</p>
   <div class="faq">
     <details><summary>Can I use it with real money?</summary><p>Not yet. It is a pre-release that has not been audited, and it accepts testnets only: Base Sepolia and Solana devnet, with free test USDC. Do not give it real keys.</p></details>
-    <details><summary>Does my x402 client not limit this already?</summary><p>One payment, yes: the current official clients refuse more than $1 at a time. The total, no. In our test they signed $0.99 a hundred times for a page that says $0.01. <a href="what-clients-sign/index.html">What we measured, and how to repeat it</a>.</p></details>
+    <details><summary>Does my x402 client not limit this already?</summary><p>One payment, yes: the current official clients refuse more than $1 at a time. The total, no. In our test they signed $0.99 a hundred times for a page that says $0.01. <a href="what-clients-sign/index.html">What we measured, and how to repeat it</a>. <a href="limit-agent-spending/index.html">Where a limit on the total can live</a>, ours and other people’s.</p></details>
     <details><summary>Which agents work with it?</summary><p>Any agent that speaks MCP gets three tools: <code>find_paid_resources</code>, <code>fetch_paid_resource</code> and <code>spend_report</code>. Claude Code is one command; any other MCP client is a few lines in its config file. An agent without MCP uses two plain HTTP requests. The Connect page of the console writes all three out with your paths.</p></details>
     <details><summary>What if the firewall is not running?</summary><p>Then nothing is paid. The agent never holds the key: the firewall does the signing, so an agent without the firewall has nothing to sign with. Keep the firewall’s own folder out of the agent’s reach: whoever can read those files has the key. A monitor can watch <code>/healthz</code>, which answers without a token and says nothing private.</p></details>
     <details><summary>Where does my data go?</summary><p>Nowhere you did not send it. Settings, keys, the state and the log of every decision are files in <code>~/.agent-spend-firewall</code> on your machine. The console talks only to the firewall that served it. The firewall itself reaches the sellers your agents ask for, the public x402 catalogs, a Solana RPC, the alert channel if you set one, and the Anthropic API if you give the Reader a key.</p></details>

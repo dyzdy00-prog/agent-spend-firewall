@@ -261,6 +261,25 @@ describe("the landing page's answers", () => {
     for (const c of ["fetch", "axios", "python"]) assert.deepEqual([signed("hundred_calls", c), signed("over_cap", c)], [Array(100).fill("990000"), []], `what ${c} signed, in the published log`);
     assert.ok(faq.includes("they signed $0.99 a hundred times") && faq.includes("refuse more than $1 at a time"), "what the clients sign");
   });
+
+  it("the public pages name their own address, are all in the site map, link only to files that are there, and show the budget code that was run", () => {
+    const docs = path.join(ROOT, "docs"), base = "https://dyzdy00-prog.github.io/agent-spend-firewall/";
+    const pages = ["", ...fs.readdirSync(docs, { withFileTypes: true }).filter((d) => d.isDirectory() && d.name !== "console" && fs.existsSync(path.join(docs, d.name, "index.html"))).map((d) => d.name + "/")];
+    const map = [...fs.readFileSync(path.join(docs, "sitemap.xml"), "utf8").matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).sort();
+    assert.deepEqual(map, pages.map((p) => base + p).sort(), "the site map");
+    for (const p of pages) {
+      const html = fs.readFileSync(path.join(docs, p, "index.html"), "utf8");
+      assert.ok(html.includes(`<link rel="canonical" href="${base + p}">`), `${p || "the landing page"} names its address`);
+      assert.match(html, /<meta property="og:image" content="https:/, "a share picture with its full address");
+      for (const [, href] of html.matchAll(/<a [^>]*href="([^"]+)"/g)) {
+        if (/^(https:|#)/.test(href!)) continue;
+        assert.ok(fs.existsSync(path.join(docs, p, href!.replace(/[?#].*$/, ""))), `${p}: ${href}`);
+      }
+    }
+    const shown = fs.readFileSync(path.join(docs, "limit-agent-spending", "index.html"), "utf8").match(/<pre tabindex="0"><code>([\s\S]*?)<\/code>/)![1]!;
+    const plain = shown.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
+    assert.equal(plain, fs.readFileSync(path.join(ROOT, "client-test", "budget.mjs"), "utf8").trimEnd(), "the code on the page");
+  });
 });
 
 describe("the landing page on one agent's limits", () => {
