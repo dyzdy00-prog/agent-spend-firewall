@@ -88,3 +88,28 @@
   });
   render();
 })();
+
+// The first screen: the command's Copy button and the recording.
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); }, b = $("hCopy"), d = $("clip"), w = $("hWatch");
+  b.hidden = false;
+  b.addEventListener("click", function () {
+    var c = $("hCmd"), say = function (x) { b.textContent = x; setTimeout(function () { b.textContent = "Copy"; }, 1800); };
+    // Where the page may not write to the clipboard, the command is selected, so one key press copies it.
+    var pick = function () { var r = document.createRange(), s = getSelection(); r.selectNodeContents(c); s.removeAllRanges(); s.addRange(r); var ok = false; try { ok = document.execCommand("copy"); } catch (e) {} say(ok ? "Copied" : "Selected"); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(c.textContent).then(function () { say("Copied"); }, pick); else pick();
+  });
+  // Without a script, or in a browser without dialogs, the link opens the recording itself.
+  if (d.showModal) {
+    // A new picture each time, so the recording starts from its beginning and is only fetched when asked for.
+    var n = 0;
+    w.addEventListener("click", function (e) {
+      e.preventDefault();
+      var i = new Image(1000, 490); i.alt = "A recording of the console: an agent buys data for $0.01; a page asks for $5 and is refused; a runaway loop is stopped by the hour's budget";
+      i.src = "shots/stopped.gif?" + ++n; $("clipI").replaceChildren(i); d.showModal();
+    });
+    $("clipX").addEventListener("click", function () { d.close(); });
+    d.addEventListener("click", function (e) { if (e.target === d) d.close(); });
+  }
+})();
