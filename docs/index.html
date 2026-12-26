@@ -54,7 +54,7 @@ h1 b.no{color:var(--stamp);border-color:var(--stamp)}
 .act small{display:block;color:var(--mute);font-size:13.5px}
 .reset{margin-top:12px;background:none;border:0;padding:0;color:var(--ink);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}
 
-.stage{position:relative;height:clamp(460px,50vw,720px);overflow:hidden;border-bottom:1px solid var(--line);touch-action:pan-y}
+.stage{position:relative;height:clamp(660px,50vw,720px);overflow:hidden;border-bottom:1px solid var(--line);touch-action:pan-y}
 .stage canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
 .lab{position:absolute;z-index:1;transform:translate(-50%,-100%);text-align:center;font:600 11px/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink);pointer-events:none;white-space:nowrap;background:var(--paper);padding:3px 7px;border:1px solid var(--ink)}
 .lab small{display:block;font-weight:400;letter-spacing:.02em;text-transform:none;color:var(--mute)}
@@ -72,6 +72,14 @@ h1 b.no{color:var(--stamp);border-color:var(--stamp)}
 .cap{position:absolute;right:max(24px,calc(50vw - 566px));top:22px;width:min(50%,600px);text-align:right;font:400 clamp(19px,2.1vw,29px)/1.22 var(--serif);color:var(--ink2);min-height:2.5em;pointer-events:none;z-index:2}
 .pitch .btns{margin-top:22px}
 .fineprint{font:500 12px/1.5 var(--mono);color:var(--mute);margin:14px 0 0;max-width:36em}
+.pitch h1{font-size:clamp(32px,3vw,42px);text-wrap:balance}.pitch .lead{margin-bottom:0}.fact{margin:12px 0 0;font-size:16px;line-height:1.45;border-left:3px solid var(--stamp);padding-left:12px}.fact b{color:var(--stamp)}.fact a{white-space:nowrap}
+.cmd{display:flex;align-items:stretch;margin-top:16px;border:1.5px solid var(--ink);border-radius:3px;background:#fff}
+.cmd code{flex:1;min-width:0;padding:10px 12px;font:500 12.5px/1.5 var(--mono);color:var(--ink2);overflow-wrap:anywhere}
+.cmd code span{white-space:nowrap}.cmd button{flex:none;min-width:76px;border:0;border-left:1.5px solid var(--ink);background:none;color:var(--ink);font:600 14px var(--sans);cursor:pointer}.cmd button:hover{background:#e9f3ec}
+.cmd + .fineprint{margin-top:8px}
+.clip{width:min(1000px,calc(100vw - 32px));max-width:none;padding:0;border:1.5px solid var(--ink);border-radius:3px;background:var(--paper);color:var(--text)}.clip::backdrop{background:rgba(8,40,28,.6)}
+.cliph{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px}.cliph button{border:1.5px solid var(--ink);background:none;color:var(--ink);font:600 14px var(--sans);padding:6px 12px;border-radius:3px;cursor:pointer}
+.cmd button[hidden]{display:none}.clip img{display:block;width:100%;height:auto;background:#fff}.clip p{margin:0;padding:12px 14px;font-size:15px}
 .stamp{position:absolute;transform-origin:0 100%;transform:translate(0,-100%) rotate(-5deg);font:700 15px/1 var(--mono);letter-spacing:.08em;padding:8px 12px;border:3px double currentColor;border-radius:3px;color:var(--ink);background:rgba(251,250,245,.9);white-space:nowrap;pointer-events:none;opacity:0}
 .stamp.no{color:var(--stamp)}
 .stamp.show{animation:stamp 1.9s ease-out forwards}
@@ -253,6 +261,9 @@ h3.s{font:600 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;c
 .btn.solid{background:var(--ink);color:var(--paper)}
 footer{padding:28px 0 48px;color:var(--mute);font-size:13.5px}
 
+@media (max-width:1240px){
+  .stage{height:clamp(340px,50vw,560px)}.hero3{display:flex;flex-direction:column}.pitch{order:-1;position:static;width:auto;max-width:688px;padding:8px 24px 18px;background:none;box-shadow:none}
+}
 @media (max-width:920px){
   .hero,.tgrid,.two,.recgrid,.tool,.gen,.plans{grid-template-columns:minmax(0,1fr)}
   .facts4{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -260,7 +271,6 @@ footer{padding:28px 0 48px;color:var(--mute);font-size:13.5px}
   .tour{grid-template-columns:minmax(0,1fr);gap:14px}.tnav button{padding:8px 12px}.tnav button b{font-size:18px}
   .three{grid-template-columns:minmax(0,1fr);gap:16px}.frame iframe{height:640px}
   .stage{height:clamp(340px,84vw,500px)}.cap{left:16px;right:16px;top:8px;width:auto;text-align:left;font-size:17px}.bub{font-size:10.5px;padding:5px 8px}
-  .hero3{display:flex;flex-direction:column}.pitch{order:-1;position:static;width:auto;padding:8px 24px 6px;background:none;box-shadow:none}
   .lab small{display:none}
   .recterm{border-right:0;border-bottom:1px solid var(--tl);min-height:0}.recgrid img{order:-1}.rechead{flex-direction:column;gap:2px}
   .hero{row-gap:22px;padding-top:22px}
@@ -316,11 +326,20 @@ footer{padding:28px 0 48px;color:var(--mute);font-size:13.5px}
   <div class="pitch">
     <div class="kick">A spending limit for AI agents that pay for APIs</div>
     <h1>Give your AI agent a budget. Not your wallet.</h1>
-    <p class="lead">Your agent finds paid APIs, pays for them and tells you what it spent. You set the limits and say yes to the big payments. The key stays with a separate process and is never given to the agent.</p>
-    <div class="btns"><a class="btn solid" href="console/index.html">Open the live console</a><a class="btn" href="#start">Run it yourself</a></div>
-    <p class="fineprint">x402 is a way for a web page to ask a program for a small payment. An agent uses this through MCP, the way it uses any other tool · open source, Apache-2.0 · runs on your machine · testnets only, not audited</p>
+    <p class="lead">Your agent pays for APIs by itself. You set the limits and say yes to the big payments. The agent never gets the key.</p>
+    <p class="fact">x402 lets a web page ask a program for a small payment. With default settings, its official client signed <b>$0.99 a hundred times</b> for a page that said $0.01. <a href="what-clients-sign/index.html">How we measured it</a></p>
+    <div class="cmd"><code id="hCmd">git clone https://github.com/dyzdy00-prog/agent-spend-firewall <span>&amp;&amp; cd agent-spend-firewall</span> <span>&amp;&amp; npm ci --ignore-scripts</span> <span>&amp;&amp; npm start -- --practice</span></code><button id="hCopy" hidden aria-label="Copy the command">Copy</button></div>
+    <p class="fineprint">Starts it in practice mode, where no money moves. Needs git and Node 23.6 or newer.</p>
+    <div class="btns"><a class="btn solid" href="console/index.html">Try the demo in your browser</a><a class="btn" id="hWatch" href="shots/stopped.gif">Watch 20 seconds</a></div>
+    <p class="fineprint">open source, Apache-2.0 · testnets only, not audited</p>
   </div>
 </div>
+
+<dialog class="clip" id="clip" aria-labelledby="clipT">
+  <div class="cliph"><b id="clipT">The firewall in practice mode, 20 seconds</b><button id="clipX">Close</button></div>
+  <div id="clipI"></div>
+  <p>The agent buys data for $0.01. A page asks for $5: refused, nothing is signed. The agent gets stuck in a loop: the hour's budget stops it. No money moved.</p>
+</dialog>
 
 <div class="wrap">
   <div class="hero">
@@ -1104,7 +1123,7 @@ every page alike, real money, a real phone</pre>
 </div></section>
 
 <section id="start" style="padding-top:0"><div class="wrap">
-  <h2>Run it yourself in four lines.</h2>
+  <h2>Run it yourself.</h2>
   <p class="sub">You need git and Node 23.6 or newer. It sets itself up, starts the firewall on your machine and opens this console in your browser, signed in. Testnet money only.</p>
   <div class="two">
     <div><h3 class="s">1 · Start it</h3>
