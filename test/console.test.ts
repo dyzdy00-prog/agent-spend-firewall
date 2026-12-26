@@ -2296,7 +2296,7 @@ describe("M8 console", () => {
       for (const bad of [{ ends_ms: Date.now() - 1000 }, { ends_ms: "tomorrow" }, { ends_ms: 1.5 }, { ends_ms: Date.now() + 6 * 366 * 86_400_000 }]) {
         assert.equal((await r.adm("PUT", "/admin/agents/agent-1", bad)).status, 400, JSON.stringify(bad));
       }
-      const end = Date.now() + 400;
+      const end = Date.now() + 2_000;
       assert.equal((await r.adm("PUT", "/admin/agents/agent-1", { ends_ms: end })).status, 200);
       assert.deepEqual(JSON.parse(fs.readFileSync(r.file, "utf8")).agentEnds, { "agent-1": end });
       assert.equal(loadConfig(r.file).agentEnds["agent-1"], end);
@@ -2387,7 +2387,7 @@ describe("M8 console", () => {
       assert.ok(L.resumesMs > Date.now() && L.resumesMs <= Date.now() + 121 * 60_000, `resumesMs ${L.resumesMs}`);
       await r.adm("PUT", "/admin/agents/agent-1", { hours: null });
       // Its time ended: there is no moment to wait for.
-      const end = Date.now() + 200;
+      const end = Date.now() + 2_000;
       await r.adm("PUT", "/admin/agents/agent-1", { ends_ms: end });
       while (Date.now() < end) await sleep(20);
       assert.deepEqual([(await limits()).why, (await limits()).resumesMs], [`this agent was allowed to pay until ${new Date(end).toISOString()}: ask the owner for more time`, null]);
@@ -2401,7 +2401,7 @@ describe("M8 console", () => {
         assert.equal((await r.adm("POST", "/admin/agents", { id: "trial", budget_usd: "1", cap_usd: null, ends_ms: bad })).status, 400, String(bad));
       }
       assert.equal(((await r.adm("GET", "/admin/state")).json.agents as any[]).some((a) => a.id === "trial"), false, "a refused agent was created");
-      const end = Date.now() + 400;
+      const end = Date.now() + 30 * 86_400_000;   // far away: a slow machine must not reach it before the first payment
       const made = await r.adm("POST", "/admin/agents", { id: "trial", budget_usd: "1", cap_usd: null, ends_ms: end });
       assert.equal(made.status, 201);
       const a = ((await r.adm("GET", "/admin/state")).json.agents as any[]).find((x) => x.id === "trial");
@@ -2410,7 +2410,9 @@ describe("M8 console", () => {
       const ch = ((await r.adm("GET", "/admin/changes")).json.changes as any[]).filter((c) => c.agent === "trial").map((c) => [c.key, c.now]).sort();
       assert.deepEqual(ch, [["created", "1"], ["ends_ms", end]]);
       assert.equal((await r.call(`http://${r.seller.host}/t1`, made.json.token)).json.paid?.usd6, "10000");
-      while (Date.now() < end) await sleep(20);
+      const soon = Date.now() + 2_000;
+      assert.equal((await r.adm("PUT", "/admin/agents/trial", { ends_ms: soon })).status, 200);
+      while (Date.now() < soon) await sleep(20);
       assert.equal(((await r.call(`http://${r.seller.host}/t2`, made.json.token)).json as any).refused?.code, "PAUSED");
       // Without an end, as before.
       assert.equal((await r.adm("POST", "/admin/agents", { id: "staying", budget_usd: "1", cap_usd: null })).status, 201);
@@ -2460,7 +2462,7 @@ describe("M8 console", () => {
     const ended = async () => ((await r.adm("GET", "/admin/changes")).json.changes as any[]).filter((c) => c.key === "ended").map((c) => [c.agent, c.now]);
     try {
       assert.equal((await r.adm("PUT", "/admin/alerts", { kind: "discord", url: HOOK })).status, 200);
-      const end = Date.now() + 300;
+      const end = Date.now() + 2_000;
       assert.equal((await r.adm("PUT", "/admin/agents/agent-1", { ends_ms: end })).status, 200);
       await sleep(40); net.texts.length = 0;
       r.fw.tickSchedules(Math.floor(Date.now() / 1000));
@@ -2472,7 +2474,7 @@ describe("M8 console", () => {
       assert.deepEqual(await ended(), [["agent-1", end]]);
       assert.deepEqual(net.texts, [`Time ended: agent-1 was allowed to pay until ${new Date(end).toISOString()}. Nothing is signed for it until you give it more time in the console, on the first page or under Agents.`]);
       // Given more time, and that time comes too.
-      const end2 = Date.now() + 300;
+      const end2 = Date.now() + 2_000;
       assert.equal((await r.adm("PUT", "/admin/agents/agent-1", { ends_ms: end2 })).status, 200);
       while (Date.now() < end2 + 1000) await sleep(50);
       r.fw.tickSchedules(Math.floor(Date.now() / 1000));
@@ -2511,7 +2513,7 @@ describe("M8 console", () => {
     const endedLines = async (port: number) => ((await at(port, "/admin/changes")).changes as any[]).filter((c) => c.key === "ended").map((c) => [c.agent, c.now]);
     try {
       assert.equal((await r.adm("PUT", "/admin/alerts", { kind: "discord", url: HOOK })).status, 200);
-      const end = Date.now() + 400;
+      const end = Date.now() + 2_000;
       assert.equal((await r.adm("PUT", "/admin/agents/agent-1", { ends_ms: end })).status, 200);
       await sleep(40);
       await r.fw.close();                                  // stopped before the time comes
