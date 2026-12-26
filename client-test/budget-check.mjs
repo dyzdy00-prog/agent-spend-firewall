@@ -1,10 +1,14 @@
 // Runs budget.mjs against the fake page and says what was signed. Usage: node budget-check.mjs
 import { spawn } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { payingFetch } from "./budget.mjs";
 
 const PORT = 8457, page = (name, run) => `http://127.0.0.1:${PORT}/${name}/fetch/${run}?v=2`;
-const server = spawn(process.execPath, [new URL("./server.mjs", import.meta.url).pathname], { env: { ...process.env, PORT }, stdio: "ignore" });
+const LOG = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "x402-budget-")), "log.jsonl");   // the published results stay as they are
+const server = spawn(process.execPath, [new URL("./server.mjs", import.meta.url).pathname], { env: { ...process.env, PORT, LOG }, stdio: "ignore" });
 try {
   for (let i = 0; ; i++) { try { await fetch(`http://127.0.0.1:${PORT}/`); break; } catch (e) { if (i > 100) throw e; await new Promise((r) => setTimeout(r, 50)); } }
   const get = payingFetch(privateKeyToAccount(generatePrivateKey()));
