@@ -20,6 +20,7 @@ export const GROUPS = [
   { page: "the three ready-made agents", files: ["researcher.test.ts", "shopper.test.ts", "watcher.test.ts", "reader.test.ts"] },
   { page: "the tools an agent is given (MCP)", files: ["mcp.test.ts"] },
   { page: "the practice payments", files: ["practice-facilitator.test.ts"] },
+  { page: "the page that reads a 402 answer", files: ["check-402.test.ts"] },
   { page: "the browser walks", files: ["walk.test.ts"] },
 ];
 

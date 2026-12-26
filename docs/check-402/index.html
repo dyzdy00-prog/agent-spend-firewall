@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What would your x402 client sign?</title>
+<meta name="description" content="Paste the 402 answer of a paid page and see what the official x402 client would sign: how much, to whom, for how long. Nothing leaves your browser.">
+<meta property="og:title" content="What would your x402 client sign?">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://dyzdy00-prog.github.io/agent-spend-firewall/check-402/">
+<meta property="og:url" content="https://dyzdy00-prog.github.io/agent-spend-firewall/check-402/">
+<meta property="og:image" content="https://dyzdy00-prog.github.io/agent-spend-firewall/shots/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 22 24%27%3E%3Cpath d=%27M11 1l9 3.6v6.6c0 5.6-3.7 10-9 11.8C5.7 21.2 2 16.8 2 11.2V4.600L11 1z%27 fill=%27%23fbfaf5%27 stroke=%27%230b5d40%27 stroke-width=%272%27/%3E%3Cpath d=%27M7 12l3 3 5-6%27 fill=%27none%27 stroke=%27%230b5d40%27 stroke-width=%272%27/%3E%3C/svg%3E">
+<meta name="theme-color" content="#0b5d40">
+<style>
+:root{--paper:#fbfaf5;--ink:#0b5d40;--ink2:#083f2c;--text:#1d2420;--mute:#5c6862;--line:#d9ddd3}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--text);font:17px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main,header,footer{max-width:760px;margin:0 auto;padding:0 24px}header{padding-top:22px}
+a{color:var(--ink)}header a{font-weight:700;text-decoration:none}:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+h1,h2{font-family:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;font-weight:400;color:var(--ink2);letter-spacing:-.01em}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.12;margin:44px 0 22px}h2{font-size:27px;line-height:1.2;margin:44px 0 10px}
+.note{color:var(--mute);font-size:15px}li{margin:0 0 8px}code{font:14.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+textarea{display:block;width:100%;height:190px;margin:8px 0 0;padding:12px;border:1px solid var(--mute);border-radius:3px;background:#fff;color:var(--text);font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;resize:vertical}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:3px;background:#fff;color:var(--ink);cursor:pointer}button:hover{border-color:var(--ink)}.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}label{font-weight:700;display:block;margin-top:18px}.try{align-self:center;color:var(--mute);margin-right:4px}@media(max-width:600px){.row button{font-size:14px;padding:6px 10px}.try{width:100%}}
+.out{border-top:2px solid var(--ink);margin:26px 0;padding:18px 0 4px}.out.yes,.out.no{border-color:var(--ink)}.verdict{font:400 30px/1.2 "Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;color:var(--ink2);margin:0}.out.yes .verdict{color:#b3261e}.out.ask .verdict{font-size:21px;color:var(--text)}.why{margin:6px 0 16px;color:var(--mute)}
+dl{display:grid;grid-template-columns:110px 1fr;gap:6px 14px;margin:0 0 18px}dt{color:var(--mute)}dd{margin:0;overflow-wrap:anywhere}h3{font-size:17px;margin:0 0 6px}ul{padding-left:20px}pre{overflow-x:auto;background:#f1f0e8;padding:12px;border-radius:3px;margin:10px 0}
+footer{color:var(--mute);font-size:14px;padding-top:36px;padding-bottom:48px}
+</style>
+</head>
+<body>
+<header><a href="../index.html">Agent Spend Firewall</a></header>
+<main>
+<h1>What would your x402 client sign?</h1>
+<p>A page that costs money answers a program with "402, payment required" and says how much, in what and to whom. Paste that answer. You see what the official <a href="https://github.com/x402-foundation/x402">x402</a> client would sign with its default settings.</p>
+<p class="note">Read in your browser. Nothing is sent, nothing is signed, nothing is kept.</p>
+<div class="row" id="samples" role="group" aria-label="Examples"><span class="try">Try one:</span><button data-s="honest">An honest page</button><button data-s="dear">Says $0.01, asks $0.99</button><button data-s="years">Good for ten years</button><button data-s="over">Asks $1.01</button><button data-s="token">A token nobody knows</button></div>
+<label for="in">The 402 answer</label>
+<textarea id="in" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+<div class="row"><button id="clear">Empty the box</button></div>
+<div class="out" id="out" role="status"><p class="verdict" id="verdict">This needs JavaScript.</p><p class="why" id="why"></p><dl id="facts"></dl><h3 id="noticeH" hidden>What to notice</h3><ul id="notes"></ul></div>
+<h2>Where to get the answer</h2>
+<p>Ask the paid page with no payment and paste everything it prints:</p>
+<pre><code>curl -i https://paid.example/data</code></pre>
+<p>The <code>PAYMENT-REQUIRED</code> header alone is enough, and so is the JSON.</p>
+<h2>How to stop what you did not like</h2>
+<p>Three limits are not in the client by default: on the total, on how long a signature is good for, and on who is paid. <a href="../limit-agent-spending/index.html">Code for them, and where it stops helping</a>. If an agent runs your program, keep the limits where it cannot change them: that is what <a href="https://github.com/dyzdy00-prog/agent-spend-firewall">the firewall we build</a> is for.</p>
+<h2>What this does not know</h2>
+<ul><li>It follows the official TypeScript client, <code>@x402/fetch</code> 2.35.0, with the <code>exact</code> scheme set up for every EVM network and nothing else changed. The same answers were given to that client, and it signed or refused as this page says. <a href="https://github.com/dyzdy00-prog/agent-spend-firewall/blob/main/test/check-402.test.ts">The test</a>.</li><li>Other clients differ. Coinbase's own client signs far more with its default settings: <a href="../what-clients-sign/index.html">see what we measured</a>.</li><li>No verdict for Solana, for version 1, or for schemes other than <code>exact</code>.</li><li>It cannot know whether the address belongs to the seller, or whether the page delivers what it sells.</li></ul>
+</main>
+<footer>Agent Spend Firewall · Apache-2.0 · MVP on testnets, not audited</footer>
+<script src="check.js"></script>
+</body>
+</html>
