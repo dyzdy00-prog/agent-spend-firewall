@@ -45,6 +45,7 @@ mkdir -p earlier && mv results/cdp-*.jsonl earlier/
 | `client.mjs`, `client.py` | the clients |
 | `yours.mjs` | the fake page for a client of your own |
 | `table.mjs` | counts the log |
+| `check-402.mjs` | 84 made-up 402 answers: is the page [check-402](../docs/check-402/index.html) right about what the installed client signs? `node check-402.mjs` |
 | `budget.mjs`, `budget-check.mjs` | a 24-hour budget added through the client's own hook, and a run of it against the fake page: `node budget-check.mjs` |
 | `validity.mjs` | a limit on how long a signature stays valid, through the same hook; `budget-check.mjs` runs it too |
 | `cdp/` | the test of Coinbase's client; its results are the `results/cdp-*.jsonl` files and `results/CDP-TABLE.md`, 26 December 2026 |
