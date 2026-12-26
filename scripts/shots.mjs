@@ -27,7 +27,7 @@ export const SHOTS = [
   { name: "watch", hash: "agents", height: 1250, press: "#watches tr.clk", then: "main .crumb" },
   { name: "report", hash: "report", height: 1010, then: "#repWhy" },
   // The picture a link to the landing page is shown with when it is passed on: 1200 by 630, what the previews ask for.
-  { name: "share", hash: "report", width: 1000, height: 525, scale: 1.2, then: "#repWhy" },
+  { name: "share", hash: "report", width: 1200, height: 630, scale: 1, then: "#repWhy" },
 ];
 
 /** The report as a PDF, next to the landing page. */

@@ -1,6 +1,6 @@
 # Architecture and working process
 
-Status: week 0. Nothing here is ready for real money.
+This is the plan from the first week, November 2026, kept as it was. Where it differs from today: keys are files only their owner can read (not the OS keychain), an agent gets three tools (not one), and payments are approved in the console on the machine of the firewall (not by phone). What holds now is in the [README](README.md) and [SECURITY.md](SECURITY.md). Still not for real money.
 
 ## 1. How big x402 is
 

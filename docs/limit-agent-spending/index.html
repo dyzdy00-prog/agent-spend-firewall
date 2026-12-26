@@ -26,6 +26,7 @@ h1{font-size:clamp(30px,5vw,46px);line-height:1.12;margin:44px 0 22px}h2{font-si
 .tw{overflow-x:auto;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);margin:22px 0}
 table{border-collapse:collapse;width:100%;min-width:620px;font-size:15px;line-height:1.4}th,td{text-align:left;vertical-align:top;padding:9px 14px 9px 0;border-bottom:1px solid var(--line)}tbody tr:last-child td{border-bottom:0}
 pre{overflow-x:auto;background:#fff;border:1px solid var(--line);padding:16px;font:13.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}pre code{font:inherit;overflow-wrap:normal}
+@media(max-width:600px){table,tbody,tr,td{display:block;min-width:0}thead{position:absolute;clip-path:inset(50%);height:1px;overflow:hidden}tr{padding:12px 0;border-bottom:1px solid var(--line)}tbody tr:last-child{border-bottom:0}td{border:0;padding:2px 0}td:first-child{font-weight:700}td:not(:first-child)::before{color:var(--mute)}td:nth-child(2)::before{content:"What it stops: "}td:nth-child(3)::before{content:"Who enforces it: "}}
 footer{color:var(--mute);font-size:14px;padding-top:36px;padding-bottom:48px}
 </style>
 </head>

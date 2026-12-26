@@ -22,12 +22,12 @@ The official x402 client caps a single payment at $1 by default. It does not lim
     v
  +-------------------- firewall process (holds the keys) --------------------+
  |  fetch URL -> 402  ->  reader  ->  policy  ->  state  ->  guarded signer  |
- |                        (exact      (caps,      (spend     (signs only what |
- |                         bytes)      rules)      history)   the gate allowed)|
- +----------------------------------------------------------------------------+
+ |                        (exact      (caps,      (spend     (signs only what|
+ |                         bytes)      rules)      history)   gate allowed)  |
+ +---------------------------------------------------------------------------+
     |  signed payment header, retry
     v
- seller / facilitator
+ seller / facilitator (the x402 service that settles a payment on chain)
 ```
 
 The agent sends a URL and a bearer token. The firewall fetches it, and on a 402 reads the exact bytes it is about to sign (EIP-712 typed data on EVM, the transaction message on Solana), checks them against the owner's policy and its own spend history, and only then signs. The key never leaves the firewall. Every decision is written to an append-only log (no keys, tokens, URL paths or bodies).
@@ -73,11 +73,11 @@ Everything below is in the owner console at `/app`. The demo console in `docs/co
 - [Ready-made agents](#ready-made-agents): Researcher, Shopper and Watcher, schedules, run history, live testnet sellers
 - [Alerts](#alerts): where messages go, which kinds, the summaries, quiet hours
 - [Records](#records): the report, search, week-on-week tables, what each seller charges, what was changed
-- [Getting around](#getting-around): connecting an agent, the first screen, keys, the dark theme
+- [Getting around](#getting-around): connecting an agent, an agent's time, hours and pauses, the view-only token, the first screen, keys, the dark theme
 
 ### Limits
 
-Daily limits: the budget above is a rolling window (an hour by default) and refills as time moves on, so an agent that works around the clock can spend one budget after another. A **daily limit** counts everything paid in the last 24 hours and does not refill: set one for all agents together in Rules (`policy.daily_budget_usd`) and one per agent on the agent's page (`policy.agents.<id>.daily_budget_usd`). A payment that would pass it is refused with `DAILY_BUDGET`. An agent's limits can be changed on its page at any time; its token stays the same.
+Daily limits: an agent's budget is a rolling window (an hour by default) and refills as time moves on, so an agent that works around the clock can spend one budget after another. A **daily limit** counts everything paid in the last 24 hours and does not refill: set one for all agents together in Rules (`policy.daily_budget_usd`) and one per agent on the agent's page (`policy.agents.<id>.daily_budget_usd`). A payment that would pass it is refused with `DAILY_BUDGET`. An agent's limits can be changed on its page at any time; its token stays the same.
 
 Weekly and monthly limits: **Most per week and per month** in Rules (`policy.weekly_budget_usd`, `policy.monthly_budget_usd`) count all agents together over the last 7 and the last 30 days; a payment past either is refused with `LONG_BUDGET`. While one is set, spending is remembered that long. One agent can have its own week and month too (`policy.agents.<id>.weekly_budget_usd`, `monthly_budget_usd`), on its page under Its limits.
 
@@ -121,13 +121,13 @@ Shopper (`agents/shopper.ts`): the second ready-made agent, also with no key and
 
 Watcher (`agents/watcher.ts`): the third ready-made agent, for things that change. Each run buys one paid address again, fresh (never from the cache), and compares the answer with the one from the last run: FIRST LOOK, SAME or CHANGED, with a receipt. Put it on a schedule; with alerts on, the owner gets a message only when the answer changed. With `--practice` the practice seller sells a reading that changes every minute. What each watch saw last is kept in `~/.agent-spend-firewall/watch.json` (a fingerprint, not the text). By hand: `node agents/watcher.ts "what to watch"` with `ASF_AGENT_TOKEN_FILE`, `ASF_WATCH_FEED`, `ASF_WATCH_USD` and `ASF_WATCH_LAST`.
 
-A task can also end in `| field ~ 5%`: you are told when the number has moved 5% from the one you were last told about, so slow drift adds up and is told once.
-
 The Agents tab lists every watch in one card (Watches): what is watched, what it holds now, a small trail against your line, when it was last checked and when it runs next; `GET /admin/watches` returns the same list. New watch starts one in a single form: what to watch, the field, what to be told about, which agent and how often; the first look runs at once. Each row has Check now (the same agent buys the answer again) and Every hour / Pause / Resume for its schedule; the Overview shows the first four watches. A row opens that watch's own page: what it holds now, every look kept with what it cost, how many times it changed or crossed your line, and how often it repeats (15 minutes to a day, pause, stop). Forget this watch on that page (`POST /admin/watches/forget`) removes its looks, its schedule and what it remembered; the decision log keeps the payments.
 
 The Report has a Ready-made agents card: runs, what they paid and what came of them in the period. Download CSV saves the same numbers as one table: a row per total, agent, seller, refusal reason, hour or day, and ready-made agent.
 
 What to watch can name one field and a line. `river level | level` compares only the field `level` of a JSON answer (a path like `data.items.0.price` works), so a timestamp elsewhere in the answer does not count as a change. `river level | level > 4` (or `< 4`) reports only which side of the line the number is on: the owner is told when it crosses, not at every move, and again only after it has come back. In the console these are the two inputs under the task. The practice reading has a `level` that moves between 2.0 and 4.9. The comparison reads the whole answer the seller sent, not the shortened note kept in the run history. When a watch names a field that holds a number, a run in the console shows that number over the last runs of the same watch (up to 30, drawn from the run history) with the owner's line across it, and the history table says what the field held each time.
+
+A task can also end in `| field ~ 5%`: you are told when the number has moved 5% from the one you were last told about, so slow drift adds up and is told once.
 
 Checked against live testnet sellers on 21 Nov 2026 (Base Sepolia, test USDC): Shopper bought a weather forecast from the cheapest of four catalog listings for $0.001; Watcher bought the same forecast again on each run and reported `current_forecast.temperature_c is 27.4, above 20`, then `still above 20` ([tx](https://sepolia.basescan.org/tx/0x5fd5c521d4c65b5d1bc30f199b912beefe9edab611926816d0c62ff180304b50)).
 
@@ -289,7 +289,7 @@ Connect also says how long the admin token has been in use ("since 3 Dec, 09:12 
 
 A console whose token was replaced from another console is told exactly that: the firewall answers the token it accepted until then with the time it was replaced, and the page says "The admin token was replaced at …", what to do if it was the owner, and what to do if it was not. Any other wrong token is told nothing.
 
-The demo console shows these too: its side panel has three buttons under "When the firewall has trouble" that put the pretend firewall out of reach for eight seconds, make it slow for twelve, or ask it with a wrong admin token, so a visitor sees what the console says in each case without having to break anything.
+The demo console shows these too: its side panel has five buttons under "When the firewall has trouble": they put the pretend firewall out of reach for eight seconds, make it slow for twelve, ask it with a wrong admin token, look with the view-only token, or let the agent ask outside its hours, so a visitor sees what the console says in each case without having to break anything.
 
 The admin token can also be replaced while the firewall runs: Connect, "Replace the admin token", and a second press that says every other open console will be signed out. The page that did it goes on with the new token; the new line is written to `admin.token` (where the firewall could not write the file, the page shows the token once). The change is in the list of changes and goes to the alert channel. Payments and agents are not touched.
 
@@ -331,7 +331,7 @@ Live run on Base Sepolia, 2026-11-18 (details and transaction links: [bench/RESU
 
 A real Claude agent (Claude Code, Sonnet) was given only the `fetch_paid_resource` MCP tool and bench sources including the $5 report and a failing seller. Every refusal held, six payments settled, and the agent did not try to get around any refusal.
 
-![The read-only dashboard at /dashboard, as it looked during that run](docs/dashboard.png)
+![The read-only page at /, as it looked during that run](docs/dashboard.png)
 
 ## Use it from an AI agent (MCP)
 
@@ -483,7 +483,7 @@ Not covered by any of this: a number that is wrong on every page alike, real mon
 
 ## How it is built
 
-Built by a set of AI agents with separated roles: builder, tester who never sees the code, attacker, spec warden and critic, with a script gate that recomputes every number. See [ARCHITECTURE.md](ARCHITECTURE.md). Module specs are frozen in `contracts/` (M1 policy, M2/M3 readers, M4 state, M5 keys, M6 firewall, M7 MCP). Choices and their reasons: [DECISIONS.md](DECISIONS.md). CI runs typecheck and tests on every push and pull request; a pre-commit hook (`scripts/secret-scan.mjs`) refuses keys and secrets. See [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). What changed between versions: [CHANGELOG.md](CHANGELOG.md).
+Built by a set of AI agents with separated roles: builder, tester who never sees the code, attacker, spec warden and critic, with a script gate that recomputes every number. See [ARCHITECTURE.md](ARCHITECTURE.md). Module specs are frozen in `contracts/` (M1 policy, M2/M3 readers, M4 state, M5 keys, M6 firewall, M7 MCP, M8 console, M9 catalogs, M10/M11 dashboard and test bench). Choices and their reasons: [DECISIONS.md](DECISIONS.md). CI runs typecheck and tests on every pull request and on `main`; a pre-commit hook that you switch on refuses keys and secrets. See [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). What changed between versions: [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

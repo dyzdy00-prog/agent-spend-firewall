@@ -5,16 +5,25 @@
   var P = window.ASFPolicy, $ = function (id) { return document.getElementById(id); };
   if (!P || !$("gWhat")) return;
   var NET = "eip155:84532", USDC = "0x036CbD53842c5426634e7929541eC2318f3dCF7e";
-  var money = function (n) { return "$" + (n >= 100 ? Math.round(n).toLocaleString("en-US") : n.toFixed(n < 0.1 ? 3 : 2).replace(/0$/, n < 0.1 ? "" : "0")); };
+  var money = function (n) { return "$" + (n >= 100 ? Math.round(n).toLocaleString("en-US") : (n < 0.1 ? n.toFixed(6).replace(/0{1,4}$/, "") : n.toFixed(2))); };
   var dec = function (n) { return (Math.round(n * 1e6) / 1e6).toFixed(6).replace(/0+$/, "").replace(/\.$/, ""); };
-  function num(id, lo, hi, dflt) { var v = parseFloat($(id).value); if (!isFinite(v)) v = dflt; return Math.min(hi, Math.max(lo, v)); }
+  // An answer outside its range is said, not quietly replaced; until it is mended the numbers stay as they were.
+  var ASK = { gPrice: [0.001, 10000, 0.01, "The price per call"], gCalls: [1, 100000, 60, "The number of calls"], gLose: [0.01, 100000, 5, "The most you can afford to lose"] }, good = {};
+  function num(id) {
+    var a = ASK[id], v = $(id).value.trim() === "" ? NaN : Number($(id).value), ok = v >= a[0] && v <= a[1];
+    $(id).setAttribute("aria-invalid", ok ? "false" : "true");
+    if (ok) good[id] = v;
+    return ok ? null : a[3] + " is a number from " + a[0] + " to " + a[1].toLocaleString("en-US") + ".";
+  }
+  function wrong() { return ["gPrice", "gCalls", "gLose"].map(num).filter(Boolean)[0] || null; }
 
   function build() {
-    var price = num("gPrice", 0.001, 50, 0.01), calls = num("gCalls", 1, 100000, 60), lose = num("gLose", 0.01, 100000, 5);
+    var price = good.gPrice || ASK.gPrice[2], calls = good.gCalls || ASK.gCalls[2], lose = good.gLose || ASK.gLose[2];
     var normal = price * calls;
-    var cap = Math.max(0.01, Math.ceil(price * 3 * 100) / 100);
-    var want = Math.max(normal * 1.5, cap * 2), budget = Math.min(lose, want);
-    budget = Math.max(cap, Math.round(budget * 100) / 100);
+    // Neither the cap nor the budget is ever above what you said you can lose; both are whole cents, rounded down to it.
+    var most = Math.floor(lose * 100 + 1e-6) / 100;
+    var cap = Math.min(most, Math.max(0.01, Math.ceil(price * 3 * 100 - 1e-6) / 100));
+    var want = Math.max(normal * 1.5, cap * 2), budget = Math.min(most, Math.max(cap, Math.round(want * 100) / 100));
     var policy = {
       networks: [NET, "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1"], cap_usd: dec(cap), budget_usd: dec(budget), window_s: 3600, max_validity_s: 600,
       min_amount_usd: "0.001", max_signatures_per_window: Math.ceil(calls * 2) + 10, known_hosts_only: false, payees: {},
@@ -52,15 +61,18 @@
   }
 
   function render() {
+    var bad = wrong();
+    $("gDown").disabled = $("gCopy").disabled = bad !== null;
+    if (bad) { $("gWarn").textContent = bad; return null; }
     var b = build(), err = null;
     try { var chk = JSON.parse(JSON.stringify(b.policy)); chk.assets = b.config.assets; P.checkPolicy(chk); } catch (e) { err = String(e.message || e); }
     var a = loop(b.policy, b.price, 3600), big = loop(b.policy, 0.99, 3600);
     $("gCap").textContent = money(b.cap); $("gBudget").textContent = money(b.budget); $("gNormal").textContent = money(b.normal);
     $("gNo").textContent = money(0.99 * 3600);
     $("gYes").textContent = money(Math.max(a.usd, big.usd));
-    $("gLoopA").textContent = "A loop at your usual price (" + money(b.price) + " a call, one a second for an hour): " + a.signed + " calls signed, " + money(a.usd) + ", then refused (" + (a.code || "—") + ").";
+    $("gLoopA").textContent = "A loop at your usual price (" + money(b.price) + " a call, one a second for an hour): " + a.signed + (a.signed === 1 ? " call" : " calls") + " signed, " + money(a.usd) + ", then refused (" + (a.code || "—") + ").";
     $("gLoopB").textContent = "A loop at $0.99 a call, just under the standard client's $1 limit: " + big.signed + " signed" + (big.code ? ", refused (" + big.code + ")." : ".");
-    $("gWarn").textContent = err ? "This policy would not load: " + err : b.lose < b.normal ? "Your usual hour (" + money(b.normal) + ") costs more than you said you can lose (" + money(b.lose) + "): the agent will be stopped part-way through a normal hour." : "";
+    $("gWarn").textContent = err ? "This policy would not load: " + err : b.price > b.cap ? "One call (" + money(b.price) + ") costs more than you said you can lose (" + money(b.lose) + "): the agent could not buy anything." : b.lose < b.normal ? "Your usual hour (" + money(b.normal) + ") costs more than you said you can lose (" + money(b.lose) + "): the agent will be stopped part-way through a normal hour." : "";
     $("gOut").textContent = JSON.stringify(b.config, null, 2);
     return b;
   }
