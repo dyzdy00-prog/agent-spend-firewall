@@ -35,7 +35,7 @@ mkdir -p earlier && mv results/cdp-*.jsonl earlier/
 ./cdp/run.sh
 ```
 
-`CdpX402Client`, as it comes and with its spend limits switched on. It needs a Coinbase account for its key; `cdp/client.mjs` replaces that one call with a key made in memory and leaves the rest of the client as it is. What Coinbase's servers would refuse is therefore not measured.
+`CdpX402Client`, as it comes and with its spend limits switched on. It needs a Coinbase account for its key. `cdp/client.mjs` replaces the two calls that fetch the wallets, so a key made in memory signs. The payment code is unchanged; without a real account the client also has no Coinbase RPC address. What Coinbase's servers would refuse is therefore not measured.
 
 ## What is here
 
