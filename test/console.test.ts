@@ -2003,6 +2003,9 @@ describe("M8 console", () => {
       assert.equal((await r.adm("POST", "/admin/alerts/summary", undefined, null)).status, 401);
       assert.equal((await r.adm("PUT", "/admin/alerts", { kind: "discord", url: HOOK })).status, 200);
       const tomorrow = new Date(Date.now() + 86_400_000); tomorrow.setHours(9, 0, 0, 0);
+      // Neither that day nor the one after may be a Monday or the first of a month: then the week or the month is told as well, and this test counts messages.
+      const alone = (add: number) => { const d = new Date(tomorrow); d.setDate(d.getDate() + add); return d.getDay() !== 1 && d.getDate() !== 1; };
+      while (!alone(0) || !alone(1)) tomorrow.setDate(tomorrow.getDate() + 1);
       // a day with no activity sends nothing, and is not retried
       assert.equal(await r.fw.firewall.dailyTick(tomorrow), false);
       assert.equal(net.texts.length, 0);
@@ -2036,7 +2039,7 @@ describe("M8 console", () => {
       assert.match(net.texts[before + 2]!, /^Last 7 days: 4 requests\. .* The week before: no requests\. /);
       assert.equal(r.fw.firewall.weekSummary().before?.requests, 0);
       assert.equal(r.fw.firewall.summaryOf(24, 24).requests, 0);
-      const monday = new Date(day2); do { monday.setDate(monday.getDate() + 1); } while (monday.getDay() !== 1);
+      const monday = new Date(day2); do { monday.setDate(monday.getDate() + 1); } while (monday.getDay() !== 1 || monday.getDate() === 1);
       const n = net.texts.length;
       assert.equal(await r.fw.firewall.dailyTick(monday), true);
       assert.equal(net.texts.length, n + 2);
