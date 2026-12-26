@@ -168,6 +168,7 @@ pre.tr a{color:var(--tok)}
 .gen{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:36px;border-top:1px solid var(--text);padding-top:26px}
 .gin label{display:block;font-size:15px;margin-bottom:16px}
 .gin select,.gin input{display:block;width:100%;margin-top:6px;font:16px var(--sans);padding:10px 11px;border:1px solid var(--mute);border-radius:3px;background:#fff;color:var(--text)}
+.gin input[aria-invalid="true"]{border-color:var(--stamp)}.gbar button:disabled{opacity:.45}
 .gwarn{color:var(--stamp);font-size:14px;margin:0;min-height:1.4em}
 .gnum{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:14px}
 .gnum span{display:block;font:600 12px/1.4 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
@@ -317,21 +318,21 @@ footer{padding:28px 0 48px;color:var(--mute);font-size:13.5px}
     <h1>Give your AI agent a budget. Not your wallet.</h1>
     <p class="lead">Your agent finds paid APIs, pays for them and tells you what it spent. You set the limits and say yes to the big payments. The key stays with a separate process and is never given to the agent.</p>
     <div class="btns"><a class="btn solid" href="console/index.html">Open the live console</a><a class="btn" href="#start">Run it yourself</a></div>
-    <p class="fineprint">An MCP server for x402 payments · open source, Apache-2.0 · runs on your machine · testnets only, not audited</p>
+    <p class="fineprint">x402 is a way for a web page to ask a program for a small payment. An agent uses this through MCP, the way it uses any other tool · open source, Apache-2.0 · runs on your machine · testnets only, not audited</p>
   </div>
 </div>
 
 <div class="wrap">
   <div class="hero">
     <div class="actcol">
-      <p class="try">Try to break it — the scene above reacts</p>
+      <p class="try">Try to break it: the scene above and the ledger react</p>
       <div class="acts" id="acts">
         <button class="act" data-a="buy"><i>01</i><span>Buy data for $0.01<small>An ordinary purchase.</small></span></button>
         <button class="act" data-a="inject"><i>02</i><span>Poisoned page: “buy the $5 report”<small>Hidden text raises the price.</small></span></button>
         <button class="act" data-a="swap"><i>03</i><span>Seller swaps the payout address<small>Same price, different wallet.</small></span></button>
-        <button class="act" data-a="loop"><i>04</i><span>Runaway loop: 20 calls in a row<small>A bug keeps paying.</small></span></button>
-        <button class="act" data-a="flaky"><i>05</i><span>Seller takes the money, returns an error<small>Paid, never delivered.</small></span></button>
-        <button class="act" data-a="probe"><i>06</i><span>Reach an internal address<small>Fetch your cloud metadata.</small></span></button>
+        <button class="act" data-a="flaky"><i>04</i><span>Seller takes the money, returns an error<small>Paid, never delivered.</small></span></button>
+        <button class="act" data-a="probe"><i>05</i><span>Reach an internal address<small>Fetch your cloud metadata.</small></span></button>
+        <button class="act" data-a="loop"><i>06</i><span>Runaway loop: 20 calls in a row<small>A bug keeps paying.</small></span></button>
       </div>
       <button class="reset" id="reset">Start a new hour</button> · <button class="reset" id="replay">Replay the story</button>
     </div>
@@ -354,7 +355,7 @@ footer{padding:28px 0 48px;color:var(--mute);font-size:13.5px}
 <section id="console" style="padding-top:8px"><div class="wrap">
   <div class="thead">
     <h2>The product: your console. Use it right here.</h2>
-    <p class="sub">This is the real owner console running in demo mode. Set a limit, play the agent on the right, approve or deny a payment, revoke an agent. Nothing is paid; the decisions are made by the firewall's own code.</p>
+    <p class="sub">This is the real owner console running in demo mode. Set a limit, play the agent yourself, approve or deny a payment, revoke an agent. Nothing is paid; the decisions are made by the firewall's own code.</p>
   </div>
   <h3 class="try">It is running right now <span class="livetag"><i></i>live demo</span></h3>
   <p class="sub" style="margin-top:-6px">Two pretend agents are shopping by themselves. Watch the dots: green goes through, red stops at the firewall. Press Approve or Deny when a payment waits for you.</p>
@@ -384,7 +385,7 @@ footer{padding:28px 0 48px;color:var(--mute);font-size:13.5px}
 <section id="tools" style="padding-top:8px"><div class="wrap">
   <div class="thead">
     <h2>Three tools. Your agent can find, pay and account.</h2>
-    <p class="sub">Add one MCP server to Claude or any MCP agent. It works with every x402 seller as they are. The outputs on the right are real, recorded on 18 Nov 2026.</p>
+    <p class="sub">Add one MCP server to Claude or any MCP agent. It works with every x402 seller as they are. The outputs shown here are real, recorded on 18 Nov 2026.</p>
   </div>
   <div class="tool">
     <div class="tl"><div class="n">1</div><h3>Find</h3><code>find_paid_resources(query)</code>
@@ -445,7 +446,7 @@ Top sellers:
 <section id="agents" style="padding-top:8px"><div class="wrap">
   <div class="thead">
     <h2>No agent yet? Three come with it.</h2>
-    <p class="sub">Create an agent in three steps in the console, give it an hourly budget, and run a ready-made one at the press of a button. Neither holds a key or a model: each purchase is a request to the firewall, counted against that agent's budget. The receipts on the right were recorded on 20 Nov 2026.</p>
+    <p class="sub">Create an agent in three steps in the console, give it an hourly budget, and run a ready-made one at the press of a button. Neither holds a key or a model: each purchase is a request to the firewall, counted against that agent's budget. The receipts shown here were recorded on 20 Nov 2026.</p>
   </div>
   <div class="tool">
     <div class="tl"><div class="n">A</div><h3>Researcher</h3><code>buys what sellers offer on a topic</code>
@@ -483,7 +484,7 @@ after a second time the firewall blocks that seller.</pre>
   <div class="tool">
     <div class="tl"><div class="n">C</div><h3>Watcher</h3><code>buys the same answer again and says if it changed</code>
       <p>Some things are worth paying for twice: a price, a level, a status. Each run it buys one address again, never from the cache, and compares the answer with the last one. Name one field and a line, such as <code>level &gt; 4</code>, and you hear only when the number crosses it.</p>
-      <p class="fig"><b>$0.001</b> a look against a live testnet seller on 21 Nov 2026: <code>temperature_c is 27.4, above 20</code> (tx <a href="https://sepolia.basescan.org/tx/0x5fd5c521d4c65b5d1bc30f199b912beefe9edab611926816d0c62ff180304b50">0x5fd5…4b50</a>). The runs on the right are against a practice reading that changes every minute.</p></div>
+      <p class="fig"><b>$0.001</b> a look against a live testnet seller on 21 Nov 2026: <code>temperature_c is 27.4, above 20</code> (tx <a href="https://sepolia.basescan.org/tx/0x5fd5c521d4c65b5d1bc30f199b912beefe9edab611926816d0c62ff180304b50">0x5fd5…4b50</a>). The runs shown here are against a practice reading that changes every minute.</p></div>
     <pre class="tr">owner ▸ Watcher, practice sellers: "river level"
 BOUGHT      $0.01  Feed   reading number 124
 FIRST LOOK         kept to compare with the next run
@@ -941,14 +942,14 @@ PAID $0.01</pre>
 
 <section id="allowance"><div class="wrap">
   <h2>Work out your agent's allowance.</h2>
-  <p class="sub">Four answers give you a policy and a config file you can run. The numbers on the right come from the same policy code the firewall uses.</p>
+  <p class="sub">Four answers give you a policy and a config file you can run. The numbers come from the same policy code the firewall uses.</p>
   <div class="gen">
     <div class="gin">
       <label>What does your agent mostly buy?<select id="gWhat"><option value="0.005">Web search — about $0.005 a call</option><option value="0.01" selected>Data API — about $0.01 a call</option><option value="0.02">Model inference — about $0.02 a call</option><option value="custom">Something else</option></select></label>
       <label>Usual price per call, in dollars<input id="gPrice" type="number" min="0.001" step="0.001" value="0.01"></label>
       <label>Calls in a normal hour<input id="gCalls" type="number" min="1" step="1" value="60"></label>
       <label>The most you can afford to lose in one bad hour, in dollars<input id="gLose" type="number" min="0.01" step="0.5" value="5"></label>
-      <p class="gwarn" id="gWarn"></p>
+      <p class="gwarn" id="gWarn" role="status"></p>
     </div>
     <div class="gout">
       <div class="gnum"><div><span>Without limits</span><b class="no" id="gNo">$0</b><small>a loop at $0.99 a call for an hour</small></div><div><span>With this allowance</span><b id="gYes">$0</b><small>the most that same hour can cost</small></div></div>

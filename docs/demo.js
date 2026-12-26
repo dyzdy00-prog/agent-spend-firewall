@@ -120,6 +120,15 @@
     var reqs = mk[name]();
     if (reduce) { reqs.forEach(function (q) { var res = decide(q); var why = settle(q, res); if (res.allow) arrive({ req: q, why: why }); }); draw(performance.now()); return; }
     queue.push.apply(queue, reqs);
+    if (!visible) flush();
+  }
+  // The scene is out of view (on a phone it is above the buttons) and stands still: everything on its way is decided at once.
+  function flush() {
+    var pay = function (c) { c.done = true; arrive(c); };
+    coins.forEach(function (c) { if (c.state === "pass" && !c.done) pay(c); });
+    var rest = coins.filter(function (c) { return c.state === "roll" || c.state === "wait"; }).map(function (c) { return c.req; }).concat(queue.splice(0));
+    rest.forEach(function (q) { var c = { req: q }; c.res = decide(q); c.why = settle(q, c.res); if (c.res.allow) pay(c); });
+    coins.length = 0; parcels.length = 0;
   }
   function reset() { fresh(); queue.length = 0; coins.length = 0; parcels.length = 0; $("ledger").textContent = ""; $("stamp").className = "stamp"; refresh(); }
 
@@ -176,7 +185,7 @@
   var visible = true, running = false;
   function frame(t) { step(t); if (visible) requestAnimationFrame(frame); else running = false; }
   function start() { if (!running && !reduce) { running = true; last = 0; requestAnimationFrame(frame); } }
-  if ("IntersectionObserver" in window) new IntersectionObserver(function (e) { visible = e[0].isIntersecting; if (visible) start(); }).observe(stage);
+  if ("IntersectionObserver" in window) new IntersectionObserver(function (e) { visible = e[0].isIntersecting; if (visible) start(); else if (touched) flush(); }).observe(stage);
   window.addEventListener("resize", function () { scene.size(); if (reduce) draw(performance.now()); });
   stage.addEventListener("pointermove", function (e) { var b = stage.getBoundingClientRect(); scene.look((e.clientX - b.left) / b.width * 2 - 1, (e.clientY - b.top) / b.height * 2 - 1); });
   stage.addEventListener("pointerleave", function () { scene.look(0, 0); });

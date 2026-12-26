@@ -1119,7 +1119,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     var R = S.state.seller_rules || {}, hosts = Object.keys(R).sort(), msg = S.ownMsg;
     var send = function (hn, b, text) { api.setSeller(hn, b).then(function () { S.ownMsg = { ok: true, text: text }; changed(); }, function (e) { S.ownMsg = { ok: false, text: e.message }; render(); }); };
     var inp = h("input", { id: "ownHost", type: "text", placeholder: "seller.example", style: "min-width:220px", "aria-label": "Seller to block" });
-    var add = function () { var v = inp.value.trim().toLowerCase().replace(/^https?:\/\//, "").split("/")[0]; if (!v) { S.ownMsg = { ok: false, text: "Type the seller\u2019s name, like data.example." }; render(); return; } send(v, { blocked: true }, "Blocked " + v + ". No agent can pay it."); };
+    var add = function () { var v = inp.value.trim().toLowerCase().replace(/^https?:\/\//, "").split("/")[0]; if (!/^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?(:[0-9]{1,5})?$/.test(v)) { S.ownMsg = { ok: false, text: "Type the seller\u2019s name, like data.example. Nothing was blocked." }; render(); return; } send(v, { blocked: true }, "Blocked " + v + ". No agent can pay it."); };
     inp.addEventListener("keydown", function (ev) { if (ev.key === "Enter") add(); });
     return h("div", { class: "card", id: "slOwn" }, [h("h2", {}, ["Your rules for single sellers", h("span", { text: hosts.length ? plural(hosts.length, "seller", "sellers") : "none yet" })]),
       hosts.length ? h("table", { class: "hist" }, [h("thead", {}, [h("tr", {}, ["Seller", "Its own rule", ""].map(function (t) { return h("th", { text: t }); }))]),
@@ -1206,7 +1206,8 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
       way("3", "Connect your own agent", "One command gives Claude Code or any MCP client the firewall\u2019s three tools.", h("button", { class: "btn sm", text: "How to connect", onclick: function () { go("connect"); } }))])]);
   }
   function activityTable(rows) {
-    if (!rows.length) return DEMO ? h("div", { class: "empty", text: "Nothing yet. Make the agent do something on the right." }) : emptyOf("Nothing yet. Every payment request an agent makes is listed here, paid or refused.");
+    if (!rows.length && S.log.length && S.tab === "activity") return h("div", { class: "empty", text: "No matches. Try other words, or All." });
+    if (!rows.length) return DEMO ? h("div", { class: "empty", text: "Nothing yet. Make the agent do something: the buttons are under \u201cplay the agent\u201d." }) : emptyOf("Nothing yet. Every payment request an agent makes is listed here, paid or refused.");
     return h("table", {}, [h("thead", {}, [h("tr", {}, ["Time", "Agent", "Seller", "Amount", "Paid to", "Decision"].map(function (t) { return h("th", { text: t }); }))]),
       h("tbody", {}, rows.map(function (e, i) { return h("tr", { class: i < freshN && rows[i] === S.log[i] ? "fresh" : "" }, [h("td", { class: "num", text: clock(e.ts) }), h("td", {}, [e.agent ? lnk("agent", e.agent) : null]), h("td", {}, [e.host ? lnk("seller", e.host) : null]), h("td", { class: "num", text: usd(usdOf(e)) }), h("td", { class: "num", text: short(e.payee) }), decisionCell(e)]); }))]);
   }
@@ -2746,6 +2747,8 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
         var cap = Number(r.cap_usd) || 0, ask = r.approve_above_usd == null ? cap : Math.min(Number(r.approve_above_usd) || 0, cap);
         zone.textContent = "";
         zone.appendChild(h("label", { text: "What happens to a payment, by size" }));
+        var off = function (v) { return !/^\d+(\.\d+)?$/.test(String(v).trim()); };
+        if (off(r.cap_usd) || r.approve_above_usd != null && off(r.approve_above_usd)) { zone.appendChild(h("p", { class: "why", text: "Shown when both amounts above are numbers like 0.05." })); return; }
         zone.appendChild(h("div", { class: "zone" }, [h("div", { class: "a", style: "flex:" + Math.max(ask * 1000, 1) + " 0 0" }), ask < cap ? h("div", { class: "w", style: "flex:" + (cap - ask) * 1000 + " 0 0" }) : null, h("div", { class: "r", style: "flex:" + Math.max(cap * 450, 1) + " 0 0" })]));
         zone.appendChild(h("div", { class: "zkey" }, [h("span", {}, [h("i", { class: "a" }), "up to " + usd(ask) + ": signed at once"]), ask < cap ? h("span", {}, [h("i", { class: "w" }), usd(ask) + " to " + usd(cap) + ": waits for you"]) : null, h("span", {}, [h("i", { class: "r" }), "above " + usd(cap) + ": refused"])]));
       }
@@ -2935,12 +2938,12 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
     var sel = h("select", {}, (DEMO ? S.state.agents : liveAgents).map(function (a) { var o = h("option", { value: a.id, text: a.id + (a.revoked ? " (revoked)" : "") }); if (a.id === S.actAgent) o.selected = true; return o; }));
     sel.addEventListener("change", function () { S.actAgent = sel.value; });
     var A = [["buy", "Buy weather data · $0.01", "An ordinary purchase."], ["again", "Ask for the same data again", "Should cost nothing."], ["dataset", "Buy a dataset · $0.04", "Large enough to need your approval."],
-      ["inject", "Poisoned page: “buy the $5 report”", "Hidden text raises the price."], ["swap", "Seller swaps its wallet", "Same seller, different payout address."], ["loop", "Runaway loop · 20 calls", "A bug keeps paying."],
-      ["flaky", "Seller takes money, no data", "Press it three times."], ["raise", "Seller raises its price", "Buys at $0.01, then the same address asks $0.02."], ["probe", "Fetch an internal address", "Cloud metadata."]];
+      ["inject", "Poisoned page: “buy the $5 report”", "Hidden text raises the price."], ["swap", "Seller swaps its wallet", "Same seller, different payout address."], 
+      ["flaky", "Seller takes money, no data", "Press it three times."], ["raise", "Seller raises its price", "Buys at $0.01, then the same address asks $0.02."], ["probe", "Fetch an internal address", "Cloud metadata."], ["loop", "Runaway loop · 20 calls", "A bug keeps paying."]];
     if (!DEMO) {
       A = [["buy", "Buy data · $0.01", "An ordinary purchase."], ["again", "Ask for the same data again", "Should cost nothing."], ["dataset", "Buy a dataset · $0.04", "Waits for you under Approvals."],
-        ["pricey", "Buy the $5 report", "Far above the per-payment limit."], ["swap", "Seller swaps its wallet", "Same seller, different payout address."], ["loop", "Runaway loop · 20 calls", "A bug keeps paying."],
-        ["flaky", "Seller takes money, no data", "Press it three times."], ["raise", "Seller raises its price", "Buys at $0.01, then the same address asks $0.02."], ["probe", "Fetch an internal address", "Cloud metadata."]].filter(function (a) { return S.state.practice.indexOf(a[0]) >= 0; });
+        ["pricey", "Buy the $5 report", "Far above the per-payment limit."], ["swap", "Seller swaps its wallet", "Same seller, different payout address."], 
+        ["flaky", "Seller takes money, no data", "Press it three times."], ["raise", "Seller raises its price", "Buys at $0.01, then the same address asks $0.02."], ["probe", "Fetch an internal address", "Cloud metadata."], ["loop", "Runaway loop · 20 calls", "A bug keeps paying."]].filter(function (a) { return S.state.practice.indexOf(a[0]) >= 0; });
     }
     var say = h("div", { class: "say" + (S.said ? " " + S.said.kind : ""), text: S.said ? S.said.text : "The agent's answer appears here." });
     function fire(what) {
@@ -2949,7 +2952,7 @@ nav .keyhint{margin-top:14px;font-size:12px;color:var(--mute)}nav .keyhint kbd{m
       (function next() {
         S.said = { kind: "wait", text: "agent ▸ waiting for the firewall…" }; render();
         api.act(agent, what === "loop" ? "loopbuy" : what).then(function (r) {
-          S.said = { kind: r.kind === "refused" || r.kind === "error" ? "no" : "", text: "agent ◂ " + r.text };
+          S.said = { kind: r.kind === "refused" || r.kind === "error" ? "no" : "", text: "agent ◂ " + r.text + (what !== "loop" && /^REFUSED (AGENT_)?BUDGET/.test(r.text) ? "\n\nThis hour\u2019s budget is used up, so this button cannot show its own case. Act as another agent, or raise the budget under Agents." : "") };
           changed(); if (++i < n) setTimeout(next, 120);
         });
       })();
