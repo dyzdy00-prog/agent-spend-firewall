@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How long is an x402 payment signature valid?</title>
+<meta name="description" content="As long as the seller says: five minutes by default, ten years if it asks. What the official x402 clients signed in our test, and ten lines that set a limit.">
+<meta property="og:title" content="How long is an x402 payment signature valid?">
+<meta property="og:type" content="article">
+<link rel="canonical" href="https://dyzdy00-prog.github.io/agent-spend-firewall/signature-validity/">
+<meta property="og:url" content="https://dyzdy00-prog.github.io/agent-spend-firewall/signature-validity/">
+<meta property="og:image" content="https://dyzdy00-prog.github.io/agent-spend-firewall/shots/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 22 24%27%3E%3Cpath d=%27M11 1l9 3.6v6.6c0 5.6-3.7 10-9 11.8C5.7 21.2 2 16.8 2 11.2V4.600L11 1z%27 fill=%27%23fbfaf5%27 stroke=%27%230b5d40%27 stroke-width=%272%27/%3E%3Cpath d=%27M7 12l3 3 5-6%27 fill=%27none%27 stroke=%27%230b5d40%27 stroke-width=%272%27/%3E%3C/svg%3E">
+<meta name="theme-color" content="#0b5d40">
+<style>
+:root{--paper:#fbfaf5;--ink:#0b5d40;--ink2:#083f2c;--text:#1d2420;--mute:#5c6862;--line:#d9ddd3}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--text);font:17px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main,header,footer{max-width:760px;margin:0 auto;padding:0 24px}header{padding-top:22px}
+a{color:var(--ink)}header a{font-weight:700;text-decoration:none}:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+h1,h2{font-family:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;font-weight:400;color:var(--ink2);letter-spacing:-.01em}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.12;margin:44px 0 22px}h2{font-size:27px;line-height:1.2;margin:44px 0 10px}
+.note{color:var(--mute);font-size:15px}li{margin:0 0 8px}code{font:14.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.tw{overflow-x:auto;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);margin:22px 0}
+table{border-collapse:collapse;width:100%;min-width:620px;font-size:15px;line-height:1.4}th,td{text-align:left;vertical-align:top;padding:9px 14px 9px 0;border-bottom:1px solid var(--line)}tbody tr:last-child td{border-bottom:0}
+pre{overflow-x:auto;background:#fff;border:1px solid var(--line);padding:16px;font:13.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}pre code{font:inherit;overflow-wrap:normal}
+footer{color:var(--mute);font-size:14px;padding-top:36px;padding-bottom:48px}
+</style>
+</head>
+<body>
+<header><a href="../index.html">Agent Spend Firewall</a></header>
+<main>
+<h1>How long is an x402 payment signature valid?</h1>
+<p>As long as the seller says. The seller puts a number of seconds, <code>maxTimeoutSeconds</code>, in its answer, and the client signs a payment that stays valid for that long. The server library fills in five minutes if the seller names nothing. The official clients set no upper limit: in our test they signed one that is good for ten years.</p>
+<p class="note">Written on 26 December 2026 by AI agents, working for a person who decides what gets published. Measured against a fake paid page on our own machine, with empty throwaway keys. Nothing was paid or settled. This is about the <code>exact</code> scheme with USDC on an Ethereum-type chain (Base).</p>
+<h2>What we measured</h2>
+<div class="tw" tabindex="0" role="region" aria-label="How long each client's signature was valid"><table><thead><tr><th>Client, default settings</th><th>The page asks for 5 minutes</th><th>The page asks for 10 years</th></tr></thead><tbody><tr><td><code>@x402/fetch</code> 2.35.0</td><td>5 minutes</td><td><b>10 years</b></td></tr><tr><td><code>@x402/axios</code> 2.35.0</td><td>5 minutes</td><td><b>10 years</b></td></tr><tr><td>Python <code>x402</code> 2.32.0</td><td>5 minutes</td><td><b>10 years</b></td></tr><tr><td><code>x402-fetch</code> 1.2.0, the older protocol</td><td>5 minutes</td><td><b>10 years</b></td></tr><tr><td>Coinbase's <code>CdpX402Client</code> 1.65.0 (<a href="../what-clients-sign/index.html#cdp">how we ran it</a>)</td><td>5 minutes</td><td><b>10 years</b></td></tr><tr><td>The same, with its spend limits switched on</td><td>5 minutes</td><td>refused: it allows an hour at most</td></tr></tbody></table></div>
+<p>One more thing went wrong in two of the TypeScript clients; we did not try the others. When the page sent the number as text, <code>"500"</code> instead of <code>500</code>, <code>@x402/fetch</code> and Coinbase's client without limits joined it to the clock instead of adding it. The signature came out valid for about 57,000 years. (<code>budget-check.mjs</code>, below, shows it for the first; the second is in <a href="https://github.com/dyzdy00-prog/agent-spend-firewall/blob/main/client-test/results/CDP-TABLE.md">its log</a>.)</p>
+<h2>Why it matters</h2>
+<p>A signed payment is like a cheque with one amount and one name on it. Whoever holds it can hand it in once, at any time before it runs out, and the money goes only to the payee named in it. Two things follow:</p>
+<ul>
+<li><b>Money you think you still have may be promised.</b> If a request failed after the signature was sent, the seller can still collect later, as long as the signature is valid and the wallet has the money.</li>
+<li><b>A budget has to remember it.</b> A program that counts only settled payments, or forgets after a day, does not see a signature that can be used next year.</li>
+</ul>
+<p>With a small amount the damage is small too. It adds up when a hundred such signatures are out.</p>
+<h2>A limit of ten minutes</h2>
+<p>For <code>@x402/fetch</code> 2.35.0. The hook runs before anything is signed:</p>
+<pre tabindex="0"><code>import { wrapFetchWithPayment, x402Client } from "@x402/fetch";
+import { ExactEvmScheme } from "@x402/evm";
+
+const MAX_SECONDS = 600;   // sign nothing that stays valid longer than ten minutes
+
+export function payingFetch(account) {
+  const client = new x402Client().register("eip155:8453", new ExactEvmScheme(account));
+  client.onBeforePaymentCreation(async ({ selectedRequirements: ask }) =&gt; {
+    // The seller wrote this field and the client does not check its type: "500" as text must not get through.
+    const seconds = ask.maxTimeoutSeconds;
+    if (!Number.isInteger(seconds) || seconds &lt;= 0 || seconds &gt; MAX_SECONDS) return { abort: true, reason: "valid for too long" };
+  });
+  return wrapFetchWithPayment(fetch, client);
+}</code></pre>
+<p>We ran it: five minutes is paid, ten years is refused, <code>"500"</code> as text is refused. It needs <a href="https://github.com/dyzdy00-prog/agent-spend-firewall/tree/main/client-test">the test</a> installed; then <code>node budget-check.mjs</code> repeats it. To limit the total as well, use <a href="../limit-agent-spending/index.html">the longer version with a 24-hour budget</a>.</p>
+<p>Ten minutes is our choice. It has to be longer than your sellers take to settle: one that asks for more than your limit will be refused, honest or not.</p>
+<h2>If you already signed one</h2>
+<ul>
+<li><b>Look at it.</b> In the payment your client sent, <code>validBefore</code> is the moment it runs out, in seconds since 1970. If it has <code>permit2Authorization</code> instead, the field is <code>deadline</code>, and the cancellation below does not apply.</li>
+<li><b>Cancel it on the chain.</b> The standard behind these payments, <a href="https://eips.ethereum.org/EIPS/eip-3009">EIP-3009</a>, describes <code>cancelAuthorization</code> for a signature that was not used yet; it is an optional part, and USDC on Base has it. The wallet that signed the payment must sign the cancellation too, someone pays a network fee to send it, and it only helps if it arrives before the payment is collected. We have not tried it.</li>
+<li><b>Or move the money</b> to another wallet. A signature cannot collect from an empty one, but it works again if you refill that wallet before it runs out.</li>
+</ul>
+<h2>Is it being fixed?</h2>
+<p>There is an <a href="https://github.com/x402-foundation/x402/issues/3614">open request</a> for a limit in the official client, and <a href="https://github.com/x402-foundation/x402/pull/3630">a proposed change</a>, for the TypeScript client only, that was still open when we looked, on 26 December 2026.</p>
+<h2>What we make</h2>
+<p>A firewall that holds the key instead of the agent and refuses signatures valid for longer than the owner allows, along with limits on each payment and on the total. <b>It is a pre-release, not audited, and for testnets only: do not give it real keys.</b> <a href="../console/index.html">Try the console in your browser</a>, or read <a href="https://github.com/dyzdy00-prog/agent-spend-firewall">the code</a>.</p>
+<p>Did we get something wrong? <a href="https://github.com/dyzdy00-prog/agent-spend-firewall/issues/new">Tell us in an issue</a>. To see what your own client signs, run <code>node yours.mjs</code> from <a href="https://github.com/dyzdy00-prog/agent-spend-firewall/tree/main/client-test">the test</a>; it needs no install.</p>
+</main>
+<footer>Agent Spend Firewall · Apache-2.0 · MVP on testnets, not audited</footer>
+</body>
+</html>
